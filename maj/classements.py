@@ -235,6 +235,18 @@ def moto(aujourdhui):
 PHASES = {"Regular Season": "", "Swiss Stage": "Phase suisse", "Group Stage": "Phase de groupes"}
 
 
+def nom_phase(nom):
+    """Nom français d'une phase PandaScore ; les noms propres (Rise, Ascend...) restent."""
+    if nom in PHASES:
+        return PHASES[nom]
+    m = re.fullmatch(r"(?:Rounds? (\d)(?:-(\d))?)?\s*(?:Group (.+)|(.+) Group)?", nom)
+    if not m:
+        return nom
+    tours = m[1] and (f"Tours {m[1]} et {m[2]}" if m[2] else f"Tour {m[1]}")
+    groupe = m[3] or m[4]
+    return ", ".join(p for p in (tours, groupe and f"{'groupe' if tours else 'Groupe'} {groupe}") if p) or nom
+
+
 def choix_lol(tournois):
     """Phases de championnat (sans arbre) de la dernière saison commencée d'une ligue."""
     utiles = [t for t in tournois if not t.get("has_bracket") and t.get("begin_at")
@@ -252,7 +264,7 @@ def table_lol(phases):
         lignes = [{"rang": l["rank"], "nom": l["team"]["name"], "valeurs": [l["wins"], l["losses"]]}
                   for l in classement if l.get("rank") and l.get("wins") is not None and l.get("losses") is not None]
         if any(sum(l["valeurs"]) for l in lignes):
-            groupes.append({"nom": PHASES.get(tournoi["name"], tournoi["name"].replace("Group", "Groupe")),
+            groupes.append({"nom": nom_phase(tournoi["name"]),
                             "lignes": sorted(lignes, key=lambda l: l["rang"])})
     if not groupes:
         return None
