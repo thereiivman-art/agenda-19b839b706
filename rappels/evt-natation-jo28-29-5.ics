@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-natation-jo28-29@matchenda
+DTSTAMP:20280730T010000Z
+DTSTART:20280730T010000Z
+DTEND:20280730T030000Z
+SUMMARY:JO 2028 — Natation\, finales dont 100 m papillon hommes (nageurs 
+ engagés pas encore connus)
+LOCATION:SoFi Stadium\, Inglewood (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-natation-jo28-29
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Natation\, finales dont 100 m papillon hommes (nage
+ urs engagés pas encore connus)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
