@@ -112,16 +112,16 @@ GP = {"Thaïlande": "THAILAND", "Qatar": "QATAR", "Brésil": "BRAZIL", "Argentin
 
 
 def lire(url):
-    """Télécharge un JSON, avec deux nouveaux essais."""
+    """Télécharge un JSON, avec deux nouveaux essais (après une minute si le quota est atteint)."""
     requete = urllib.request.Request(url, headers={"User-Agent": "matchenda/1.0"})
     for essai in range(3):
         try:
             with urllib.request.urlopen(requete, timeout=30) as reponse:
                 return json.load(reponse)
-        except (OSError, ValueError):
+        except (OSError, ValueError) as erreur:
             if essai == 2:
                 raise
-            time.sleep(10 * (essai + 1))
+            time.sleep(65 if getattr(erreur, "code", None) == 429 else 10)
 
 
 # ---------- Noms, titres, dates ----------
