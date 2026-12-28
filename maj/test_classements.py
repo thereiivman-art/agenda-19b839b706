@@ -104,12 +104,13 @@ class Autres(unittest.TestCase):
 
 class Pilotes(unittest.TestCase):
     def test_titulaires_puis_classement(self):
-        def pilote(prenom, nom, categorie, type="Official"):
-            return {"name": prenom, "surname": nom, "current_career_step": {"type": type, "category": {"name": categorie}}}
-        moto3 = {"groupes": [{"lignes": [{"nom": "Maximo Quiles"}, {"nom": "Luca Lunetta"}]}]}
+        def pilote(prenom, nom, categorie, type="Official", pays="ES"):
+            return {"name": prenom, "surname": nom, "country": {"iso": pays}, "current_career_step": {"type": type, "category": {"name": categorie}}}
+        moto3 = {"groupes": [{"lignes": [{"nom": "Maximo Quiles", "pays": "ES"}, {"nom": "Luca Lunetta"}]}]}
         self.assertEqual(c.pilotes(
-            [pilote("Marc", "Marquez", "MotoGP"), pilote("Pol", "Espargaro", "MotoGP", "Test"), pilote("Luca", "Lunetta ", "Moto2")],
-            {"moto3": moto3}), {"motogp": ["Marc Marquez"], "moto2": ["Luca Lunetta"], "moto3": ["Maximo Quiles"]})
+            [pilote("Marc", "Marquez", "MotoGP"), pilote("Pol", "Espargaro", "MotoGP", "Test"), pilote("Luca", "Lunetta ", "Moto2", pays="IT")],
+            {"moto3": moto3}), ({"motogp": ["Marc Marquez"], "moto2": ["Luca Lunetta"], "moto3": ["Maximo Quiles"]},
+                                {"Luca Lunetta": "IT", "Marc Marquez": "ES", "Maximo Quiles": "ES"}))
 
 
 if __name__ == "__main__":

@@ -201,11 +201,14 @@
   }
   .with-eye{ display:flex; align-items:center; gap:4px; margin:4px -10px 12px 0; }
   .with-eye .switcher{ flex:1; margin:0; }
-  @media (max-width:359px){ .with-eye .switcher button{ font-size:14px; } }
+  @media (max-width:359px){ .with-eye .switcher button, .team-grid .team{ font-size:14px; } }
   .row .heart{ color:var(--accent); }
   .star + .star{ margin-left:-6px; }
   .teams{ display:flex; flex-wrap:wrap; gap:8px; }
   .team{ min-height:44px; padding:0 14px 0 11px; border-radius:22px; display:inline-flex; align-items:center; gap:7px; background:var(--surface); font-weight:700; }
+  .flag{ flex:none; width:18px; height:18px; border-radius:50%; vertical-align:-3px; }
+  .team-grid .flag{ margin-left:auto; }
+  .standing td .flag{ margin-right:5px; }
   .team small{ font-size:13px; font-weight:500; }
   .box .teams{ margin-top:12px; }
   .box .team[aria-pressed="false"]{ background:var(--line-soft); }
@@ -727,7 +730,7 @@
   }
 
   // Classements : classements.json, {classements: {id de la compétition: tableau}} (voir maj/classements.py).
-  var standings = {}, riders = null; // riders : pilotes à suivre, {id de la compétition: [noms]} ; null = pas encore lus
+  var standings = {}, riderCountry = {}, riders = null; // riders : pilotes à suivre, {id de la compétition: [noms]} ; null = pas encore lus
   function loadStandings(){
     fetch("classements.json", {cache:"no-cache"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
@@ -735,6 +738,7 @@
     }).then(function(data){
       standings = data.classements;
       riders = data.pilotes || {};
+      riderCountry = data.pays || {};
       refresh();
       if(notifOn()) syncSoon();
     }).catch(function(err){ console.error("classements.json", err); });
@@ -940,6 +944,9 @@
   function teamName(key){ return key.split("::")[1]; }
   // Ce qu'on peut suivre dans un évènement : ses équipes ou, en moto, les pilotes de la catégorie.
   function riderKeys(compId){ return (riders && riders[compId] || []).map(function(name){ return "moto::"+name; }); }
+  // Drapeau d'un pays, d'après son code à deux lettres : "" s'il n'est pas connu.
+  var countryNames = new Intl.DisplayNames(["fr"], {type:"region"});
+  function flag(code){ return code ? '<img class="flag" src="drapeaux/'+code.toLowerCase()+'.svg" width="18" height="18" alt="'+esc(countryNames.of(code))+'" title="'+esc(countryNames.of(code))+'">' : ''; }
   function followKeys(e){ return e.sport==="moto" ? riderKeys(e.competition) : teamKeys(e); }
   function isFollowed(e){ return followKeys(e).some(function(k){ return prefs.teams.indexOf(k)>=0; }); }
   function byName(a,b){ return teamName(a).localeCompare(teamName(b), "fr"); }
@@ -949,9 +956,9 @@
     return Object.keys(seen).sort(byName);
   }
   function teamButton(key, showSport){
-    var on = prefs.teams.indexOf(key)>=0, sport = key.split("::")[0];
-    return '<button class="team" data-team="'+esc(key)+'" aria-pressed="'+on+'"'+(on ? ' '+paint(sport) : '')+' aria-label="Suivre '+esc(teamName(key))+', '+sportOf(sport).label+'">'+
-      icon(HEART, on ? "full s" : "s")+esc(teamName(key))+(showSport ? '<small>'+sportOf(sport).label+'</small>' : '')+'</button>';
+    var on = prefs.teams.indexOf(key)>=0, sport = key.split("::")[0], country = sport==="moto" ? riderCountry[teamName(key)] : "";
+    return '<button class="team" data-team="'+esc(key)+'" aria-pressed="'+on+'"'+(on ? ' '+paint(sport) : '')+' aria-label="Suivre '+esc(teamName(key))+', '+sportOf(sport).label+(country ? ", "+esc(countryNames.of(country)) : "")+'">'+
+      icon(HEART, on ? "full s" : "s")+esc(teamName(key))+flag(country)+(showSport ? '<small>'+sportOf(sport).label+'</small>' : '')+'</button>';
   }
 
   // Ce que vos chaînes permettent : "free", "mine", "no", ou "" si rien n'est coché ou connu.
@@ -1309,7 +1316,7 @@
       t.colonnes.map(function(c){ return '<th scope="col"><abbr title="'+COLUMN_NAMES[c]+'">'+c+'</abbr></th>'; }).join("")+'</tr></thead><tbody>'+
       group.lignes.map(function(l, i){
         var mine = prefs.teams.indexOf(sportId+"::"+(SAME_TEAM[l.nom] || l.nom))>=0, cut = t.paliers.find(function(p){ return p.rang===i+1; });
-        return '<tr'+(mine ? ' class="mine"' : '')+'><td>'+l.rang+'</td><td>'+esc(l.nom)+(l.detail ? '<small>'+esc(l.detail)+'</small>' : '')+'</td>'+
+        return '<tr'+(mine ? ' class="mine"' : '')+'><td>'+l.rang+'</td><td>'+(l.pays ? flag(l.pays)+' ' : '')+esc(l.nom)+(l.detail ? '<small>'+esc(l.detail)+'</small>' : '')+'</td>'+
           l.valeurs.map(function(v){ return '<td>'+String(v).replace(".", ",").replace("-", "−")+'</td>'; }).join("")+'</tr>'+
           (cut ? '<tr class="cut"><td colspan="'+(t.colonnes.length+2)+'">↑ '+esc(cut.texte)+'</td></tr>' : '');
       }).join("")+'</tbody></table>';

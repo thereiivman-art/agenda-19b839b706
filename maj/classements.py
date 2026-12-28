@@ -205,7 +205,7 @@ def top14(aujourdhui):
 
 def table_moto(classement, annee):
     lignes = [{"rang": l["position"], "nom": l["rider"]["full_name"], "detail": l.get("team_name") or "",
-               "valeurs": [int(l["points"]) if l["points"] == int(l["points"]) else l["points"]]}
+               "pays": l["rider"]["country"]["iso"], "valeurs": [int(l["points"]) if l["points"] == int(l["points"]) else l["points"]]}
               for l in classement if l["points"]]
     if not lignes:
         return None
@@ -231,19 +231,26 @@ def moto(aujourdhui):
 
 
 def pilotes(liste, tables):
-    """Pilotes à suivre par catégorie : les titulaires, sinon ceux du dernier classement."""
+    """Pilotes à suivre par catégorie : les titulaires, sinon ceux du dernier classement.
+
+    Donne aussi leur pays, {nom: code à deux lettres}, comme les fichiers de drapeaux/.
+    """
     par_nom = {nom: comp for comp, nom in MOTO.items()}
-    trouves = {comp: [] for comp in MOTO}
+    trouves, pays = {comp: [] for comp in MOTO}, {}
     for p in liste:
         etape = p.get("current_career_step") or {}
         comp = par_nom.get((etape.get("category") or {}).get("name", "").strip("™"))
         if comp and etape.get("type") == "Official":
-            trouves[comp].append(" ".join(f"{p['name']} {p['surname']}".split()))
+            nom = " ".join(f"{p['name']} {p['surname']}".split())
+            trouves[comp].append(nom)
+            pays[nom] = p["country"]["iso"]
     pris = {nom for noms in trouves.values() for nom in noms}
     for comp, noms in trouves.items():
         if not noms and tables.get(comp):  # grille pas encore publiée
-            noms += [l["nom"] for g in tables[comp]["groupes"] for l in g["lignes"] if l["nom"] not in pris]
-    return {comp: sorted(noms) for comp, noms in trouves.items() if noms}
+            lignes = [l for g in tables[comp]["groupes"] for l in g["lignes"] if l["nom"] not in pris]
+            noms += [l["nom"] for l in lignes]
+            pays.update({l["nom"]: l["pays"] for l in lignes if l.get("pays")})
+    return {comp: sorted(noms) for comp, noms in trouves.items() if noms}, dict(sorted(pays.items()))
 
 
 # ---------- LoL (PandaScore) ----------
@@ -361,14 +368,16 @@ def main():
             if table != tables.get(comp):
                 print("modifié :", comp, table["saison"], "| premier :", table["groupes"][0]["lignes"][0]["nom"])
             tables[comp] = table
-    grille = ancien.get("pilotes", {})
+    grille, pays = ancien.get("pilotes", {}), ancien.get("pays", {})
     try:
-        grille = {**grille, **pilotes(maj.lire(f"{maj.MOTOGP}riders?seasonYear={aujourdhui.year}"), tables)}
+        nouvelle, pays = pilotes(maj.lire(f"{maj.MOTOGP}riders?seasonYear={aujourdhui.year}"), tables)
+        grille = {**grille, **nouvelle}
     except Exception as erreur:
         pannes["Pilotes"] = f"{type(erreur).__name__} {erreur}"
     depuis, alerte = maj.suivi_pannes(ancien.get("pannes", {}), pannes, aujourdhui)
     corps = ",\n".join(f"{json.dumps(c)}:{json.dumps(t, ensure_ascii=False)}" for c, t in sorted(tables.items()))
-    maj.ecrit(FICHIER, f'{{"pannes":{json.dumps(depuis, ensure_ascii=False)},"pilotes":{json.dumps(grille, ensure_ascii=False)},"classements":{{\n{corps}\n}}}}\n',
+    maj.ecrit(FICHIER, f'{{"pannes":{json.dumps(depuis, ensure_ascii=False)},"pilotes":{json.dumps(grille, ensure_ascii=False)},'
+              f'"pays":{json.dumps(pays, ensure_ascii=False)},"classements":{{\n{corps}\n}}}}\n',
               "--essai" in sys.argv)
     for nom, erreur in pannes.items():
         print(f"::warning::classement {nom} en panne depuis le {depuis[nom]} : {erreur}")
