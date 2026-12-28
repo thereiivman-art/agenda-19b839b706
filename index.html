@@ -282,6 +282,8 @@
   .standing th:nth-child(2), .standing td:nth-child(2){ text-align:left; font-weight:600; }
   .standing th:last-child, .standing td:last-child{ padding-right:14px; }
   .standing td:last-child{ font-weight:700; }
+  .standing .unranked th:first-child, .standing .unranked td:first-child{ display:none; }
+  .standing .unranked th:nth-child(2), .standing .unranked td:nth-child(2){ padding-left:14px; }
   .standing td small{ display:block; font-size:13px; font-weight:500; color:var(--muted); }
   /* Équipe ou pilote suivi : la ligne prend la couleur du sport (posée sur la ligne par paint). */
   .standing .mine td, .standing .mine td small{ color:inherit; }
@@ -1427,9 +1429,10 @@
         (open ? t.groupes.map(function(g){ return standingTable(sport.id, t, g); }).join("") : '')+'</div>';
     }).join("");
   }
-  var COLUMN_NAMES = {J:"Joués", Diff:"Différence", Pts:"Points", V:"Victoires", D:"Défaites"};
+  var COLUMN_NAMES = {J:"Joués", Diff:"Différence", Pts:"Points", V:"Victoires", D:"Défaites", "V–D":"Victoires et défaites"};
   function standingTable(sportId, t, group){
-    return '<table>'+(group.nom ? '<caption>'+esc(group.nom)+'</caption>' : '')+
+    var unranked = !group.lignes.some(function(l){ return l.rang; }); // champions, groupes avant le premier match
+    return '<table'+(unranked ? ' class="unranked"' : '')+'>'+(group.nom ? '<caption>'+esc(group.nom)+'</caption>' : '')+
       '<thead><tr><th scope="col"><span class="sr">Rang</span></th><th scope="col"><span class="sr">Nom</span></th>'+
       t.colonnes.map(function(c){ return '<th scope="col"><abbr title="'+COLUMN_NAMES[c]+'">'+c+'</abbr></th>'; }).join("")+'</tr></thead><tbody>'+
       group.lignes.map(function(l, i){
