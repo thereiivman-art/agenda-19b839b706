@@ -267,9 +267,9 @@ def lol(aujourdhui):
         return {}
     tables = {}
     for ligue, config in maj.LOL.items():
-        tournois = maj.lire("https://api.pandascore.co/lol/tournaments?" + urllib.parse.urlencode({
-            "filter[league_id]": ligue, "sort": "-begin_at", "per_page": 50,
-            "range[begin_at]": f"{aujourdhui - timedelta(days=300)}T00:00:00Z,{aujourdhui + timedelta(days=1)}T00:00:00Z"}),
+        # Par ligue : /lol/tournaments refuse filter[league_id] (erreur 400).
+        tournois = maj.lire(f"https://api.pandascore.co/leagues/{ligue}/tournaments?" + urllib.parse.urlencode({
+            "per_page": 100, "range[begin_at]": f"{aujourdhui - timedelta(days=300)}T00:00:00Z,{aujourdhui + timedelta(days=1)}T00:00:00Z"}),
             Authorization=f"Bearer {cle}")
         phases = [(t, maj.lire(f"https://api.pandascore.co/tournaments/{t['id']}/standings?per_page=100",
                                Authorization=f"Bearer {cle}")) for t in choix_lol(tournois)]
