@@ -556,6 +556,16 @@ def verifie(avant, apres):
         assert e["title"] and e["status"] in ("upcoming", "live", "finished"), f"invalide : {e['id']}"
 
 
+def suivi_pannes(anciennes, pannes, aujourdhui):
+    """Date de début de chaque panne, et s'il faut alerter.
+
+    Une source refuse parfois les requêtes quelques minutes : la mise à jour du
+    lendemain rattrape. L'action n'échoue, avec un mail de GitHub, qu'après 3 jours.
+    """
+    depuis = {nom: anciennes.get(nom, aujourdhui.isoformat()) for nom in pannes}
+    return depuis, any(jours(debut, aujourdhui.isoformat()) >= 3 for debut in depuis.values())
+
+
 def ecrit(chemin, texte, essai):
     ancien = chemin.read_text(encoding="utf-8") if chemin.exists() else ""
     if texte != ancien and not essai:
@@ -568,13 +578,13 @@ def main():
     donnees = json.loads(EVENTS.read_text(encoding="utf-8"))
     avant = donnees["events"]
     evenements = json.loads(json.dumps(avant))
-    ecarts, pannes = [], []
+    ecarts, pannes = [], {}
     for nom, source in (("MotoGP", maj_motogp), ("PandaScore", maj_lol), ("TheSportsDB", maj_tsdb)):
         copie, notes = json.loads(json.dumps(evenements)), []
         try:
             source(copie, aujourdhui, notes)
         except Exception as erreur:  # une source en panne ne doit pas bloquer l'autre
-            pannes.append(f"{nom} : {type(erreur).__name__} {erreur}")
+            pannes[nom] = f"{type(erreur).__name__} {erreur}"
             continue
         evenements, ecarts = copie, ecarts + notes
     verifie(avant, evenements)
@@ -591,15 +601,17 @@ def main():
         maintenant = datetime.now(PARIS).isoformat(timespec="seconds")
         lignes = ",\n".join(json.dumps(e, ensure_ascii=False) for e in evenements)
         ecrit(EVENTS, f'{{"updatedAt":"{maintenant}","events":[\n{lignes}\n]}}\n', essai)
-    # Sans TheSportsDB, l'ancien rapport reste valable.
-    if not pannes:
-        hier = (aujourdhui - timedelta(days=1)).isoformat()
-        sans_resultat = [e["id"] for e in evenements if e["date"] < hier and e["status"] != "finished"]
-        rapport = {"ecarts": sorted(set(ecarts)), "passes_non_termines": sorted(sans_resultat)}
-        ecrit(RAPPORT, json.dumps(rapport, ensure_ascii=False, indent=2) + "\n", essai)
-    for panne in pannes:
-        print("PANNE", panne, file=sys.stderr)
-    return 1 if pannes else 0
+    ancien = json.loads(RAPPORT.read_text(encoding="utf-8")) if RAPPORT.exists() else {}
+    if "TheSportsDB" in pannes:  # source des écarts : les anciens restent valables
+        ecarts = ancien.get("ecarts", [])
+    depuis, alerte = suivi_pannes(ancien.get("pannes", {}), pannes, aujourdhui)
+    hier = (aujourdhui - timedelta(days=1)).isoformat()
+    sans_resultat = [e["id"] for e in evenements if e["date"] < hier and e["status"] != "finished"]
+    rapport = {"ecarts": sorted(set(ecarts)), "passes_non_termines": sorted(sans_resultat), "pannes": depuis}
+    ecrit(RAPPORT, json.dumps(rapport, ensure_ascii=False, indent=2) + "\n", essai)
+    for nom, erreur in pannes.items():
+        print(f"::warning::{nom} en panne depuis le {depuis[nom]} : {erreur}")
+    return 1 if alerte else 0
 
 
 if __name__ == "__main__":
