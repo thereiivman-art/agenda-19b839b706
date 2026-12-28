@@ -8,6 +8,7 @@ import {envoie, nouvellesCles} from "./push.js";
 import {compOf} from "./partage.js";
 
 const RELECTURE = 10 * 60000;   // le calendrier est relu toutes les 10 minutes
+const ATTENTE_ESSAI = 3000;     // le temps de fermer l'appli et de verrouiller le téléphone (l'appli annonce 3 secondes)
 const MAX_ABONNES = 200, MAX_ENVOIS = 40; // l'offre gratuite limite à 50 requêtes par passage
 // Seulement les services de notification des navigateurs, pour ne pas servir de relais vers d'autres sites.
 const SERVICES = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
@@ -51,12 +52,18 @@ export class Service extends DurableObject {
     else if(code < 200 || code > 299) console.error("envoi refusé", code);
     return code;
   }
-  async essai(adresse){
-    const abonne = this.sql.exec("SELECT * FROM abonnes WHERE adresse = ?", adresse).toArray()[0];
+  abonneA(adresse){ return this.sql.exec("SELECT * FROM abonnes WHERE adresse = ?", adresse).toArray()[0]; }
+  // Accepte ou refuse l'essai ; l'envoi suit, quelques secondes plus tard.
+  demandeEssai(adresse){
+    const abonne = this.abonneA(adresse);
     if(!abonne) return 404;
     if(Date.now() - abonne.essai < 5000) return 429;
     this.sql.exec("UPDATE abonnes SET essai = ? WHERE adresse = ?", Date.now(), adresse);
-    return this.envoie(abonne, {cles:["essai"], titre:"Matchenda", corps:"Les notifications marchent sur cet appareil."});
+    return 200;
+  }
+  async essai(adresse){
+    const abonne = this.abonneA(adresse);
+    if(abonne) await this.envoie(abonne, {cles:["essai"], titre:"Matchenda", corps:"Les notifications marchent sur cet appareil."});
   }
 
   async lis(fichier){
@@ -120,7 +127,7 @@ function service(env){ return env.SERVICE.get(env.SERVICE.idFromName("matchenda"
 export default {
   async scheduled(passage, env){ await service(env).passage(passage.scheduledTime); },
 
-  async fetch(requete, env){
+  async fetch(requete, env, ctx){
     const entetes = {"Access-Control-Allow-Origin":new URL(env.SITE).origin, "Access-Control-Allow-Methods":"GET, PUT, POST, DELETE", "Access-Control-Allow-Headers":"Content-Type", "Access-Control-Max-Age":"86400"};
     const reponse = (code, corps = {}) => Response.json(corps, {status:code, headers:entetes});
     const action = requete.method + " " + new URL(requete.url).pathname;
@@ -141,8 +148,10 @@ export default {
     }
     if(action === "DELETE /abonnement"){ await service(env).oublie(demande.adresse); return reponse(200); }
     if(action === "POST /essai"){
-      const code = await service(env).essai(demande.adresse);
-      return reponse(code >= 200 && code <= 299 ? 200 : code === 404 || code === 410 ? 404 : code === 429 ? 429 : 502);
+      const code = await service(env).demandeEssai(demande.adresse);
+      // La réponse part tout de suite : l'appli peut être fermée pendant l'attente.
+      if(code === 200) ctx.waitUntil(new Promise(suite => setTimeout(suite, ATTENTE_ESSAI)).then(() => service(env).essai(demande.adresse)));
+      return reponse(code);
     }
     return reponse(404);
   }
