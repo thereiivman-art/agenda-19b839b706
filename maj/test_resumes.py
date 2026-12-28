@@ -65,6 +65,21 @@ class Titres(unittest.TestCase):
         self.assertNotIn("provisoire", resumes.trouve(gp, [gp], date(2026, 12, 14), lambda c, q: [best, complet]))
 
 
+class Formule1(unittest.TestCase):
+    def test_titres(self):
+        course, sprint, qualifs = ({"id": f"evt-f1-1-{code}", "sport": "f1", "competition": "f1", "date": "2026-12-06", "status": "finished",
+                                    "title": f"Formule 1 — {nom}, GP : Abou Dhabi"}
+                                   for code, nom in (("course", "Course"), ("sprint", "Course sprint"), ("q", "Qualifications")))
+        for titre, attendu in (("Meilleurs Moments | Grand Prix d'Abou Dabi 2026", course), ("Race Highlights | 2026 Abu Dhabi Grand Prix", course),
+                               ("Grand Prix d'Abou Dabi 2026 | Meilleurs moments", course),
+                               ("Meilleurs moments de la course sprint F1 | Grand Prix d'Abou Dabi 2026", sprint),
+                               ("Qualifying Highlights | 2026 Abu Dhabi Grand Prix", qualifs),
+                               ("Sprint Qualifying Highlights | 2026 Abu Dhabi Grand Prix", None), ("Race Highlights | 2026 Qatar Grand Prix", None),
+                               ("F2 Feature Race Highlights | 2026 Abu Dhabi Grand Prix", None),
+                               ("Verstappen Wins! Race Highlights | 2026 Abu Dhabi Grand Prix", None)):
+            self.assertEqual([e["id"] for e in (course, sprint, qualifs) if resumes.titre_f1(titre, e)], [attendu["id"]] if attendu else [], titre)
+
+
 class Dates(unittest.TestCase):
     titre = "Championnat des Nations 2026 : Le résumé COMPLET de France-Afrique du Sud"
     poule = evt("France – Afrique du Sud (Nations Championship)", "xvfrance", "2026-11-13")

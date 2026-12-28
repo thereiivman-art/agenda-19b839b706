@@ -2,7 +2,7 @@
 """Met à jour events.json à partir d'API gratuites, sans IA.
 
 Sources : TheSportsDB (rugby, Ligue des Champions) et l'API du site MotoGP.
-ESPN (API non officielle) sert seulement à vérifier les scores.
+ESPN (API non officielle) vérifie les scores et fournit toute la Formule 1.
 PandaScore (LoL) demande une clé gratuite, lue dans la variable PANDASCORE_TOKEN ;
 sans elle, le LoL est ignoré. Ne jamais écrire la clé ici : le dépôt est public.
 
@@ -450,6 +450,87 @@ def maj_motogp(evenements, aujourdhui, ecarts):
     resultats_motogp(evenements, aujourdhui)
 
 
+# ---------- Formule 1 (ESPN) ----------
+
+# Mot du nom anglais : (nom français, circuit). Les noms portent aussi celui d'un sponsor.
+GP_F1 = {
+    "Bahrain": ("Bahreïn", "Circuit international de Bahreïn, Sakhir"),
+    "Saudi Arabian": ("Arabie saoudite", "Circuit urbain de Djeddah"),
+    "Australian": ("Australie", "Albert Park, Melbourne"),
+    "Japanese": ("Japon", "Suzuka"),
+    "Chinese": ("Chine", "Circuit international de Shanghai"),
+    "Miami": ("Miami", "Autodrome international de Miami, États-Unis"),
+    "Canadian": ("Canada", "Circuit Gilles-Villeneuve, Montréal"),
+    "Monaco": ("Monaco", "Circuit de Monaco"),
+    "Portuguese": ("Portugal", "Autódromo Internacional do Algarve, Portimão"),
+    "British": ("Grande-Bretagne", "Silverstone"),
+    "Austrian": ("Autriche", "Red Bull Ring, Spielberg"),
+    "Belgian": ("Belgique", "Spa-Francorchamps"),
+    "Hungarian": ("Hongrie", "Hungaroring, Budapest"),
+    "Italian": ("Italie", "Monza"),
+    "Spanish": ("Espagne", "Madring, Madrid"),
+    "Azerbaijan": ("Azerbaïdjan", "Circuit urbain de Bakou"),
+    "Turkish": ("Turquie", "Istanbul Park, Istanbul"),
+    "Singapore": ("Singapour", "Circuit urbain de Marina Bay"),
+    "United States": ("États-Unis", "Circuit des Amériques, Austin"),
+    "Mexico City": ("Mexico", "Autodromo Hermanos Rodríguez, Mexico"),
+    "São Paulo": ("São Paulo", "Interlagos, Brésil"),
+    "Las Vegas": ("Las Vegas", "Circuit urbain de Las Vegas, États-Unis"),
+    "Qatar": ("Qatar", "Circuit international de Lusail"),
+    "Abu Dhabi": ("Abou Dhabi", "Yas Marina, Émirats arabes unis"),
+    "Barcelona-Catalunya": ("Barcelone", "Circuit de Barcelone-Catalogne"),
+    "Dutch": ("Pays-Bas", "Zandvoort"),
+}
+SEANCES_F1 = {"Qual": ("q", "Qualifications"), "SR": ("sprint", "Course sprint"), "Race": ("course", "Course")}
+
+
+def lieu_f1(gp):
+    """(nom français, circuit) d'un Grand Prix ; à défaut, le nom et le circuit donnés par ESPN."""
+    # Le sponsor vient avant : « Qatar Airways Australian Grand Prix » est en Australie.
+    nom = gp["name"].split(" Grand Prix")[0]
+    cle = next((c for c in sorted(GP_F1, key=len, reverse=True) if nom.endswith(c)), None)
+    return GP_F1[cle] if cle else (nom, (gp.get("circuit") or {}).get("fullName") or "")
+
+
+def seances_f1(evenements, calendrier, aujourdhui, ecarts):
+    """Qualifications, sprint et course de chaque Grand Prix : dates et horaires d'ESPN remplacent les nôtres."""
+    connus = {e["id"]: e for e in evenements}
+    for gp in calendrier:
+        nom, circuit = lieu_f1(gp)
+        for seance in gp["competitions"]:
+            if seance["type"]["abbreviation"] not in SEANCES_F1:
+                continue
+            code, titre = SEANCES_F1[seance["type"]["abbreviation"]]
+            identifiant = f"evt-f1-{gp['id']}-{code}"
+            e, etat = connus.get(identifiant), seance["status"]["type"]
+            if etat["name"] in ("STATUS_CANCELED", "STATUS_POSTPONED"):
+                if e and e["status"] != "finished":
+                    evenements.remove(e)
+                    ecarts.append(f"F1 : {titre.lower()} du GP {nom} annulée ou reportée, retirée du calendrier")
+                continue
+            jour, heure = heure_paris(seance["date"])
+            if e is None:
+                if jour < aujourdhui.isoformat():
+                    continue
+                e = {"id": identifiant, "sport": "f1", "competition": "f1", "title": f"Formule 1 — {titre}, GP : {nom}",
+                     "venue": circuit, "date": jour, "time": INCONNU, "status": "upcoming", "important": code == "course"}
+                evenements.append(e)
+            if e["status"] == "finished":
+                continue
+            e["date"], e["time"] = jour, heure if seance.get("timeValid", True) else INCONNU
+            if etat.get("completed") and len(seance.get("competitors") or []) >= 3:
+                premiers = sorted(seance["competitors"], key=lambda c: c["order"])[:3]
+                e.update(status="finished", result=" — ".join(
+                    f"{i}. {c['athlete']['shortName']}" for i, c in enumerate(premiers, 1)))
+
+
+def maj_f1(evenements, aujourdhui, ecarts):
+    # La saison suivante est vide tant qu'elle n'est pas publiée.
+    for annee in (aujourdhui.year, aujourdhui.year + 1):
+        calendrier = lire(f"{ESPN}racing/f1/scoreboard?limit=100&dates={annee}").get("events", [])
+        seances_f1(evenements, calendrier, aujourdhui, ecarts)
+
+
 # ---------- LoL (PandaScore) ----------
 
 # LCK et LPL jouent presque chaque jour : seules leurs phases finales sont ajoutées.
@@ -598,7 +679,7 @@ def main():
     avant = donnees["events"]
     evenements = json.loads(json.dumps(avant))
     ecarts, pannes = [], {}
-    for nom, source in (("MotoGP", maj_motogp), ("PandaScore", maj_lol), ("TheSportsDB", maj_tsdb)):
+    for nom, source in (("MotoGP", maj_motogp), ("Formule 1", maj_f1), ("PandaScore", maj_lol), ("TheSportsDB", maj_tsdb)):
         copie, notes = json.loads(json.dumps(evenements)), []
         try:
             source(copie, aujourdhui, notes)

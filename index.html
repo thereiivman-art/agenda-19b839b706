@@ -65,6 +65,7 @@
     --boxe:#FFC21A;
     --football:#1456D9;
     --handball:#0A7688;
+    --f1:#B5176B;
     --title:'Barlow Condensed', 'Arial Narrow', sans-serif;
   }
   @media (prefers-color-scheme: dark){
@@ -574,7 +575,9 @@
         {id:"mondial-hand", label:"Coupe du Monde H/F", watch:["bein"]},
         {id:"euro-hand", label:"Euro H/F"},
         {id:"jo-hand", label:"Jeux Olympiques", watch:["francetv","eurosport"]}
-      ]}
+      ]},
+    { id:"f1", label:"Formule 1", color:"var(--f1)", ink:"#FFFFFF",
+      competitions:[{id:"f1", label:"Formule 1", watch:["canal"]}]}
   ];
 
   // Une même équipe s'écrit parfois autrement dans events.json.
@@ -600,7 +603,7 @@
 
   // Ordre d'importance par défaut ; l'utilisateur peut le changer dans les réglages.
   // Pour les compétitions, l'ordre par défaut est celui de SPORTS.
-  var DEFAULT_SPORT_ORDER = ["moto","rugby","esport","mma","boxe","football","handball"];
+  var DEFAULT_SPORT_ORDER = ["moto","rugby","esport","mma","boxe","football","handball","f1"];
 
   // Range items selon une liste d'identifiants ; ceux qui n'y sont pas vont à la fin.
   function sortByIds(items, ids){
@@ -779,7 +782,7 @@
         enabledComps[s.id+"::"+c.id] = true;
         favComps[s.id+"::"+c.id] = (s.id==="moto" && c.id==="motogp") ||
                                      (s.id==="rugby" && (c.id==="top14"||c.id==="xvfrance"||c.id==="nations"||c.id==="six-nations"||c.id==="cdm-rugby")) ||
-                                     (s.id==="mma" && c.id==="ufc");
+                                     (s.id==="mma" && c.id==="ufc") || s.id==="f1";
       });
     });
     return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps,
@@ -942,12 +945,14 @@
   }
   //#fin
   function teamName(key){ return key.split("::")[1]; }
-  // Ce qu'on peut suivre dans un évènement : ses équipes ou, en moto, les pilotes de la catégorie.
-  function riderKeys(compId){ return (riders && riders[compId] || []).map(function(name){ return "moto::"+name; }); }
+  // Ce qu'on peut suivre dans un évènement : ses équipes ou, en moto et en F1, les pilotes de la catégorie.
+  var RACING = ["moto","f1"];
+  function isRacing(sportId){ return RACING.indexOf(sportId)>=0; }
+  function riderKeys(sportId, compId){ return (riders && riders[compId] || []).map(function(name){ return sportId+"::"+name; }); }
   // Drapeau d'un pays, d'après son code à deux lettres : "" s'il n'est pas connu.
   var countryNames = new Intl.DisplayNames(["fr"], {type:"region"});
   function flag(code){ return code ? '<img class="flag" src="drapeaux/'+code.toLowerCase()+'.svg" width="18" height="18" alt="'+esc(countryNames.of(code))+'" title="'+esc(countryNames.of(code))+'">' : ''; }
-  function followKeys(e){ return e.sport==="moto" ? riderKeys(e.competition) : teamKeys(e); }
+  function followKeys(e){ return isRacing(e.sport) ? riderKeys(e.sport, e.competition) : teamKeys(e); }
   function isFollowed(e){ return followKeys(e).some(function(k){ return prefs.teams.indexOf(k)>=0; }); }
   function byName(a,b){ return teamName(a).localeCompare(teamName(b), "fr"); }
   function allTeams(sportId){
@@ -956,7 +961,7 @@
     return Object.keys(seen).sort(byName);
   }
   function teamButton(key, showSport){
-    var on = prefs.teams.indexOf(key)>=0, sport = key.split("::")[0], country = sport==="moto" ? riderCountry[teamName(key)] : "";
+    var on = prefs.teams.indexOf(key)>=0, sport = key.split("::")[0], country = isRacing(sport) ? riderCountry[teamName(key)] : "";
     return '<button class="team" data-team="'+esc(key)+'" aria-pressed="'+on+'"'+(on ? ' '+paint(sport) : '')+' aria-label="Suivre '+esc(teamName(key))+', '+sportOf(sport).label+(country ? ", "+esc(countryNames.of(country)) : "")+'">'+
       icon(HEART, on ? "full s" : "s")+esc(teamName(key))+flag(country)+(showSport ? '<small>'+sportOf(sport).label+'</small>' : '')+'</button>';
   }
@@ -1587,7 +1592,7 @@
     var end = '<button class="wide-btn" id="reset">'+(state.confirmReset ? "Toucher encore pour tout réinitialiser" : "Réinitialiser les réglages")+'</button>';
     end += '<button class="wide-btn" id="checkUpdate"><span aria-live="polite">Vérifier les mises à jour</span></button>';
     end += '<p class="foot">L\'appli se met à jour toute seule. '+(metaInfo && metaInfo.updatedAt ? 'Calendrier mis à jour le '+fmtUpdated(metaInfo.updatedAt)+'. ' : '')+
-      'Heures de Paris. Sources : MotoGP, WorldSBK, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF.</p>';
+      'Heures de Paris. Sources : MotoGP, WorldSBK, ESPN (F1), World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF.</p>';
     return wide.matches ? cols(sports+end, html) : html+sports+end;
   }
 
@@ -1662,9 +1667,17 @@
       if(!r.ok) throw new Error("HTTP "+r.status);
     });
   }
+  // Les compétitions de moto et de F1 où court un pilote suivi.
+  function riddenComps(ridden){
+    var keys = [];
+    RACING.forEach(function(id){ sportOf(id).competitions.forEach(function(c){
+      if(riderKeys(id, c.id).some(function(k){ return ridden.indexOf(k)>=0; })) keys.push(compKey(id, c.id));
+    }); });
+    return keys;
+  }
   function syncPush(){
     var n = prefs.notif, sub = push.sub.toJSON(), off = [];
-    var ridden = prefs.teams.filter(function(k){ return k.indexOf("moto::")===0; });
+    var ridden = prefs.teams.filter(function(k){ return isRacing(k.split("::")[0]); });
     if(ridden.length && !riders) return Promise.resolve(); // loadStandings renverra les réglages, avec les catégories des pilotes
     SPORTS.forEach(function(s){ s.competitions.forEach(function(c){
       var key = compKey(s.id, c.id);
@@ -1674,7 +1687,7 @@
     if(state.events.length) Object.keys(n.events).forEach(function(id){ var e = eventById(id); if(!e || isDone(e)) delete n.events[id]; });
     return callPush("PUT", "/abonnement", {adresse:sub.endpoint, p256dh:sub.keys.p256dh, auth:sub.keys.auth, regles:{
       delais:n.delays, equipes:n.teams ? prefs.teams : [], competitions:n.comps,
-      pilotes:n.teams ? sportOf("moto").competitions.filter(function(c){ return riderKeys(c.id).some(function(k){ return ridden.indexOf(k)>=0; }); }).map(function(c){ return compKey("moto", c.id); }) : [], coupees:off, evenements:n.events,
+      pilotes:n.teams ? riddenComps(ridden) : [], coupees:off, evenements:n.events,
       importants:n.important, matin:n.morning, resumes:n.recap, silence:n.quiet
     }});
   }

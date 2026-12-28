@@ -5,6 +5,7 @@
   tient plus son classement à jour. Un calendrier incomplet n'est jamais publié.
 - Coupes d'Europe, 6 Nations, Coupe du monde, Ligue des Champions... : classements d'ESPN.
 - MotoGP, Moto2, Moto3 : classement officiel du site MotoGP.
+- Formule 1 : pilotes et constructeurs, chez ESPN.
 - LoL : PandaScore (variable PANDASCORE_TOKEN), phases de championnat seulement.
 - Handball : calculé à partir des résultats d'events.json.
 
@@ -40,6 +41,7 @@ TABLES_ESPN = {
     "can": {"espn": "soccer/caf.nations", "saison": 2027},
 }
 PALIERS_TOP14 = {2: "Demi-finales", 6: "Barrages"}
+URL_F1 = f"{ESPN}v2/sports/racing/f1/standings"
 MOTO = {"motogp": "MotoGP", "moto2": "Moto2", "moto3": "Moto3"}
 
 NATIONS = {
@@ -253,6 +255,52 @@ def pilotes(liste, tables):
     return {comp: sorted(noms) for comp, noms in trouves.items() if noms}, dict(sorted(pays.items()))
 
 
+# ---------- Formule 1 ----------
+
+# Code de drapeau d'ESPN : code à deux lettres, comme les fichiers de drapeaux/.
+PAYS_F1 = {
+    "arg": "AR", "aus": "AU", "aut": "AT", "bel": "BE", "bra": "BR", "can": "CA", "chn": "CN", "col": "CO", "den": "DK",
+    "esp": "ES", "est": "EE", "fin": "FI", "fra": "FR", "gbr": "GB", "ger": "DE", "ind": "IN", "irl": "IE", "ita": "IT",
+    "jpn": "JP", "mex": "MX", "mon": "MC", "ned": "NL", "nor": "NO", "nzl": "NZ", "par": "PY", "pol": "PL", "por": "PT",
+    "rsa": "ZA", "sui": "CH", "swe": "SE", "tha": "TH", "usa": "US",
+}
+
+
+def pays_f1(pilote):
+    code = re.search(r"/(\w+)\.png", (pilote.get("flag") or {}).get("href", ""))
+    return PAYS_F1.get(code[1]) if code else None
+
+
+def table_f1(donnees):
+    """Pilotes et constructeurs ; None tant que la saison n'a pas commencé."""
+    groupes, saison = [], ""
+    for enfant in donnees.get("children", []):
+        lignes = []
+        for entree in enfant["standings"].get("entries", []):
+            stats = {s["name"]: s.get("value") or 0 for s in entree["stats"]}
+            points = stats["championshipPts"] if "championshipPts" in stats else stats["points"]
+            if not points:
+                continue
+            pilote = entree.get("athlete")
+            ligne = {"rang": int(stats["rank"]), "nom": (pilote or entree["team"])["displayName"],
+                     "valeurs": [int(points) if points == int(points) else points]}
+            if pilote and pays_f1(pilote):
+                ligne["pays"] = pays_f1(pilote)
+            lignes.append(ligne)
+        if lignes:
+            saison = str(enfant["standings"]["season"])
+            groupes.append({"nom": "Pilotes" if enfant["name"].startswith("Driver") else "Constructeurs",
+                            "lignes": sorted(lignes, key=lambda l: l["rang"])})
+    return {"saison": saison, "colonnes": ["Pts"], "paliers": [], "groupes": groupes} if groupes else None
+
+
+def pilotes_f1(donnees):
+    """({"f1": noms}, {nom: pays}) : tous ceux du classement, même sans point."""
+    liste = [e["athlete"] for enfant in donnees.get("children", []) for e in enfant["standings"].get("entries", []) if e.get("athlete")]
+    return ({"f1": sorted(p["displayName"] for p in liste)} if liste else {},
+            {p["displayName"]: pays_f1(p) for p in liste if pays_f1(p)})
+
+
 # ---------- LoL (PandaScore) ----------
 
 PHASES = {"Regular Season": "", "Swiss Stage": "Phase suisse", "Group Stage": "Phase de groupes"}
@@ -350,6 +398,7 @@ def sources(aujourdhui, evenements):
     return {"Top 14": lambda: {"top14": top14(aujourdhui)},
             **{comp: espn(comp, config) for comp, config in TABLES_ESPN.items()},
             "MotoGP": lambda: moto(aujourdhui), "PandaScore": lambda: lol(aujourdhui),
+            "Formule 1": lambda: {"f1": table_f1(maj.lire(URL_F1))},
             "Handball": lambda: {"mondial-hand": table_handball(evenements)}}
 
 
@@ -369,11 +418,13 @@ def main():
                 print("modifié :", comp, table["saison"], "| premier :", table["groupes"][0]["lignes"][0]["nom"])
             tables[comp] = table
     grille, pays = ancien.get("pilotes", {}), ancien.get("pays", {})
-    try:
-        nouvelle, pays = pilotes(maj.lire(f"{maj.MOTOGP}riders?seasonYear={aujourdhui.year}"), tables)
-        grille = {**grille, **nouvelle}
-    except Exception as erreur:
-        pannes["Pilotes"] = f"{type(erreur).__name__} {erreur}"
+    for nom, source in (("Pilotes", lambda: pilotes(maj.lire(f"{maj.MOTOGP}riders?seasonYear={aujourdhui.year}"), tables)),
+                        ("Pilotes de F1", lambda: pilotes_f1(maj.lire(URL_F1)))):
+        try:
+            nouvelle, drapeaux = source()
+            grille, pays = {**grille, **nouvelle}, dict(sorted({**pays, **drapeaux}.items()))
+        except Exception as erreur:
+            pannes[nom] = f"{type(erreur).__name__} {erreur}"
     depuis, alerte = maj.suivi_pannes(ancien.get("pannes", {}), pannes, aujourdhui)
     corps = ",\n".join(f"{json.dumps(c)}:{json.dumps(t, ensure_ascii=False)}" for c, t in sorted(tables.items()))
     maj.ecrit(FICHIER, f'{{"pannes":{json.dumps(depuis, ensure_ascii=False)},"pilotes":{json.dumps(grille, ensure_ascii=False)},'
