@@ -57,7 +57,8 @@
     --star-off:#B4B9C2;
     --shade:rgba(15,16,19,0.5);
     /* Une couleur par sport, la même en clair et en sombre : le texte posé
-       dessus (voir ink dans SPORTS) y garde un contraste d'au moins 5 pour 1. */
+       dessus (voir ink dans SPORTS) y garde un contraste d'au moins 5 pour 1.
+       Remplacées par celles choisies dans les réglages : voir applyColors. */
     --moto:#D3202F;
     --rugby:#0B7A3E;
     --esport:#6A3DE8;
@@ -66,6 +67,7 @@
     --football:#1456D9;
     --handball:#0A7688;
     --f1:#B5176B;
+    --on:#0B7A3E; /* interrupteurs allumés */
     --title:'Barlow Condensed', 'Arial Narrow', sans-serif;
   }
   @media (prefers-color-scheme: dark){
@@ -353,7 +355,7 @@
   .switch{ flex:none; width:50px; height:44px; display:flex; align-items:center; }
   .switch i{ width:50px; height:30px; border-radius:15px; padding:3px; background:#8A909B; transition:background .15s; }
   .switch i::after{ content:""; display:block; width:24px; height:24px; border-radius:50%; background:#FFFFFF; transition:transform .15s; }
-  .switch[aria-checked="true"] i{ background:var(--rugby); }
+  .switch[aria-checked="true"] i{ background:var(--on); }
   .switch[aria-checked="true"] i::after{ transform:translateX(20px); }
   .item-line{ display:flex; align-items:center; gap:4px; min-height:54px; padding-right:14px; }
   .grip{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:var(--muted); touch-action:none; cursor:grab; }
@@ -363,6 +365,15 @@
   .comps{ padding:0 0 6px 26px; }
   .comps .item-line{ min-height:46px; border-top:1px solid var(--line-soft); font-weight:600; color:var(--ink-soft); }
   .comps .item-line > span{ flex:1; }
+  .colors{ display:grid; grid-template-columns:repeat(7, minmax(0, 50px)); gap:4px; padding:10px 14px 4px 0; border-top:1px solid var(--line-soft); }
+  .colors b{ grid-column:1/-1; display:flex; align-items:center; min-height:32px; font-weight:700; }
+  .colors .link-btn{ min-height:32px; margin:0 -8px 0 auto; }
+  .color{ position:relative; height:44px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .color i{ width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .color[aria-pressed="true"] i, .color.custom.on i{ box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+  .color.custom i{ background:conic-gradient(#E5484D, #FFC21A, #46A758, #0A9EC2, #6A3DE8, #D6409F, #E5484D); }
+  .color input{ position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+  .color input:focus-visible + i{ outline:2px solid var(--ink); outline-offset:3px; }
   .fav{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:var(--star-off); }
   .fav[aria-pressed="true"]{ color:var(--gold); }
   .dragging{ position:relative; z-index:2; background:var(--surface); border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
@@ -786,7 +797,7 @@
       });
     });
     return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps,
-             sportOrder:[], compOrder:{}, hideScores:true,
+             sportOrder:[], compOrder:{}, hideScores:true, colors:{}, // colors : {sport: "#RRGGBB"}, seulement les couleurs changées
              teams:[], channels:[], calView:"month", // teams : "rugby::Stade Toulousain"
              // notifications : délais avant le début, et ce qui les déclenche ; events = {id: délais} pour un match réglé à part
              notif:{on:false, delays:[15], teams:true, important:true, comps:[], events:{}, morning:false, recap:false, quiet:true} };
@@ -805,6 +816,7 @@
         sportOrder: parsed.sportOrder || [],
         compOrder: parsed.compOrder || {},
         hideScores: parsed.hideScores !== false,
+        colors: parsed.colors || {},
         teams: parsed.teams || [],
         channels: parsed.channels || [],
         calView: parsed.calView || "month",
@@ -819,6 +831,31 @@
   }
 
   var prefs = loadPrefs();
+
+  // Couleurs proposées pour un sport ; un sélecteur permet toutes les autres.
+  var COLORS = [["#D3202F","Rouge"],["#C2410C","Orange"],["#FFC21A","Jaune"],["#8CCB3F","Vert clair"],["#0B7A3E","Vert"],["#0A7688","Bleu canard"],
+    ["#45B8EA","Bleu ciel"],["#1456D9","Bleu"],["#6A3DE8","Violet"],["#B5176B","Magenta"],["#F58AB8","Rose"],["#7C4A2D","Marron"],["#59616E","Gris"]];
+  var BASE_COLORS = {}; // celles du style, avant tout changement
+  SPORTS.forEach(function(s){ BASE_COLORS[s.id] = getComputedStyle(document.documentElement).getPropertyValue("--"+s.id).trim().toUpperCase(); });
+  function colorOf(id){ return prefs.colors[id] || BASE_COLORS[id]; }
+  // Texte blanc ou noir, selon ce qui se lit le mieux sur la couleur.
+  function inkOn(hex){
+    var light = [1,3,5].map(function(i){ var c = parseInt(hex.slice(i, i+2), 16)/255; return c<=0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); });
+    var l = 0.2126*light[0]+0.7152*light[1]+0.0722*light[2];
+    return 1.05/(l+0.05) >= (l+0.05)/0.0585 ? "#FFFFFF" : "#14171C";
+  }
+  function applyColors(){
+    SPORTS.forEach(function(s){
+      document.documentElement.style.setProperty("--"+s.id, colorOf(s.id));
+      s.ink = inkOn(colorOf(s.id));
+    });
+  }
+  function setColor(id, hex){
+    hex = hex.toUpperCase();
+    if(hex===BASE_COLORS[id]) delete prefs.colors[id]; else prefs.colors[id] = hex;
+    applyColors();
+  }
+  applyColors();
   var state = {
     view: "home",        // "home", "sport", "calendar", "settings", "search", "teams" ou "notif"
     events: [],
@@ -1562,6 +1599,13 @@
   }
   function gripButton(label){ return '<button class="grip" data-grip aria-label="Déplacer '+label+' (flèches haut et bas)">'+icon(GRIP)+'</button>'; }
 
+  function colorPicker(s){
+    var now = colorOf(s.id), known = COLORS.some(function(c){ return c[0]===now; }), check = '<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true" style="color:'+s.ink+'">'+CHECK+'</svg>';
+    return '<div class="colors" role="group" aria-label="Couleur : '+s.label+'"><b>Couleur'+(prefs.colors[s.id] ? '<button class="link-btn" data-color-reset="'+s.id+'">Couleur d\'origine</button>' : '')+'</b>'+COLORS.map(function(c){
+      return '<button class="color" data-color="'+s.id+' '+c[0]+'" aria-pressed="'+(c[0]===now)+'" aria-label="'+c[1]+'" title="'+c[1]+'"><i style="background:'+c[0]+'">'+(c[0]===now ? check : '')+'</i></button>';
+    }).join("")+'<label class="color custom'+(known ? '' : ' on')+'" title="Autre couleur"><input type="color" data-color-input="'+s.id+'" value="'+now.toLowerCase()+'" aria-label="Autre couleur"><i'+(known ? '' : ' style="background:'+now+'"')+'>'+(known ? '' : check)+'</i></label></div>';
+  }
+
   function renderSettings(){
     var html = '<div class="panel"><div class="setting"><div><b>Masquer les résultats</b><p class="note">Sur chaque match, un toucher affiche le résultat, un autre le remasque.</p></div>'+
       switchButton('id="hideScores"', prefs.hideScores, "Masquer les résultats")+'</div>';
@@ -1575,13 +1619,13 @@
     html += '<h2 class="section">Mes chaînes</h2><p class="note" style="margin-bottom:10px">Cochez vos abonnements pour repérer ce que vous pouvez regarder. Les chaînes gratuites sont déjà comptées.</p><div class="panel">'+PAID.map(function(id){
       return '<div class="setting slim"><div><b>'+BROADCASTERS[id].label+'</b></div>'+switchButton('data-channel="'+id+'"', prefs.channels.indexOf(id)>=0, BROADCASTERS[id].label)+'</div>';
     }).join("")+'</div>';
-    var sports = '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre. Touchez un sport pour choisir ses compétitions. L\'étoile met une compétition en premier dans « À l\'affiche ».</p>';
+    var sports = '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre. Touchez un sport pour choisir sa couleur et ses compétitions. L\'étoile met une compétition en premier dans « À l\'affiche ».</p>';
     sports += '<div class="panel" data-list="sports">'+orderedSports().map(function(s){
       var open = state.openSport===s.id;
       var item = '<div class="sport-item" data-item="'+s.id+'"><div class="item-line">'+gripButton(s.label)+
         '<button class="label" data-expand="'+s.id+'" aria-expanded="'+open+'"><i style="background:'+s.color+'"></i>'+s.label+'<small>'+s.competitions.length+' comp.</small></button>'+
         switchButton('data-sport-switch="'+s.id+'"', prefs.enabledSports[s.id], s.label)+'</div>';
-      if(open) item += '<div class="comps" data-list="'+s.id+'">'+orderedComps(s).map(function(c){
+      if(open) item += '<div class="comps">'+colorPicker(s)+'</div><div class="comps" data-list="'+s.id+'">'+orderedComps(s).map(function(c){
         var key = compKey(s.id, c.id), fav = !!prefs.favComps[key];
         return '<div class="item-line" data-item="'+c.id+'">'+gripButton(c.label)+'<span>'+c.label+'</span>'+
           '<button class="fav" data-fav="'+key+'" aria-pressed="'+fav+'" aria-label="Favori : '+c.label+'">'+icon(STAR,"full")+'</button>'+
@@ -1602,6 +1646,16 @@
   }
   function itemsOf(list){ return Array.prototype.filter.call(list.children, function(x){ return x.hasAttribute("data-item"); }); }
   function idsOf(list){ return itemsOf(list).map(function(x){ return x.getAttribute("data-item"); }); }
+
+  // Couleur libre : la page suit pendant le choix, le reste se redessine à la fin.
+  document.addEventListener("input", function(ev){ var id = ev.target.getAttribute("data-color-input"); if(id) setColor(id, ev.target.value); });
+  document.addEventListener("change", function(ev){
+    var id = ev.target.getAttribute("data-color-input");
+    if(!id) return;
+    setColor(id, ev.target.value);
+    savePrefs();
+    refresh('[data-color-input="'+id+'"]');
+  });
 
   // Glisser la poignée : la ligne suit le doigt et change de place quand elle dépasse le milieu
   // de sa voisine. C'est la voisine qu'on déplace : sortir la ligne du document couperait le geste.
@@ -1967,8 +2021,10 @@
     else if(v("data-sport-switch")) toggle(prefs.enabledSports, v("data-sport-switch"), "data-sport-switch");
     else if(v("data-comp-switch")) toggle(prefs.enabledComps, v("data-comp-switch"), "data-comp-switch");
     else if(v("data-fav")) toggle(prefs.favComps, v("data-fav"), "data-fav");
+    else if(v("data-color")){ setColor.apply(null, v("data-color").split(" ")); savePrefs(); refresh('[data-color="'+v("data-color")+'"]'); }
+    else if(v("data-color-reset")){ setColor(v("data-color-reset"), BASE_COLORS[v("data-color-reset")]); savePrefs(); refresh('[data-color="'+v("data-color-reset")+' '+BASE_COLORS[v("data-color-reset")]+'"]'); }
     else if(btn.id==="reset"){
-      if(state.confirmReset){ var kept = prefs.notif.on; prefs = defaultPrefs(); prefs.notif.on = kept; savePrefs(); revealed = {}; }
+      if(state.confirmReset){ var kept = prefs.notif.on; prefs = defaultPrefs(); prefs.notif.on = kept; applyColors(); savePrefs(); revealed = {}; }
       state.confirmReset = !state.confirmReset;
       refresh("#reset");
     }
