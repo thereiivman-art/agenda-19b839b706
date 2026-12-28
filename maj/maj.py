@@ -1,0 +1,483 @@
+#!/usr/bin/env python3
+"""Met à jour events.json à partir d'API gratuites, sans IA ni clé.
+
+Sources : TheSportsDB (rugby, Ligue des Champions) et l'API du site MotoGP.
+ESPN (API non officielle) sert seulement à vérifier les scores.
+
+Règles de prudence, parce que TheSportsDB se trompe parfois :
+- un horaire déjà connu n'est jamais remplacé : l'écart est noté dans
+  maj/rapport.json, relu chaque semaine par Claude ;
+- un score contredit par ESPN n'est pas publié, l'écart est noté aussi ;
+- un horaire manquant ("--:--") est complété, sauf s'il ressemble à un horaire
+  provisoire (toute une journée de championnat à la même heure) ;
+- les affiches des phases finales remplacent les évènements « à confirmer »
+  seulement quand le tour est complet et que toutes les équipes sont connues.
+
+Usage : python3 maj/maj.py [--essai]   (--essai : affiche sans rien écrire)
+"""
+import json
+import re
+import sys
+import time
+import unicodedata
+import urllib.request
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+RACINE = Path(__file__).resolve().parent.parent
+EVENTS = RACINE / "events.json"
+RAPPORT = RACINE / "maj" / "rapport.json"
+PARIS = ZoneInfo("Europe/Paris")
+INCONNU = "--:--"
+
+TSDB = "https://www.thesportsdb.com/api/v1/json/123/eventsround.php"
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/"
+MOTOGP = "https://api.motogp.pulselive.com/motogp/v1/"
+PAUSE_TSDB = 2.1  # clé gratuite : 30 requêtes par minute
+
+# À revoir à chaque nouvelle saison (fait par la revue hebdomadaire).
+# tours : phases finales, {numéro du tour chez TheSportsDB: (nom, nombre de matchs)}.
+COMPETITIONS = {
+    "six-nations": {"ligue": 4714, "espn": "rugby/180659", "saison": "2027", "journees": range(1, 6),
+        "tours": {}},
+    "top14": {"ligue": 4430, "espn": "rugby/270559", "saison": "2026-2027", "journees": range(13, 27),
+        "nom": "Top 14", "tours": {125: ("barrage", 2), 150: ("demi-finale", 2), 200: ("finale", 1)}},
+    "champcup": {"ligue": 4550, "espn": "rugby/271937", "saison": "2026-2027", "journees": range(3, 5),
+        "nom": "Champions Cup", "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
+                  150: ("demi-finale", 2), 200: ("finale", 1)}},
+    "challengecup": {"ligue": 5418, "espn": "rugby/272073", "saison": "2026-2027", "journees": range(3, 5),
+        "nom": "Challenge Cup", "tours": {200: ("finale", 1)}},
+    "cdm-rugby": {"ligue": 4574, "espn": "rugby/164205", "saison": "2027", "journees": range(1, 4),
+        "nom": "Coupe du monde 2027", "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
+                  150: ("demi-finale", 2), 200: ("finale", 1)}},
+    "ldc": {"ligue": 4480, "espn": "soccer/uefa.champions", "saison": "2026-2027", "journees": range(7, 9),
+        "nom": "Ligue des Champions", "tours": {32: ("barrage", 16), 16: ("8e de finale", 16), 125: ("quart de finale", 8),
+                  150: ("demi-finale", 4), 200: ("finale", 1)}},
+}
+
+# Nom affiché dans l'appli : autres écritures (TheSportsDB ou anciens évènements).
+EQUIPES = {
+    "rugby": {
+        "Angleterre": ["England"], "France": [], "Irlande": ["Ireland"], "Italie": ["Italy"],
+        "Pays de Galles": ["Wales"], "Écosse": ["Scotland"], "Afrique du Sud": ["South Africa"],
+        "Argentine": ["Argentina"], "Australie": ["Australia"], "Canada": [], "Chili": ["Chile"],
+        "Espagne": ["Spain"], "Fidji": ["Fiji"], "Géorgie": ["Georgia"], "Hong Kong": [],
+        "Japon": ["Japan"], "Nouvelle-Zélande": ["New Zealand"], "Portugal": [],
+        "Roumanie": ["Romania"], "Samoa": [], "Tonga": [], "Uruguay": [], "Zimbabwe": [],
+        "États-Unis": ["USA", "United States of America"],
+        "ASM Clermont": ["ASM Clermont Auvergne", "Clermont Auvergne"], "Aviron Bayonnais": ["Bayonne"],
+        "Castres Olympique": [], "LOU Rugby": ["Lyon OU", "Lyon"],
+        "Montpellier HR": ["Montpellier Hérault Rugby"], "RC Toulon": ["RC Toulonnais", "Toulon"],
+        "RC Vannes": ["Vannes"], "Racing 92": ["Racing Métro 92"], "Section Paloise": ["Pau"],
+        "Stade Français Paris": [], "Stade Rochelais": ["La Rochelle"], "Stade Toulousain": [],
+        "USA Perpignan": ["Perpignan"], "Union Bordeaux-Bègles": ["Bordeaux Bègles", "Bordeaux"],
+        "Bath Rugby": [], "Benetton Rugby": ["Benetton Treviso"], "Black Lion": [], "Bristol Bears": ["Bristol"], "Bulls": [],
+        "Cardiff Rugby": ["Cardiff Blues"], "Cheetahs": [], "Connacht": [], "Dragons": [], "Edinburgh Rugby": [],
+        "Exeter Chiefs": [], "Glasgow Warriors": ["Glasgow"], "Gloucester Rugby": [],
+        "Harlequins": [], "Leicester Tigers": [], "Leinster": [], "Lions": ["Emirates Lions"],
+        "Munster": [], "Newcastle Red Bulls": ["Newcastle Falcons"], "Northampton Saints": [], "Ospreys": [],
+        "Sale Sharks": [], "Saracens": [], "Scarlets": [], "Sharks": ["The Sharks"],
+        "Stormers": [], "Ulster": [], "Zebre": [],
+    },
+    "football": {
+        "AEK Athènes": ["AEK Athens"], "AS Roma": ["Roma"], "Arsenal": [], "Aston Villa": [],
+        "Atlético Madrid": [], "Bayern Munich": [], "Bodø/Glimt": ["Bodo/Glimt"], "Borussia Dortmund": [],
+        "Club Bruges": ["Club Brugge"], "Como 1907": ["Como"], "FC Barcelone": ["Barcelona"],
+        "FC Porto": ["Porto"], "Fenerbahçe": [], "Feyenoord": ["Feyenoord Rotterdam"], "Galatasaray": [],
+        "Inter Milan": ["Internazionale"], "LASK Linz": ["LASK"], "Lille OSC": ["Lille"], "Liverpool": [],
+        "Manchester City": [], "Manchester United": [], "Napoli": [], "PSV Eindhoven": [],
+        "Paris Saint-Germain": [], "RB Leipzig": [], "RC Lens": ["Lens"], "Real Betis": [],
+        "Real Madrid": [], "Sabah FK": ["Sabah Baku"], "Shakhtar Donetsk": [],
+        "Slavia Prague": [], "Slovan Bratislava": [], "Sporting CP": [],
+        "VfB Stuttgart": ["Stuttgart"], "Viking FK": ["Viking"], "Villarreal": [],
+    },
+}
+FRANCAIS = {"France", "ASM Clermont", "Aviron Bayonnais", "Castres Olympique", "LOU Rugby",
+            "Montpellier HR", "RC Toulon", "RC Vannes", "Racing 92", "Section Paloise",
+            "Stade Français Paris", "Stade Rochelais", "Stade Toulousain", "USA Perpignan",
+            "Union Bordeaux-Bègles", "Lille OSC", "Paris Saint-Germain", "RC Lens"}
+
+# Statut TheSportsDB d'un match terminé : précision ajoutée au score.
+TERMINE = {"FT": "", "AET": " (a.p.)", "AOT": " (a.p.)", "AP": " (t.a.b.)", "PEN": " (t.a.b.)"}
+
+GP = {"Thaïlande": "THAILAND", "Qatar": "QATAR", "Brésil": "BRAZIL", "Argentine": "ARGENTINA",
+      "États-Unis": "THE UNITED STATES", "Espagne": "SPAIN", "France": "FRANCE", "Italie": "ITALY",
+      "Catalogne": "CATALONIA", "Pays-Bas": "THE NETHERLANDS", "Allemagne": "GERMANY",
+      "Tchéquie": "CZECHIA", "Grande-Bretagne": "GREAT BRITAIN", "Autriche": "AUSTRIA",
+      "Saint-Marin": "SAN MARINO", "Aragon": "ARAGON", "Portugal": "PORTUGAL", "Japon": "JAPAN",
+      "Malaisie": "MALAYSIA", "Indonésie": "INDONESIA", "Australie": "AUSTRALIA",
+      "Valence": "VALENCIA"}
+
+
+def lire(url):
+    """Télécharge un JSON, avec deux nouveaux essais (après une minute si le quota est atteint)."""
+    requete = urllib.request.Request(url, headers={"User-Agent": "matchenda/1.0"})
+    for essai in range(3):
+        try:
+            with urllib.request.urlopen(requete, timeout=30) as reponse:
+                return json.load(reponse)
+        except (OSError, ValueError) as erreur:
+            if essai == 2:
+                raise
+            time.sleep(65 if getattr(erreur, "code", None) == 429 else 10)
+
+
+# ---------- Noms, titres, dates ----------
+
+def simplifie(nom):
+    nom = unicodedata.normalize("NFKD", nom.lower())
+    nom = "".join(c if c.isalnum() else " " for c in nom if not unicodedata.combining(c))
+    return " ".join(m for m in nom.split() if m != "rugby")
+
+
+ALIAS = {sport: {simplifie(n): affiche for affiche, autres in noms.items() for n in [affiche, *autres]}
+         for sport, noms in EQUIPES.items()}
+
+
+def equipe(sport, nom):
+    return ALIAS[sport].get(simplifie(nom or ""))
+
+
+def affiche(evenement):
+    """(domicile, extérieur) d'après le titre, ou None si ce n'est pas un match connu."""
+    noms = evenement["title"].split(" (")[0].split(" – ")
+    if len(noms) != 2 or evenement["sport"] not in ALIAS:
+        return None
+    paire = tuple(equipe(evenement["sport"], n) for n in noms)
+    return paire if all(paire) else None
+
+
+def titre_confirme(titre):
+    """Retire des parenthèses les mentions d'horaire ou de date à confirmer."""
+    def nettoie(m):
+        garde = [p for p in m.group(1).split(" ; ")
+                 if not ("confirmer" in p and re.search(r"horaire|jour|date|programme", p))
+                 and not p.startswith("week-end d")]
+        return " (" + " ; ".join(garde) + ")" if garde else ""
+    return re.sub(r" \(([^()]*)\)", nettoie, titre)
+
+
+def heure_paris(iso):
+    moment = datetime.fromisoformat(iso)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    moment = moment.astimezone(PARIS)
+    return moment.date().isoformat(), moment.strftime("%H:%M")
+
+
+def jours(a, b):
+    return abs((date.fromisoformat(a) - date.fromisoformat(b)).days)
+
+
+# ---------- TheSportsDB ----------
+
+def match_tsdb(brut, sport):
+    """Convertit un match TheSportsDB. L'heure vaut None si elle n'est pas donnée."""
+    if brut.get("strTime") and brut["strTime"] != "00:00:00":
+        jour, heure = heure_paris(f"{brut['dateEvent']}T{brut['strTime'][:8]}")
+    else:
+        jour, heure = brut["dateEvent"], None
+    score = None
+    if brut.get("strStatus") in TERMINE and None not in (brut.get("intHomeScore"), brut.get("intAwayScore")):
+        score = f"{brut['intHomeScore']} – {brut['intAwayScore']}"
+        if brut.get("intHomeScoreExtra") and brut["strStatus"] in ("AP", "PEN"):
+            score += f" ({brut['intHomeScoreExtra']}-{brut['intAwayScoreExtra']} t.a.b.)"
+        else:
+            score += TERMINE[brut["strStatus"]]
+    return {"id": brut["idEvent"], "lieu": brut.get("strVenue") or "", "date": jour, "heure": heure,
+            "score": score, "brut": f"{brut.get('strHomeTeam')} – {brut.get('strAwayTeam')}",
+            "paire": (equipe(sport, brut.get("strHomeTeam")), equipe(sport, brut.get("strAwayTeam")))}
+
+
+def retire_horaires_provisoires(matchs):
+    """Cinq matchs ou plus d'une journée au même instant : l'horaire est provisoire."""
+    instants = Counter((m["date"], m["heure"]) for m in matchs if not m["score"])
+    for m in matchs:
+        if instants[(m["date"], m["heure"])] >= 5:
+            m["heure"] = None
+
+
+def compare(evenements, comp, matchs, ecarts):
+    """Reporte horaires et scores sur les matchs déjà présents."""
+    connus = [(e, affiche(e)) for e in evenements if e["competition"] == comp]
+    for m in matchs:
+        if not all(m["paire"]):
+            continue
+        # 20 jours : assez pour un report proche, trop peu pour confondre avec
+        # la même affiche rejouée en phase finale.
+        proches = [e for e, p in connus if p == m["paire"] and jours(e["date"], m["date"]) <= 20]
+        if not proches:
+            for e, p in connus:
+                if p == m["paire"][::-1] and jours(e["date"], m["date"]) <= 3:
+                    ecarts.append(f"{e['id']} : domicile et extérieur inversés chez TheSportsDB")
+            continue
+        e = min(proches, key=lambda e: jours(e["date"], m["date"]))
+        if e["status"] == "finished" and e.get("result"):
+            continue
+        if m["heure"]:
+            if e["time"] == INCONNU:
+                e.update(date=m["date"], time=m["heure"], title=titre_confirme(e["title"]))
+            elif (e["date"], e["time"]) != (m["date"], m["heure"]):
+                ecarts.append(f"{e['id']} : {e['date']} {e['time']} ici, "
+                              f"{m['date']} {m['heure']} chez TheSportsDB")
+        if m["score"]:
+            e.update(status="finished", result=m["score"], title=titre_confirme(e["title"]))
+        elif m.get("conteste"):
+            e["status"] = "finished"
+
+
+def scores_espn(config, sport, mois, cache):
+    """{(domicile, extérieur): [(date, score)]} des matchs terminés du mois, vide si ESPN ne répond pas."""
+    cle = (config["espn"], mois)
+    if cle not in cache:
+        cache[cle] = {}
+        try:
+            bruts = lire(f"{ESPN}{config['espn']}/scoreboard?limit=200&dates={mois}").get("events", [])
+            for b in bruts:
+                if not b["status"]["type"]["completed"]:
+                    continue
+                cotes = {c["homeAway"]: c for c in b["competitions"][0]["competitors"]}
+                paire = tuple(equipe(sport, cotes[c]["team"]["displayName"]) for c in ("home", "away"))
+                score = f"{cotes['home']['score']} – {cotes['away']['score']}"
+                cache[cle].setdefault(paire, []).append((b["date"][:10], score))
+        except (OSError, ValueError, KeyError) as erreur:
+            print("ESPN indisponible, scores non vérifiés :", erreur)
+    return cache[cle]
+
+
+def verifie_scores(evenements, comp, config, sport, matchs, cache, ecarts):
+    """Retire un score qu'ESPN contredit, pour les matchs encore sans résultat."""
+    deja = [(affiche(e), e["date"]) for e in evenements if e["competition"] == comp and e.get("result")]
+    for m in matchs:
+        if not m["score"] or any(p == m["paire"] and jours(j, m["date"]) <= 20 for p, j in deja):
+            continue
+        espn = scores_espn(config, sport, m["date"][:7].replace("-", ""), cache).get(m["paire"], [])
+        for jour, score in espn:
+            if jours(jour, m["date"]) <= 1 and m["score"].split(" (")[0] != score:
+                ecarts.append(f"{comp} {m['date']} {' – '.join(m['paire'])} : score {m['score']} "
+                              f"chez TheSportsDB, {score} chez ESPN, non publié")
+                m["score"], m["conteste"] = None, True
+
+
+MOTIFS = {"barrage": r"barrages?\b", "8e de finale": r"8es? de finale", "quart de finale": r"quarts? de finale",
+          "demi-finale": r"demi-finales?", "finale": r"(?<!demi-)(?<!de )\bfinale\b"}
+
+
+def ajoute_tour(evenements, comp, config, tour, matchs, ecarts):
+    """Remplace les évènements « à confirmer » d'un tour par les vraies affiches."""
+    nom, attendus = config["tours"][tour]
+    nouveaux = [m for m in matchs if not any(
+        e["competition"] == comp and affiche(e) == m["paire"] and jours(e["date"], m["date"]) <= 3
+        for e in evenements)]
+    if not nouveaux:
+        return
+    inconnues = [m["brut"] for m in matchs if not all(m["paire"])]
+    if len(matchs) != attendus or inconnues:
+        if inconnues and len(matchs) == attendus:
+            ecarts.append(f"{comp}, {nom} : équipes inconnues du script ({', '.join(inconnues)})")
+        return
+    debut, fin = min(m["date"] for m in matchs), max(m["date"] for m in matchs)
+    provisoires = [e for e in evenements if e["competition"] == comp and not affiche(e)
+                   and e["status"] == "upcoming" and re.search(MOTIFS[nom], e["title"].lower())
+                   and (jours(e["date"], debut) <= 3 or jours(e["date"], fin) <= 3
+                        or debut <= e["date"] <= fin)]
+    if not provisoires:
+        ecarts.append(f"{comp}, {nom} : affiches connues mais aucun évènement provisoire à remplacer")
+        return
+    aller_retour = Counter(frozenset(m["paire"]) for m in matchs)
+    vus = set()
+    for m in sorted(nouveaux, key=lambda m: (m["date"], m["heure"] or "")):
+        cle = frozenset(m["paire"])
+        etape = nom
+        if aller_retour[cle] == 2:
+            etape += " retour" if cle in vus else " aller"
+            vus.add(cle)
+        domicile = [e for e in evenements if (affiche(e) or [None])[0] == m["paire"][0]
+                    and e["competition"] in COMPETITIONS and "finale" not in e["title"].lower()]
+        if attendus == 1:
+            lieu = provisoires[0]["venue"]
+        elif domicile and nom not in ("demi-finale", "finale") and comp != "cdm-rugby":
+            lieu = domicile[-1]["venue"]
+        else:
+            lieu = m["lieu"] or provisoires[0]["venue"]
+        evenement = {"id": f"evt-tsdb-{m['id']}", "sport": provisoires[0]["sport"], "competition": comp,
+                     "title": f"{m['paire'][0]} – {m['paire'][1]} ({config['nom']}, {etape})",
+                     "venue": lieu, "date": m["date"], "time": m["heure"] or INCONNU,
+                     "status": "finished" if m["score"] else "upcoming"}
+        if m["score"]:
+            evenement["result"] = m["score"]
+        evenement["important"] = nom in ("demi-finale", "finale") or bool(FRANCAIS & set(m["paire"]))
+        for cle_diffuseur in ("watch", "watchUnsure"):
+            if attendus == 1 and cle_diffuseur in provisoires[0]:
+                evenement[cle_diffuseur] = provisoires[0][cle_diffuseur]
+        evenements.append(evenement)
+    for e in provisoires:
+        evenements.remove(e)
+
+
+def maj_tsdb(evenements, aujourdhui, ecarts):
+    cache_espn = {}
+    for comp, config in COMPETITIONS.items():
+        attente = [e for e in evenements if e["competition"] == comp and not e.get("result")
+                   and jours(e["date"], aujourdhui.isoformat()) <= 330]
+        if not attente:
+            continue
+        sport = attente[0]["sport"]
+        for tour in [*config["journees"], *config["tours"]]:
+            url = f"{TSDB}?id={config['ligue']}&r={tour}&s={config['saison']}"
+            bruts = lire(url).get("events") or []
+            time.sleep(PAUSE_TSDB)
+            matchs = [match_tsdb(b, sport) for b in bruts]
+            if comp == "top14" and tour in config["journees"]:
+                retire_horaires_provisoires(matchs)
+            verifie_scores(evenements, comp, config, sport, matchs, cache_espn, ecarts)
+            if tour in config["tours"]:
+                ajoute_tour(evenements, comp, config, tour, matchs, ecarts)
+            compare(evenements, comp, matchs, ecarts)
+
+
+# ---------- MotoGP ----------
+
+def grand_prix(evenement):
+    """Nom anglais du Grand Prix d'un évènement « ..., GP : Pays » ou None."""
+    m = re.search(r"GP : ([^(]+)", evenement["title"])
+    return GP.get(m.group(1).strip()) if m else None
+
+
+def horaires_motogp(evenements, calendrier):
+    """Dates et horaires officiels : ils remplacent toujours les nôtres."""
+    par_nom = {}
+    for gp in calendrier:
+        if gp.get("kind") == "GP":
+            par_nom[gp["name"].upper().split(" OF ", 1)[-1].strip()] = gp
+    for e in list(evenements):
+        nom = grand_prix(e) if e["competition"] == "motogp" and e["status"] == "upcoming" else None
+        gp = next((g for n, g in par_nom.items() if nom and n.startswith(nom)), None)
+        if not gp or gp["date_start"][:4] != e["date"][:4]:
+            continue
+        seances = {b.get("shortname"): b["date_start"] for b in gp.get("broadcasts") or []
+                   if (b.get("category") or {}).get("acronym") == "MGP"}
+        dernier = date.fromisoformat(gp["date_end"][:10])
+        if "Course," in e["title"]:
+            code, jour = "RAC", dernier
+        elif "sprint" in e["title"]:
+            code, jour = "SPR", dernier - timedelta(days=1)
+        else:
+            code, jour = "Q2", dernier - timedelta(days=1)
+        if code not in seances:
+            if e["time"] == INCONNU:
+                e["date"] = jour.isoformat()
+            continue
+        if "Qualifications et sprint" in e["title"]:
+            if "Q2" in seances:
+                qualif = dict(e, id=e["id"].replace("-sprint", "-q"), important=False,
+                              title=titre_confirme(e["title"]).replace("Qualifications et sprint", "Qualifications"))
+                qualif["date"], qualif["time"] = heure_paris(seances["Q2"])
+                evenements.insert(evenements.index(e), qualif)
+                e["title"] = e["title"].replace("Qualifications et sprint", "Course sprint")
+            e["title"] = titre_confirme(e["title"])
+        e["date"], e["time"] = heure_paris(seances[code])
+        e["title"] = titre_confirme(e["title"])
+
+
+def podium(classement):
+    noms = []
+    for ligne in classement[:3]:
+        prenom, _, nom = ligne["rider"]["full_name"].partition(" ")
+        noms.append(f"{ligne['position']}. {prenom[0]}. {nom}")
+    return " — ".join(noms)
+
+
+def resultats_motogp(evenements, aujourdhui):
+    attente = [e for e in evenements if e["competition"] == "motogp" and not e.get("result")
+               and grand_prix(e) and e["date"] <= aujourdhui.isoformat()
+               and jours(e["date"], aujourdhui.isoformat()) <= 30]
+    if not attente:
+        return
+    base = MOTOGP + "results/"
+    saisons = {s["year"]: s["id"] for s in lire(base + "seasons")}
+    for e in attente:
+        saison = saisons.get(int(e["date"][:4]))
+        gp = next((g for g in lire(f"{base}events?seasonUuid={saison}&isFinished=true")
+                   if not g["test"] and g["date_start"] <= e["date"] <= g["date_end"]), None) if saison else None
+        if not gp:
+            continue
+        categorie = next(c["id"] for c in lire(f"{base}categories?eventUuid={gp['id']}") if c["legacy_id"] == 3)
+        voulu = ("RAC", None) if "Course," in e["title"] else ("SPR", None) if "sprint" in e["title"] else ("Q", 2)
+        for s in lire(f"{base}sessions?eventUuid={gp['id']}&categoryUuid={categorie}"):
+            if (s["type"], s.get("number")) == voulu and s["status"] == "FINISHED":
+                lignes = lire(f"{base}session/{s['id']}/classification?test=false").get("classification") or []
+                if len(lignes) >= 3:
+                    e.update(status="finished", result=podium(lignes))
+
+
+def maj_motogp(evenements, aujourdhui, ecarts):
+    annees = {e["date"][:4] for e in evenements if e["competition"] == "motogp" and e["status"] == "upcoming"}
+    for annee in sorted(annees):
+        horaires_motogp(evenements, lire(f"{MOTOGP}events?seasonYear={annee}"))
+    resultats_motogp(evenements, aujourdhui)
+
+
+# ---------- Contrôles et écriture ----------
+
+def verifie(avant, apres):
+    """Refuse d'écrire un calendrier visiblement abîmé."""
+    ids = [e["id"] for e in apres]
+    assert len(ids) == len(set(ids)), "identifiants en double"
+    assert len(apres) >= len(avant) - 20, "trop d'évènements supprimés"
+    for e in apres:
+        date.fromisoformat(e["date"])
+        assert re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d|--:--", e["time"]), f"heure invalide : {e['id']}"
+        assert e["title"] and e["status"] in ("upcoming", "live", "finished"), f"invalide : {e['id']}"
+
+
+def ecrit(chemin, texte, essai):
+    ancien = chemin.read_text(encoding="utf-8") if chemin.exists() else ""
+    if texte != ancien and not essai:
+        chemin.write_text(texte, encoding="utf-8")
+
+
+def main():
+    essai = "--essai" in sys.argv
+    aujourdhui = datetime.now(PARIS).date()
+    donnees = json.loads(EVENTS.read_text(encoding="utf-8"))
+    avant = donnees["events"]
+    evenements = json.loads(json.dumps(avant))
+    ecarts, pannes = [], []
+    for nom, source in (("MotoGP", maj_motogp), ("TheSportsDB", maj_tsdb)):
+        copie, notes = json.loads(json.dumps(evenements)), []
+        try:
+            source(copie, aujourdhui, notes)
+        except Exception as erreur:  # une source en panne ne doit pas bloquer l'autre
+            pannes.append(f"{nom} : {type(erreur).__name__} {erreur}")
+            continue
+        evenements, ecarts = copie, ecarts + notes
+    verifie(avant, evenements)
+
+    anciens = {e["id"]: e for e in avant}
+    for e in evenements:
+        if e != anciens.pop(e["id"], None):
+            print("modifié :", e["date"], e["time"], e["title"], "|", e.get("result", ""))
+    for e in anciens.values():
+        print("retiré  :", e["date"], e["title"])
+    print("\n".join(["Écarts :", *ecarts]) if ecarts else "Aucun écart")
+
+    if evenements != avant:
+        maintenant = datetime.now(PARIS).isoformat(timespec="seconds")
+        lignes = ",\n".join(json.dumps(e, ensure_ascii=False) for e in evenements)
+        ecrit(EVENTS, f'{{"updatedAt":"{maintenant}","events":[\n{lignes}\n]}}\n', essai)
+    # Sans TheSportsDB, l'ancien rapport reste valable.
+    if not pannes:
+        hier = (aujourdhui - timedelta(days=1)).isoformat()
+        sans_resultat = [e["id"] for e in evenements if e["date"] < hier and e["status"] != "finished"]
+        rapport = {"ecarts": sorted(set(ecarts)), "passes_non_termines": sorted(sans_resultat)}
+        ecrit(RAPPORT, json.dumps(rapport, ensure_ascii=False, indent=2) + "\n", essai)
+    for panne in pannes:
+        print("PANNE", panne, file=sys.stderr)
+    return 1 if pannes else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

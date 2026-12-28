@@ -1,0 +1,42 @@
+# Met à jour events.json chaque jour avec maj/maj.py, sans IA.
+name: Mise à jour du calendrier
+
+on:
+  schedule:
+    - cron: "41 4 * * *"   # 5h41 à Paris l'hiver, 6h41 l'été
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["maj/*.py", ".github/workflows/maj.yml"]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: maj-calendrier
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests du script
+        run: python3 -m unittest discover maj
+      - name: Mise à jour
+        run: python3 maj/maj.py
+      - name: Enregistrement
+        if: always()   # une source en panne n'empêche pas de garder l'autre
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add events.json maj/rapport.json 2>/dev/null || git add events.json
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Met à jour le calendrier (automatique)"
+          git pull --rebase
+          git push
+          # Un commit fait par une action ne republie pas toujours le site.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::Publication du site non demandée"
