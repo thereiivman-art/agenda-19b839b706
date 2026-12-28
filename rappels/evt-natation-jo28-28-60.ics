@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-natation-jo28-28@matchenda
+DTSTAMP:20280729T010000Z
+DTSTART:20280729T010000Z
+DTEND:20280729T030000Z
+SUMMARY:JO 2028 — Natation\, finales dont 200 m brasse hommes (nageurs en
+ gagés pas encore connus)
+LOCATION:SoFi Stadium\, Inglewood (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-natation-jo28-28
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Natation\, finales dont 200 m brasse hommes (nageur
+ s engagés pas encore connus)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

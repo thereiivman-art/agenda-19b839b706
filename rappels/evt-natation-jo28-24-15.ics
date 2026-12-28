@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-natation-jo28-24@matchenda
+DTSTAMP:20280725T010000Z
+DTSTART:20280725T010000Z
+DTEND:20280725T030000Z
+SUMMARY:JO 2028 — Natation\, finales dont 400 m 4 nages femmes (nageurs e
+ ngagés pas encore connus)
+LOCATION:SoFi Stadium\, Inglewood (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-natation-jo28-24
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Natation\, finales dont 400 m 4 nages femmes (nageu
+ rs engagés pas encore connus)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
