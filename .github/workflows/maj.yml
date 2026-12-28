@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main   # l'état actuel, pas celui du déclenchement : une exécution a pu attendre
       - name: Tests du script
         run: python3 -m unittest discover maj
       - name: Mise à jour
@@ -32,13 +34,23 @@ jobs:
         if: always()   # une source en panne n'empêche pas de garder l'autre
         env:
           GH_TOKEN: ${{ github.token }}
+          PANDASCORE_TOKEN: ${{ secrets.PANDASCORE_TOKEN }}
         run: |
-          git add events.json maj/rapport.json 2>/dev/null || git add events.json
-          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Met à jour le calendrier (automatique)"
-          git pull --rebase
-          git push
+          enregistre() {
+            git add events.json maj/rapport.json 2>/dev/null || git add events.json
+            if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+            git commit -m "Met à jour le calendrier (automatique)"
+            git pull --rebase && git push
+          }
+          if ! enregistre; then
+            # events.json a changé entre-temps : on repart de la version en ligne.
+            git rebase --abort 2>/dev/null || true
+            git fetch origin main
+            git reset --hard origin/main
+            python3 maj/maj.py
+            enregistre
+          fi
           # Un commit fait par une action ne republie pas toujours le site.
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::Publication du site non demandée"
