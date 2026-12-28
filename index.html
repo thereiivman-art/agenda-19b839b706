@@ -171,7 +171,7 @@
   .recap .names{ display:block; width:100%; flex:1; padding:10px 12px 0; font-weight:700; }
   .recap .bar{ display:flex; align-items:center; justify-content:space-between; padding:0 12px 2px; font-size:14px; font-weight:700; }
   .recap .bar > *{ min-height:44px; display:inline-flex; align-items:center; gap:5px; }
-  .recap .bar button:last-child{ color:var(--ink-soft); margin-left:auto; }
+  .recap .bar .reveal{ color:var(--ink-soft); margin-left:auto; }
   .duel{ display:flex; justify-content:space-between; gap:10px; }
   .free-result{ display:block; margin-top:4px; font-weight:600; color:var(--ink-soft); }
 
@@ -193,6 +193,13 @@
   .row .name{ font-weight:700; font-size:16px; }
   .row .when{ font-size:14px; color:var(--ink-soft); }
   .row .star{ align-self:center; padding-right:12px; color:var(--gold); display:flex; }
+  .row .hit{ flex:1; min-width:0; display:flex; align-items:stretch; }
+  .row .reveal{
+    flex:none; width:66px; border-left:1px solid var(--line-soft); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    font-size:12px; font-weight:700; color:var(--ink-soft);
+  }
+  .all-scores{ display:flex; align-items:center; justify-content:center; gap:8px; margin:0 0 10px; }
+  .section .link-btn .ic{ width:17px; height:17px; margin-right:5px; vertical-align:-3px; }
   .row .heart{ color:var(--accent); }
   .star + .star{ margin-left:-6px; }
   .teams{ display:flex; flex-wrap:wrap; gap:8px; }
@@ -261,6 +268,40 @@
   .cell .dots{ display:flex; gap:3px; height:5px; }
   .cell .dots i{ width:5px; height:5px; border-radius:50%; background:currentColor; }
 
+  .topbar h1.period{ white-space:nowrap; }
+  .topbar h1.long{ font-size:25px; }
+  @media (max-width:359px){ .topbar h1.period{ font-size:22px; } }
+  .views button{ flex:1 1 auto; font-size:14px; }
+  .months{ display:grid; gap:20px 16px; align-items:start; }
+  .months.m6, .months.m12{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .mini{ display:block; min-width:0; }
+  .mini b{ display:block; padding:4px 0 8px; font-size:16px; font-weight:700; }
+  .mini b small{ font-size:14px; font-weight:500; color:var(--muted); }
+  .mini .grid{ gap:4px; }
+  .mini .cell{ height:42px; border-radius:8px; font-size:15px; }
+  .m6 .mini .grid, .m12 .mini .grid{ gap:2px; }
+  .m6 .mini .cell, .m12 .mini .cell{ height:22px; border-radius:5px; font-size:12px; line-height:14px; }
+  .legend{ display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:18px; font-size:14px; color:var(--ink-soft); }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend i{ width:13px; height:13px; border-radius:4px; }
+  .empty-day{ margin-top:16px; font-weight:600; color:var(--muted); }
+  .empty-day span{ font-weight:500; }
+  .week-tools{ min-height:44px; text-align:right; }
+  .week-tools .link-btn .ic{ width:17px; height:17px; margin-right:5px; vertical-align:-3px; }
+  .week{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:10px; align-items:start; }
+  .week section{ display:flex; flex-direction:column; gap:8px; }
+  .week-day{ display:flex; align-items:baseline; gap:6px; padding:4px 8px; border-bottom:2px solid var(--line); font-weight:700; color:var(--muted); }
+  .week-day b{ font:italic 800 28px/32px var(--title); color:var(--ink); }
+  .week-day.today{ border-color:var(--ink); }
+  .week-card{ border-radius:12px; background:var(--surface); overflow:hidden; font-size:14px; font-weight:700; line-height:18px; }
+  .week-card > button:first-child{ display:block; width:100%; }
+  .week-card .top{ display:block; padding:2px 9px; font:italic 800 18px/22px var(--title); }
+  .week-card .body{ display:block; padding:7px 9px 9px; }
+  .week-card .comp{ display:block; margin-bottom:2px; font-size:12px; font-weight:600; color:var(--muted); }
+  .week-card .duel > span:first-child{ min-width:0; overflow-wrap:break-word; }
+  .week-card .reveal{ width:100%; min-height:34px; border-top:1px solid var(--line-soft); display:flex; align-items:center; justify-content:center; gap:5px; font-size:13px; color:var(--ink-soft); }
+  .week-card .reveal .ic{ width:16px; height:16px; }
+
   /* ---------- Fiche du match ---------- */
   .overlay{
     position:fixed; inset:0; z-index:60; background:var(--shade); display:flex; align-items:flex-end; justify-content:center;
@@ -320,7 +361,7 @@
 
   /* ---------- Souris ---------- */
   @media (hover:hover){
-    .row:hover, .wide-btn:hover, .team:hover, .recap:hover{ box-shadow:0 0 0 2px var(--star-off); }
+    .row:hover, .week-card:hover, .wide-btn:hover, .team:hover, .recap:hover{ box-shadow:0 0 0 2px var(--star-off); }
     .cell:not([aria-pressed="true"]):hover{ box-shadow:0 0 0 2px var(--star-off); }
   }
 
@@ -374,9 +415,16 @@
     .team-group h3{ margin-bottom:10px; }
 
     .dow{ font-size:14px; }
-    .cell{ height:auto; min-height:clamp(92px, calc((100vh - 190px) / 6), 150px); padding:6px 4px; align-items:stretch; justify-content:flex-start; gap:5px; background:var(--surface); color:var(--ink); font-size:16px; }
+    .topbar h1.long{ font-size:42px; }
+    .views{ max-width:510px; margin-bottom:18px; }
+    .week-tools{ margin:-62px 0 18px; } /* à droite du choix de la vue */
+    .months.m3, .months.m6{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .months.m12{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+    .months{ gap:26px 24px; }
+    .mini .cell, .m6 .mini .cell, .m12 .mini .cell{ height:32px; font-size:14px; }
+    .cols > .col-main > .dow + .grid .cell{ height:auto; min-height:clamp(92px, calc((100vh - 190px) / 6), 150px); padding:6px 4px; align-items:stretch; justify-content:flex-start; gap:5px; background:var(--surface); color:var(--ink); font-size:16px; }
     .cols:has(.grid){ grid-template-columns:minmax(0, 1fr) 330px; gap:24px; }
-    .cell.none{ background:none; color:var(--muted); }
+    .cols > .col-main > .dow + .grid .cell.none{ background:none; color:var(--muted); }
     .cell .tags{ display:flex; flex-direction:column; gap:3px; }
     .cell .tags > span{ display:flex; justify-content:space-between; gap:3px; padding:0 5px; border-radius:5px; font:italic 800 14px/19px var(--title); }
     .cell .tags > span > span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -717,7 +765,7 @@
     });
     return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps,
              sportOrder:[], compOrder:{}, hideScores:true,
-             teams:[], channels:[] }; // teams : "rugby::Stade Toulousain"
+             teams:[], channels:[], calView:"month" }; // teams : "rugby::Stade Toulousain"
   }
 
   function loadPrefs(){
@@ -734,7 +782,8 @@
         compOrder: parsed.compOrder || {},
         hideScores: parsed.hideScores !== false,
         teams: parsed.teams || [],
-        channels: parsed.channels || []
+        channels: parsed.channels || [],
+        calView: parsed.calView || "month"
       };
     }catch(e){ return defaultPrefs(); }
   }
@@ -760,6 +809,7 @@
     sportLimit: 30,
     month: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
     day: iso(TODAY),
+    calView: prefs.calView, // "day", "week", "month", ou un nombre de mois : "3", "6", "12"
     openSport: null,     // réglages : sport dont on voit les compétitions
     confirmReset: false
   };
@@ -798,7 +848,12 @@
   var SEARCH = '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>';
   var GRIP = '<path d="M5 9h14M5 15h14"/>';
 
-  function paint(sportId){ var s = sportOf(sportId); return 'style="background:'+s.color+';color:'+s.ink+'"'; }
+  // Couleur du sport ; plus pâle pour un match déjà joué.
+  function paint(sportId, done){
+    var s = sportOf(sportId);
+    return done ? 'style="background:color-mix(in srgb, '+s.color+' 30%, var(--surface));color:var(--ink)"' : 'style="background:'+s.color+';color:'+s.ink+'"';
+  }
+  function isDone(e){ return e.status==="finished"; }
 
   /* Découpe un titre d'events.json : les deux adversaires (ou le nom et l'étape),
      sans les précisions entre parenthèses ni « horaire à confirmer ».
@@ -906,17 +961,31 @@
     return '<a class="'+cls+'" href="'+b.url+'" target="_blank" rel="noopener" aria-label="Regarder sur '+b.label+'">'+icon(PLAY,"full")+text+b.label+'</a>';
   }
 
-  // Score d'un match terminé : masqué par défaut, le même bouton l'affiche puis le remasque.
-  var revealed = {};
-  function canHide(e){ return !!e.result && e.status==="finished" && prefs.hideScores; }
-  function scoreShown(e){ return !!e.result && (!canHide(e) || !!revealed[e.id]); }
+  // Score d'un match terminé : le réglage vaut pour tous, un toucher change un seul match.
+  var revealed = {}; // {id: affiché ou non}, seulement les matchs touchés
+  function hasScore(e){ return !!e.result && isDone(e); }
+  function scoreShown(e){ return !!e.result && (!isDone(e) || (e.id in revealed ? revealed[e.id] : !prefs.hideScores)); }
+  function setAllScores(shown){ prefs.hideScores = !shown; revealed = {}; state.openTables = {}; savePrefs(); }
+  // Pour le titre d'une liste qui contient des résultats : tout afficher ou tout masquer.
+  function allScoresButton(events, cls){
+    var scored = events.filter(hasScore);
+    if(!scored.length) return "";
+    var shown = scored.every(scoreShown);
+    return '<button class="'+(cls || "link-btn")+'" data-all-scores="'+(shown ? "hide" : "show")+'">'+icon(shown ? EYE_OFF : EYE)+(shown ? "Masquer les scores" : "Afficher les scores")+'</button>';
+  }
+  function revealButton(e){
+    if(!hasScore(e)) return "";
+    var shown = scoreShown(e);
+    return '<button class="reveal" data-reveal="'+e.id+'" aria-label="'+(shown ? "Masquer" : "Afficher")+' le score : '+esc(oneLine(e))+'">'+icon(shown ? EYE_OFF : EYE)+(shown ? "Masquer" : "Score")+'</button>';
+  }
   // Les adversaires l'un sous l'autre, avec le score en face s'il est affiché.
+  // result : ce qui n'est pas un score chiffré ; detail : la précision qui suit le score.
   function duelLines(e){
-    var t = splitTitle(e), shown = scoreShown(e), score = shown && t.duel && e.result.match(/^(\d+) – (\d+)$/);
+    var t = splitTitle(e), shown = scoreShown(e), score = shown && t.duel && e.result.match(/^(\d+) – (\d+)(?: \((.*)\))?$/);
     var html = t.lines.map(function(line, i){
       return '<span class="duel"><span>'+esc(line)+'</span>'+(score ? '<span>'+score[i+1]+'</span>' : '')+'</span>';
     }).join("");
-    return {html:html, result:shown && !score ? e.result : ""};
+    return {html:html, result:shown && !score ? e.result : "", detail:(score && score[3]) || ""};
   }
   function longClass(e){ return splitTitle(e).lines.some(function(l){ return l.length>19; }) ? ' class="long"' : ''; }
 
@@ -929,11 +998,19 @@
 
   // Ligne : une tuile à la couleur du sport (heure, ou jours restants), puis le match.
   function row(e, tile, when, attr){
+    if(isDone(e)) return doneRow(e, tile, when);
     return '<button class="row" '+(attr || 'data-open="'+e.id+'"')+'><span class="tile" '+paint(e.sport)+'>'+tile+'</span>'+
       '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+channelTag(e)+'</span><span class="name">'+esc(oneLine(e))+'</span>'+
       (when ? '<span class="when">'+when+'</span>' : '')+'</span>'+
       (isFollowed(e) ? '<span class="star heart" role="img" aria-label="Équipe suivie">'+icon(HEART,"full s")+'</span>' : '')+
       (e.important ? '<span class="star" role="img" aria-label="À ne pas manquer">'+icon(STAR,"full s")+'</span>' : '')+'</button>';
+  }
+  // Match joué : la ligne ouvre la fiche, le bouton de droite affiche ou masque le score sur place.
+  function doneRow(e, tile, when){
+    var d = duelLines(e);
+    return '<div class="row"><button class="hit" data-open="'+e.id+'"><span class="tile" '+paint(e.sport, true)+'>'+tile+'</span>'+
+      '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+(isFollowed(e) ? '<span class="heart" role="img" aria-label="Équipe suivie">'+icon(HEART,"full s")+'</span>' : '')+'</span>'+
+      '<span class="name">'+d.html+'</span>'+(d.result ? '<span class="when">'+esc(d.result)+'</span>' : '')+(when ? '<span class="when">'+when+'</span>' : '')+'</span></button>'+revealButton(e)+'</div>';
   }
   function timeTile(e){
     if(e.status==="live") return '<b>'+esc(e.liveMinute || "Direct")+'</b>en direct';
@@ -979,10 +1056,10 @@
   function recapCard(e){
     var recap = recaps[e.id], d = duelLines(e), n = -daysUntil(e);
     var day = n===0 ? "aujourd'hui" : n===1 ? "hier" : DOW_LONG[dayOf(e).getDay()];
-    return '<div class="recap"><div class="top" '+paint(e.sport)+'>'+compLabel(e)+', '+day+'</div>'+
+    return '<div class="recap"><div class="top" '+paint(e.sport, true)+'>'+compLabel(e)+', '+day+'</div>'+
       '<button class="names" data-open="'+e.id+'">'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+
       '<div class="bar">'+(recap ? '<a href="'+recap.url+'" target="_blank" rel="noopener" aria-label="Voir le résumé vidéo sur '+esc(recap.source)+'">'+icon(PLAY,"full s")+'Résumé</a>' : '')+
-      (canHide(e) ? '<button data-reveal="'+e.id+'">'+(revealed[e.id] ? "Masquer" : "Score")+'</button>' : '')+'</div></div>';
+      revealButton(e)+'</div></div>';
   }
 
   function renderHome(){
@@ -1023,7 +1100,7 @@
     })).reverse();
     // Les vidéos d'abord : c'est ce qui se rattrape.
     past = past.filter(function(e){ return recaps[e.id]; }).concat(past.filter(function(e){ return !recaps[e.id]; })).slice(0, 15);
-    if(past.length) catchUp = '<h2 class="section">À rattraper</h2><div class="recaps">'+past.map(recapCard).join("")+'</div>';
+    if(past.length) catchUp = '<h2 class="section">À rattraper '+allScoresButton(past)+'</h2><div class="recaps">'+past.map(recapCard).join("")+'</div>';
 
     upNext = '<h2 class="section">Prochain rendez-vous</h2><div class="rows">';
     enabledSports().forEach(function(s){
@@ -1079,7 +1156,7 @@
     if(!found.length && !teams.length) return '<p class="notice">Rien trouvé pour « '+esc(state.query.trim())+' ».</p>';
     var nextHtml = (next.length ? '<h2 class="section">À venir <small>'+next.length+'</small></h2><div class="rows">'+next.slice(0, state.sportLimit).map(function(e){ return dateRow(e); }).join("")+'</div>' : '')+
       (next.length>state.sportLimit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '');
-    var pastHtml = (past.length ? '<h2 class="section">Résultats <small>'+past.length+'</small></h2><div class="rows">'+past.slice(0, 15).map(function(e){ return dateRow(e, true); }).join("")+'</div>' : '');
+    var pastHtml = (past.length ? '<h2 class="section">Résultats <small>'+past.length+'</small> '+allScoresButton(past)+'</h2><div class="rows">'+past.slice(0, 15).map(function(e){ return dateRow(e, true); }).join("")+'</div>' : '');
     return (teams.length ? '<h2 class="section">Suivre</h2>'+teamList(teams, true) : '')+
       (wide.matches && next.length ? cols(nextHtml, pastHtml) : nextHtml+pastHtml);
   }
@@ -1160,7 +1237,7 @@
   function sportEvents(s, past){
     var events = chronological(state.events.filter(function(e){ return e.sport===s.id && isEnabled(e) && (past ? e.status==="finished" : e.status==="live" || isNext(e)); }));
     if(past) events.reverse();
-    return (events.length ? '' : '<p class="notice">'+(past ? "Aucun résultat pour le moment." : "Aucune date connue.")+'</p>')+
+    return (past && !wide.matches ? allScoresButton(events, "wide-btn all-scores") : '')+(events.length ? '' : '<p class="notice">'+(past ? "Aucun résultat pour le moment." : "Aucune date connue.")+'</p>')+
       '<div class="rows">'+events.slice(0, state.sportLimit).map(function(e){ return dateRow(e, past); }).join("")+'</div>'+
       (events.length>state.sportLimit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '');
   }
@@ -1193,7 +1270,7 @@
       (top ? esc(oneLine(top))+'<br>'+(top.status==="live" ? "en direct" : daysUntil(top)>0 ? "dans "+plural(daysUntil(top), "jour") : todayWord(top)) : "Aucune date connue")+'</p></div>';
     // Grand écran : les deux listes côte à côte, et la colonne de gauche sert à changer de sport.
     if(wide.matches) return html+cols('<h2 class="section">À venir</h2>'+sportEvents(s, false),
-      (tables ? '<h2 class="section">Classements</h2>'+tables : '')+'<h2 class="section">Résultats</h2>'+sportEvents(s, true));
+      (tables ? '<h2 class="section">Classements</h2>'+tables : '')+'<h2 class="section">Résultats '+allScoresButton(state.events.filter(function(e){ return e.sport===s.id && isEnabled(e); }))+'</h2>'+sportEvents(s, true));
     html += chips(s.id, "data-sport");
     html += '<div class="switcher"><button data-past="0" aria-pressed="'+(!past && !showTables)+'">À venir</button><button data-past="1" aria-pressed="'+past+'">Résultats</button>'+
       (tables ? '<button data-past="2" aria-pressed="'+showTables+'">Classements</button>' : '')+'</div>';
@@ -1202,34 +1279,104 @@
 
   /* ---------- Calendrier ---------- */
 
+  var CAL_VIEWS = [["day","Jour"],["week","Semaine"],["month","Mois"],["3","3 mois"],["6","6 mois"],["12","1 an"]];
+  function monthsShown(){ return Number(state.calView) || 1; }
+  function addMonths(d, n){ return new Date(d.getFullYear(), d.getMonth()+n, 1); }
+  function mondayOf(d){ return addDays(d, -((d.getDay()+6)%7)); }
+  function selectedDay(){ return new Date(state.day+"T00:00:00"); }
+
+  function calendarTitle(){
+    var day = selectedDay(), a, b;
+    if(state.calView==="day") return wide.matches ? cap(longDate(day))+" "+day.getFullYear() : cap(shortDate(day));
+    if(state.calView==="week"){
+      a = mondayOf(day); b = addDays(a, 6);
+      return dayNumber(a)+(a.getMonth()!==b.getMonth() ? " "+MONTHS_SHORT[a.getMonth()] : "")+" – "+dayNumber(b)+" "+(wide.matches ? MONTHS : MONTHS_SHORT)[b.getMonth()]+(wide.matches ? " "+b.getFullYear() : "");
+    }
+    a = state.month; b = addMonths(a, monthsShown()-1);
+    if(a.getTime()===b.getTime()) return cap(MONTHS[a.getMonth()])+" "+a.getFullYear();
+    var names = wide.matches ? MONTHS : MONTHS_SHORT;
+    return cap(names[a.getMonth()])+(wide.matches && a.getFullYear()!==b.getFullYear() ? " "+a.getFullYear() : "")+" – "+names[b.getMonth()]+" "+b.getFullYear();
+  }
+
   function renderCalendar(){
-    var first = state.month, y = first.getFullYear(), m = first.getMonth();
+    var html = '<div class="switcher views">'+CAL_VIEWS.map(function(v){
+      return '<button data-cal-view="'+v[0]+'" aria-pressed="'+(v[0]===state.calView)+'">'+v[1]+'</button>';
+    }).join("")+'</div>';
+    // Les évènements rangés par jour, une seule fois pour toute la page.
+    var byDay = {};
+    chronological(state.events.filter(isEnabled)).forEach(function(e){ (byDay[e.day] = byDay[e.day] || []).push(e); });
+
+    if(state.calView==="day") return html+dayList(state.day, byDay);
+    if(state.calView==="week") return html+renderWeek(byDay);
+    if(state.calView==="month"){
+      var month = monthGrid(state.month, byDay, "");
+      return html+(wide.matches ? cols(month, dayList(state.day, byDay)) : month+dayList(state.day, byDay));
+    }
+    var months = "";
+    for(var i=0;i<monthsShown();i++){
+      var first = addMonths(state.month, i), name = cap(MONTHS[first.getMonth()])+' <small>'+first.getFullYear()+'</small>', link = 'data-see-month="'+iso(first)+'"';
+      // Sur téléphone, les jours de 6 mois ou 1 an sont trop petits pour le doigt : c'est le mois entier qui s'ouvre.
+      months += !wide.matches && monthsShown()>3 ? '<button class="mini" '+link+'><b>'+name+'</b>'+monthGrid(first, byDay, "span")+'</button>'
+        : '<section class="mini"><button '+link+'><b>'+name+'</b></button>'+monthGrid(first, byDay, "button")+'</section>';
+    }
+    months = '<div class="months m'+monthsShown()+'">'+months+'</div>';
+    if(wide.matches) return html+cols(months, dayList(state.day, byDay));
+    return html+months+'<div class="legend">'+enabledSports().map(function(s){ return '<span><i style="background:'+s.color+'"></i>'+s.label+'</span>'; }).join("")+'</div>';
+  }
+
+  // Un mois. mini : "" pour le grand calendrier, sinon la balise des petites cases ("button" ou "span").
+  function monthGrid(first, byDay, mini){
+    var y = first.getFullYear(), m = first.getMonth();
     var lead = (first.getDay()+6)%7, length = new Date(y, m+1, 0).getDate(); // lundi = 0
-    var html = '<div class="dow"><span>lun.</span><span>mar.</span><span>mer.</span><span>jeu.</span><span>ven.</span><span>sam.</span><span>dim.</span></div><div class="grid">';
+    var html = mini ? '<span class="grid">' : '<div class="dow"><span>lun.</span><span>mar.</span><span>mer.</span><span>jeu.</span><span>ven.</span><span>sam.</span><span>dim.</span></div><div class="grid">';
     for(var i=0;i<lead;i++) html += '<span></span>';
     for(var n=1;n<=length;n++){
-      var d = new Date(y, m, n), key = iso(d), events = sortByPreference(eventsForDate(key)), sports = [];
+      var d = new Date(y, m, n), key = iso(d), events = sortByPreference((byDay[key] || []).slice()), sports = [], tag = mini || "button", tags = !mini && wide.matches;
       events.forEach(function(e){ if(sports.indexOf(e.sport)<0) sports.push(e.sport); });
-      html += '<button class="cell'+(events.length ? "" : " none")+(key===iso(TODAY) ? " today" : "")+'" data-day="'+key+'" aria-pressed="'+(key===state.day)+'"'+
-        (sports.length && !wide.matches ? ' '+paint(sports[0]) : '')+' aria-label="'+longDate(d)+', '+(events.length ? plural(events.length, "évènement") : "rien de suivi")+'">'+n+
-        (wide.matches ? dayTags(events) : '<span class="dots">'+sports.slice(1,5).map(function(){ return '<i></i>'; }).join("")+'</span>')+'</button>';
+      html += '<'+tag+' class="cell'+(events.length ? "" : " none")+(key===iso(TODAY) ? " today" : "")+'"'+(sports.length && !tags ? ' '+paint(sports[0], events.every(isDone)) : '')+
+        (tag==="button" ? ' data-day="'+key+'" aria-pressed="'+(key===state.day)+'" aria-label="'+longDate(d)+', '+(events.length ? plural(events.length, "évènement") : "rien de suivi")+'"' : '')+'>'+n+
+        (mini ? '' : tags ? dayTags(events) : '<span class="dots">'+sports.slice(1,5).map(function(){ return '<i></i>'; }).join("")+'</span>')+'</'+tag+'>';
     }
-    html += '</div>';
-    var day = new Date(state.day+"T00:00:00"), list = eventsForDate(state.day);
-    var dayHtml = '<h2 class="section">'+cap(longDate(day))+' <small>'+(list.length ? plural(list.length, "évènement") : "rien de suivi")+'</small></h2>';
-    dayHtml += '<div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
-    return wide.matches ? cols(html, dayHtml) : html+dayHtml;
+    return html+(mini ? '</span>' : '</div>');
   }
+
+  function dayList(key, byDay){
+    var list = byDay[key] || [];
+    return '<h2 class="section">'+cap(longDate(new Date(key+"T00:00:00")))+' <small>'+(list.length ? plural(list.length, "évènement") : "rien de suivi")+'</small> '+allScoresButton(list)+'</h2>'+
+      '<div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
+  }
+
+  // Semaine : sept colonnes sur grand écran, les jours les uns sous les autres sinon.
+  function renderWeek(byDay){
+    var monday = mondayOf(selectedDay()), days = [], all = [];
+    for(var i=0;i<7;i++){ var key = iso(addDays(monday, i)); days.push(key); all = all.concat(byDay[key] || []); }
+    if(!wide.matches) return allScoresButton(all, "wide-btn all-scores")+days.map(function(key){
+      var list = byDay[key] || [], title = cap(longDate(new Date(key+"T00:00:00")));
+      return list.length ? '<h2 class="section">'+title+(key===iso(TODAY) ? " <small>aujourd'hui</small>" : "")+'</h2><div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>'
+        : '<p class="empty-day">'+title+' <span>rien de suivi</span></p>';
+    }).join("");
+    return '<div class="week-tools">'+allScoresButton(all)+'</div><div class="week">'+days.map(function(key){
+      var d = new Date(key+"T00:00:00");
+      return '<section><button class="week-day'+(key===iso(TODAY) ? " today" : "")+'" data-see-day="'+key+'">'+DOW_SHORT[d.getDay()]+'<b>'+d.getDate()+'</b></button>'+
+        (byDay[key] || []).map(weekCard).join("")+'</section>';
+    }).join("")+'</div>';
+  }
+  function weekCard(e){
+    var d = duelLines(e);
+    return '<div class="week-card"><button data-open="'+e.id+'"><span class="top" '+paint(e.sport, isDone(e))+'><b>'+(e.status==="live" ? "Direct" : hasTime(e) ? e.time : "À confirmer")+'</b></span>'+
+      '<span class="body"><span class="comp">'+compLabel(e).replace(/ \(.*/, "")+'</span>'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</span></button>'+revealButton(e)+'</div>';
+  }
+
   // Grand écran : les compétitions du jour, avec le nombre d'évènements s'il y en a plusieurs.
   function dayTags(events){
     var comps = [];
     events.forEach(function(e){
       var c = comps.find(function(x){ return x.sport===e.sport && x.label===compLabel(e); });
-      if(c) c.n++; else comps.push({sport:e.sport, label:compLabel(e), n:1});
+      if(c){ c.n++; c.done = c.done && isDone(e); } else comps.push({sport:e.sport, label:compLabel(e), n:1, done:isDone(e)});
     });
     var shown = comps.length>4 ? 3 : 4;
     return '<span class="tags">'+comps.slice(0, shown).map(function(c){
-      return '<span '+paint(c.sport)+' title="'+c.label+'"><span>'+c.label.replace(/ (\(.*|H\/F)/, "").replace("des Champions", "des Ch.")+'</span>'+(c.n>1 ? '<b>'+c.n+'</b>' : '')+'</span>';
+      return '<span '+paint(c.sport, c.done)+' title="'+c.label+'"><span>'+c.label.replace(/ (\(.*|H\/F)/, "").replace("des Champions", "des Ch.")+'</span>'+(c.n>1 ? '<b>'+c.n+'</b>' : '')+'</span>';
     }).join("")+(comps.length>shown ? '<small>et '+plural(comps.length-shown, "autre")+'</small>' : '')+'</span>';
   }
   function showMonth(date){
@@ -1238,6 +1385,15 @@
     // Le jour choisi : aujourd'hui s'il est dans ce mois, sinon le premier jour avec un évènement.
     var days = state.events.filter(function(e){ return isEnabled(e) && e.day.indexOf(prefix)===0; }).map(function(e){ return e.day; }).sort();
     state.day = today.indexOf(prefix)===0 ? today : days[0] || iso(state.month);
+  }
+
+  // Avance ou recule d'une période, selon la vue.
+  function moveCalendar(n){
+    if(state.calView==="day" || state.calView==="week"){
+      var day = addDays(selectedDay(), state.calView==="day" ? n : 7*n);
+      state.day = iso(day);
+      state.month = addMonths(day, 0);
+    } else showMonth(addMonths(state.month, n*monthsShown()));
   }
 
   /* ---------- Fiche du match ---------- */
@@ -1257,10 +1413,10 @@
 
   function sheetHtml(e){
     var d = duelLines(e), t = splitTitle(e), channels = channelsOf(e), recap = e.status==="finished" && recaps[e.id], note = noteOf(e);
-    var html = '<div class="sheet-head" '+paint(e.sport)+'><div class="line"><span>'+compLabel(e)+(t.stage ? ", "+esc(t.stage) : "")+'</span>'+
+    var html = '<div class="sheet-head" '+paint(e.sport, isDone(e))+'><div class="line"><span>'+compLabel(e)+(t.stage ? ", "+esc(t.stage) : "")+'</span>'+
       '<button class="round-btn" id="closeSheet" aria-label="Fermer">'+icon(CLOSE)+'</button></div>'+
-      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(d.result ? esc(d.result)+'<br>' : '')+whenText(e, longDate)+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
-    if(canHide(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(revealed[e.id] ? icon(EYE_OFF)+"Masquer le score" : icon(EYE)+"Afficher le score")+'</button>';
+      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
+    if(hasScore(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(scoreShown(e) ? icon(EYE_OFF)+"Masquer le score" : icon(EYE)+"Afficher le score")+'</button>';
     if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+'Voir le résumé</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le score dans le titre.</p>';
     if(e.status!=="finished"){
       html += channels.list.map(function(b){ return channelLink(b, "main-btn", "Regarder sur "); }).join("");
@@ -1342,7 +1498,7 @@
   function gripButton(label){ return '<button class="grip" data-grip aria-label="Déplacer '+label+' (flèches haut et bas)">'+icon(GRIP)+'</button>'; }
 
   function renderSettings(){
-    var html = '<div class="panel"><div class="setting"><div><b>Masquer les scores</b><p class="note">Un toucher les affiche, un autre les remasque.</p></div>'+
+    var html = '<div class="panel"><div class="setting"><div><b>Masquer les scores</b><p class="note">Sur chaque match, un toucher affiche le score, un autre le remasque.</p></div>'+
       switchButton('id="hideScores"', prefs.hideScores, "Masquer les scores")+'</div>';
     html += '<div class="setting"><div><b>Thème</b></div><div class="themes" role="group" aria-label="Thème">'+[["auto","Auto"],["light","Clair"],["dark","Sombre"]].map(function(t){
       return '<button data-theme-choice="'+t[0]+'" aria-pressed="'+(window.matchendaTheme.get()===t[0])+'">'+t[1]+'</button>';
@@ -1432,9 +1588,9 @@
     else if(state.view==="search") bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="teams") bar.innerHTML = '<button class="back" data-go="settings">'+icon(LEFT)+'Réglages</button>';
     else if(sport) bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
-    else if(state.view==="calendar") bar.innerHTML = '<h1>'+cap(MONTHS[state.month.getMonth()])+' '+state.month.getFullYear()+'</h1>'+
+    else if(state.view==="calendar") bar.innerHTML = '<h1 class="period'+(calendarTitle().length>13 ? ' long' : '')+'">'+calendarTitle()+'</h1>'+
       '<button class="link-btn" id="today">Aujourd\'hui</button>'+
-      '<button class="round-btn" data-month="-1" aria-label="Mois précédent">'+icon(LEFT)+'</button><button class="round-btn" data-month="1" aria-label="Mois suivant">'+icon(RIGHT)+'</button>';
+      '<button class="round-btn" data-month="-1" aria-label="Période précédente">'+icon(LEFT)+'</button><button class="round-btn" data-month="1" aria-label="Période suivante">'+icon(RIGHT)+'</button>';
     else bar.innerHTML = '<h1>'+(state.view==="settings" ? "Réglages" : "À la une")+'</h1>'+
       (state.view==="home" ? '<button class="round-btn" data-go="search" aria-label="Rechercher">'+icon(SEARCH)+'</button>' : '');
 
@@ -1475,7 +1631,7 @@
     else if(v("data-share")) share(btn);
     else if(v("data-reveal")){
       var id = v("data-reveal"), inSheet = !!btn.closest("#sheet");
-      revealed[id] = !revealed[id];
+      revealed[id] = !scoreShown(eventById(id));
       refresh(inSheet ? null : '[data-reveal="'+id+'"]');
       if(inSheet){
         document.getElementById("sheet").innerHTML = sheetHtml(eventById(id));
@@ -1484,7 +1640,7 @@
     }
     else if(v("data-open")) openSheet(v("data-open"));
     else if(v("data-go")){
-      if(v("data-go")==="calendar") showMonth(TODAY);
+      if(v("data-go")==="calendar"){ state.calView = prefs.calView; showMonth(TODAY); }
       if(v("data-go")==="home") state.heroSport = null;
       if(v("data-go")==="search"){ state.query = ""; state.sportLimit = 30; }
       if(v("data-go")==="teams") state.teamQuery = "";
@@ -1531,16 +1687,26 @@
     else if(v("data-table")){ state.openTables[v("data-table")] = v("aria-expanded")!=="true"; refresh('[data-table="'+v("data-table")+'"]'); }
     else if(v("data-past")){ state.sportPast = v("data-past")==="1"; state.sportTable = v("data-past")==="2"; state.sportLimit = 30; refresh('[data-past="'+v("data-past")+'"]'); }
     else if(btn.id==="more"){ state.sportLimit += 30; refresh(); }
+    else if(v("data-cal-view")){
+      state.calView = prefs.calView = v("data-cal-view");
+      savePrefs();
+      state.month = addMonths(selectedDay(), 0);
+      refresh('[data-cal-view="'+state.calView+'"]');
+    }
+    else if(v("data-see-month")){ state.calView = "month"; showMonth(new Date(v("data-see-month")+"T00:00:00")); go("calendar"); }
+    else if(v("data-day") && monthsShown()>1 && !wide.matches){ state.day = v("data-day"); state.calView = "day"; go("calendar"); }
     else if(v("data-day")){ state.day = v("data-day"); refresh('[data-day="'+state.day+'"]'); }
     else if(v("data-see-day")){
       var seen = new Date(v("data-see-day")+"T00:00:00");
       state.month = new Date(seen.getFullYear(), seen.getMonth(), 1);
       state.day = v("data-see-day");
+      state.calView = "day";
       go("calendar");
     }
-    else if(v("data-month")){ showMonth(new Date(state.month.getFullYear(), state.month.getMonth()+Number(v("data-month")), 1)); refresh('[data-month="'+v("data-month")+'"]'); }
+    else if(v("data-month")){ moveCalendar(Number(v("data-month"))); refresh('[data-month="'+v("data-month")+'"]'); }
     else if(btn.id==="today"){ showMonth(TODAY); refresh("#today"); }
-    else if(btn.id==="hideScores"){ prefs.hideScores = !prefs.hideScores; revealed = {}; state.openTables = {}; savePrefs(); refresh("#hideScores"); }
+    else if(btn.id==="hideScores"){ setAllScores(prefs.hideScores); refresh("#hideScores"); }
+    else if(v("data-all-scores")){ setAllScores(v("data-all-scores")==="show"); refresh("[data-all-scores]"); }
     else if(v("data-theme-choice")){ window.matchendaTheme.set(v("data-theme-choice")); refresh('[data-theme-choice="'+v("data-theme-choice")+'"]'); }
     else if(v("data-expand")){ state.openSport = state.openSport===v("data-expand") ? null : v("data-expand"); refresh('[data-expand="'+v("data-expand")+'"]'); }
     else if(v("data-sport-switch")) toggle(prefs.enabledSports, v("data-sport-switch"), "data-sport-switch");
