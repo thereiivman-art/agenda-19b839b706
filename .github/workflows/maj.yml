@@ -29,6 +29,11 @@ jobs:
         env:
           PANDASCORE_TOKEN: ${{ secrets.PANDASCORE_TOKEN }}
         run: python3 maj/maj.py
+      - name: Classements
+        if: always()
+        env:
+          PANDASCORE_TOKEN: ${{ secrets.PANDASCORE_TOKEN }}
+        run: python3 maj/classements.py
       - name: Enregistrement
         if: always()   # une source en panne n'empêche pas de garder l'autre
         env:
@@ -40,6 +45,7 @@ jobs:
             python3 maj/rappels.py
             git add events.json maj/rapport.json 2>/dev/null || git add events.json
             git add rappels
+            git add classements.json 2>/dev/null || true
             if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
             git commit -m "Met à jour le calendrier (automatique)"
             git pull --rebase && git push
@@ -50,5 +56,6 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             python3 maj/maj.py
+            python3 maj/classements.py || true
             enregistre
           fi

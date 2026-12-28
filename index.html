@@ -219,6 +219,27 @@
   .search input::placeholder{ color:var(--muted); font-weight:500; }
   .wide-btn{ width:100%; min-height:48px; margin-top:10px; border-radius:14px; background:var(--surface); font-weight:700; text-align:center; }
 
+  /* ---------- Classements ---------- */
+  .standing{ border-radius:14px; background:var(--surface); overflow:hidden; }
+  .standing + .standing{ margin-top:8px; }
+  .standing > button{ display:flex; align-items:center; gap:10px; width:100%; min-height:56px; padding:6px 14px; font-weight:700; }
+  .standing > button span{ flex:1; }
+  .standing > button small{ display:block; font-size:13px; font-weight:500; color:var(--muted); }
+  .standing > button .ic{ color:var(--muted); }
+  .standing > button[aria-expanded="true"] .ic{ transform:rotate(90deg); }
+  .standing table{ width:100%; border-collapse:collapse; font-size:15px; }
+  .standing caption{ padding:12px 14px 4px; text-align:left; font-weight:700; }
+  .standing th{ padding:4px 6px; font-size:12px; font-weight:600; color:var(--muted); text-align:right; }
+  .standing abbr{ text-decoration:none; }
+  .standing td{ padding:8px 6px; border-top:1px solid var(--line-soft); text-align:right; }
+  .standing th:first-child, .standing td:first-child{ width:42px; padding-left:14px; text-align:left; color:var(--muted); }
+  .standing th:nth-child(2), .standing td:nth-child(2){ text-align:left; font-weight:600; }
+  .standing th:last-child, .standing td:last-child{ padding-right:14px; }
+  .standing td:last-child{ font-weight:700; }
+  .standing td small{ display:block; font-size:13px; font-weight:500; color:var(--muted); }
+  .standing .mine td{ background:var(--line-soft); font-weight:700; }
+  .standing .cut td{ padding:3px 14px; border-top:2px solid var(--ink-soft); font-size:12px; font-weight:600; color:var(--muted); text-align:left; }
+
   /* ---------- Page d'un sport ---------- */
   .sport-head{ margin:-5px -16px 10px; padding:5px 16px 18px; }
   .sport-head h2{ font:italic 800 62px/58px var(--title); }
@@ -644,9 +665,22 @@
     }).catch(function(err){ console.error("resumes.json", err); });
   }
 
+  // Classements : classements.json, {classements: {id de la compétition: tableau}} (voir maj/classements.py).
+  var standings = {};
+  function loadStandings(){
+    fetch("classements.json", {cache:"no-cache"}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(function(data){
+      standings = data.classements;
+      refresh();
+    }).catch(function(err){ console.error("classements.json", err); });
+  }
+
   function loadEvents(){
     TODAY = startOfToday();
     loadRecaps();
+    loadStandings();
     fetch("events.json", {cache:"no-cache"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
       return r.json();
@@ -721,6 +755,8 @@
     teamQuery: "",
     sport: null,         // page d'un sport
     sportPast: false,
+    sportTable: false,   // page d'un sport, sur téléphone : ses classements
+    openTables: {},      // classements dépliés ou repliés à la main
     sportLimit: 30,
     month: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
     day: iso(TODAY),
@@ -1128,15 +1164,40 @@
       '<div class="rows">'+events.slice(0, state.sportLimit).map(function(e){ return dateRow(e, past); }).join("")+'</div>'+
       (events.length>state.sportLimit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '');
   }
+  /* Classements d'un sport, "" s'il n'y en a pas. Un classement trahit les derniers
+     résultats : quand les scores sont masqués, tous restent repliés. Sinon le premier est ouvert. */
+  function renderStandings(sport){
+    return orderedComps(sport).filter(function(c){ return standings[c.id] && prefs.enabledComps[compKey(sport.id, c.id)]; }).map(function(c, i){
+      var open = c.id in state.openTables ? state.openTables[c.id] : i===0 && !prefs.hideScores, t = standings[c.id];
+      return '<div class="standing"><button data-table="'+c.id+'" aria-expanded="'+open+'"><span>'+c.label+'<small>'+esc(t.saison)+'</small></span>'+icon(RIGHT, "s")+'</button>'+
+        (open ? t.groupes.map(function(g){ return standingTable(sport.id, t, g); }).join("") : '')+'</div>';
+    }).join("");
+  }
+  var COLUMN_NAMES = {J:"Joués", Diff:"Différence", Pts:"Points", V:"Victoires", D:"Défaites"};
+  function standingTable(sportId, t, group){
+    return '<table>'+(group.nom ? '<caption>'+esc(group.nom)+'</caption>' : '')+
+      '<thead><tr><th scope="col"><span class="sr">Rang</span></th><th scope="col"><span class="sr">Nom</span></th>'+
+      t.colonnes.map(function(c){ return '<th scope="col"><abbr title="'+COLUMN_NAMES[c]+'">'+c+'</abbr></th>'; }).join("")+'</tr></thead><tbody>'+
+      group.lignes.map(function(l, i){
+        var mine = prefs.teams.indexOf(sportId+"::"+(SAME_TEAM[l.nom] || l.nom))>=0, cut = t.paliers.find(function(p){ return p.rang===i+1; });
+        return '<tr'+(mine ? ' class="mine"' : '')+'><td>'+l.rang+'</td><td>'+esc(l.nom)+(l.detail ? '<small>'+esc(l.detail)+'</small>' : '')+'</td>'+
+          l.valeurs.map(function(v){ return '<td>'+String(v).replace(".", ",").replace("-", "−")+'</td>'; }).join("")+'</tr>'+
+          (cut ? '<tr class="cut"><td colspan="'+(t.colonnes.length+2)+'">↑ '+esc(cut.texte)+'</td></tr>' : '');
+      }).join("")+'</tbody></table>';
+  }
+
   function renderSport(){
-    var s = sportOf(state.sport), top = headline(s.id), past = state.sportPast;
+    var s = sportOf(state.sport), top = headline(s.id), tables = renderStandings(s);
+    var showTables = state.sportTable && !!tables, past = state.sportPast && !showTables;
     var html = '<div class="sport-head" '+paint(s.id)+'><h2>'+s.label+'</h2><p>'+
       (top ? esc(oneLine(top))+'<br>'+(top.status==="live" ? "en direct" : daysUntil(top)>0 ? "dans "+plural(daysUntil(top), "jour") : todayWord(top)) : "Aucune date connue")+'</p></div>';
     // Grand écran : les deux listes côte à côte, et la colonne de gauche sert à changer de sport.
-    if(wide.matches) return html+cols('<h2 class="section">À venir</h2>'+sportEvents(s, false), '<h2 class="section">Résultats</h2>'+sportEvents(s, true));
+    if(wide.matches) return html+cols('<h2 class="section">À venir</h2>'+sportEvents(s, false),
+      (tables ? '<h2 class="section">Classements</h2>'+tables : '')+'<h2 class="section">Résultats</h2>'+sportEvents(s, true));
     html += chips(s.id, "data-sport");
-    html += '<div class="switcher"><button data-past="0" aria-pressed="'+!past+'">À venir</button><button data-past="1" aria-pressed="'+past+'">Résultats</button></div>';
-    return html+cols(sportEvents(s, past));
+    html += '<div class="switcher"><button data-past="0" aria-pressed="'+(!past && !showTables)+'">À venir</button><button data-past="1" aria-pressed="'+past+'">Résultats</button>'+
+      (tables ? '<button data-past="2" aria-pressed="'+showTables+'">Classements</button>' : '')+'</div>';
+    return html+cols(showTables ? tables : sportEvents(s, past));
   }
 
   /* ---------- Calendrier ---------- */
@@ -1466,8 +1527,9 @@
         function(){ label.textContent = "Vérification impossible, réessayez"; });
     }
     else if(v("data-hero")){ state.heroSport = v("data-hero"); refresh('[data-hero="'+state.heroSport+'"]'); }
-    else if(v("data-sport")){ state.sport = v("data-sport"); state.sportPast = false; state.sportLimit = 30; go("sport"); }
-    else if(v("data-past")){ state.sportPast = v("data-past")==="1"; state.sportLimit = 30; refresh('[data-past="'+v("data-past")+'"]'); }
+    else if(v("data-sport")){ state.sport = v("data-sport"); state.sportPast = false; state.sportTable = false; state.sportLimit = 30; go("sport"); }
+    else if(v("data-table")){ state.openTables[v("data-table")] = v("aria-expanded")!=="true"; refresh('[data-table="'+v("data-table")+'"]'); }
+    else if(v("data-past")){ state.sportPast = v("data-past")==="1"; state.sportTable = v("data-past")==="2"; state.sportLimit = 30; refresh('[data-past="'+v("data-past")+'"]'); }
     else if(btn.id==="more"){ state.sportLimit += 30; refresh(); }
     else if(v("data-day")){ state.day = v("data-day"); refresh('[data-day="'+state.day+'"]'); }
     else if(v("data-see-day")){
@@ -1478,7 +1540,7 @@
     }
     else if(v("data-month")){ showMonth(new Date(state.month.getFullYear(), state.month.getMonth()+Number(v("data-month")), 1)); refresh('[data-month="'+v("data-month")+'"]'); }
     else if(btn.id==="today"){ showMonth(TODAY); refresh("#today"); }
-    else if(btn.id==="hideScores"){ prefs.hideScores = !prefs.hideScores; revealed = {}; savePrefs(); refresh("#hideScores"); }
+    else if(btn.id==="hideScores"){ prefs.hideScores = !prefs.hideScores; revealed = {}; state.openTables = {}; savePrefs(); refresh("#hideScores"); }
     else if(v("data-theme-choice")){ window.matchendaTheme.set(v("data-theme-choice")); refresh('[data-theme-choice="'+v("data-theme-choice")+'"]'); }
     else if(v("data-expand")){ state.openSport = state.openSport===v("data-expand") ? null : v("data-expand"); refresh('[data-expand="'+v("data-expand")+'"]'); }
     else if(v("data-sport-switch")) toggle(prefs.enabledSports, v("data-sport-switch"), "data-sport-switch");
