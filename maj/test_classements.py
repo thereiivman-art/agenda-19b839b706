@@ -84,6 +84,12 @@ class Autres(unittest.TestCase):
         self.assertEqual([l["nom"] for l in t["groupes"][0]["lignes"]], ["G2 Esports", "Fnatic"])
         self.assertIsNone(c.table_lol([(choix[0], [{"rank": 1, "wins": 0, "losses": 0, "team": {"name": "Fnatic"}}])]))
 
+    def test_noms_de_phase(self):
+        for nom, attendu in (("Regular Season", ""), ("Group Stage", "Phase de groupes"), ("Rounds 1-2", "Tours 1 et 2"),
+                             ("Round 3-4 Rise Group", "Tours 3 et 4, groupe Rise"), ("Round 5", "Tour 5"),
+                             ("Group Ascend", "Groupe Ascend"), ("Knights Rivals", "Knights Rivals")):
+            self.assertEqual(c.nom_phase(nom), attendu)
+
     def test_handball(self):
         def ev(titre, **autres):
             return {"competition": "mondial-hand", "date": "2027-01-14", "title": titre, **autres}
