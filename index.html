@@ -3,7 +3,7 @@
 <title>Matchenda</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F4F5F7">
 <meta name="mobile-web-app-capable" content="yes">
@@ -127,6 +127,9 @@
   }
 
   *{box-sizing:border-box;}
+  /* Pas de zoom, comme dans une appli. Safari iOS ignore user-scalable=no dans un
+     onglet : touch-action (défilement seul) et gesturestart, plus bas, le remplacent. */
+  html, body{ touch-action:pan-x pan-y; }
   body{
     margin:0;
     background:var(--paper);
@@ -1330,6 +1333,9 @@
       if(liveEls.length) liveEls[0].scrollIntoView({behavior:"smooth", block:"center"});
     }, 30);
   });
+
+  // Pincement dans Safari iOS (évènement propre à Safari)
+  document.addEventListener("gesturestart", function(e){ e.preventDefault(); }, {passive:false});
 
   /* ---------- Tabs ---------- */
   document.getElementById("tabs").addEventListener("click", function(e){
