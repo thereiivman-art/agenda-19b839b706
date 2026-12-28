@@ -241,7 +241,7 @@
   .standing > button span{ flex:1; }
   .standing > button small{ display:block; font-size:13px; font-weight:500; color:var(--muted); }
   .standing > button .ic{ color:var(--muted); }
-  .standing > button[aria-expanded="true"] .ic{ transform:rotate(90deg); }
+  .standing > button[aria-expanded="true"] .ic:last-child{ transform:rotate(90deg); }
   .standing table{ width:100%; border-collapse:collapse; font-size:15px; }
   .standing caption{ padding:12px 14px 4px; text-align:left; font-weight:700; }
   .standing th{ padding:4px 6px; font-size:12px; font-weight:600; color:var(--muted); text-align:right; }
@@ -252,7 +252,11 @@
   .standing th:last-child, .standing td:last-child{ padding-right:14px; }
   .standing td:last-child{ font-weight:700; }
   .standing td small{ display:block; font-size:13px; font-weight:500; color:var(--muted); }
-  .standing .mine td{ background:var(--line-soft); font-weight:700; }
+  /* Équipe ou pilote suivi : la ligne prend la couleur du sport (posée sur la ligne par paint). */
+  .standing .mine td, .standing .mine td small{ color:inherit; }
+  .standing .mine td{ padding-top:12px; padding-bottom:12px; border-top-color:transparent; font-weight:700; }
+  .standing .mine .ic{ margin-right:6px; vertical-align:-2px; }
+  .standing > button .ic.full{ color:var(--accent); }
   .standing .cut td{ padding:3px 14px; border-top:2px solid var(--ink-soft); font-size:12px; font-weight:600; color:var(--muted); text-align:left; }
 
   /* ---------- Page d'un sport ---------- */
@@ -1347,10 +1351,12 @@
   }
   /* Classements d'un sport, "" s'il n'y en a pas. Un classement trahit les derniers
      résultats : quand les scores sont masqués, tous restent repliés. Sinon le premier est ouvert. */
+  function inStanding(sportId, l){ return prefs.teams.indexOf(sportId+"::"+(SAME_TEAM[l.nom] || l.nom))>=0; }
   function renderStandings(sport){
     return orderedComps(sport).filter(function(c){ return standings[c.id] && prefs.enabledComps[compKey(sport.id, c.id)]; }).map(function(c, i){
       var open = c.id in state.openTables ? state.openTables[c.id] : i===0 && !prefs.hideScores, t = standings[c.id];
-      return '<div class="standing"><button data-table="'+c.id+'" aria-expanded="'+open+'"><span>'+c.label+'<small>'+esc(t.saison)+'</small></span>'+icon(RIGHT, "s")+'</button>'+
+      return '<div class="standing"><button data-table="'+c.id+'" aria-expanded="'+open+'"><span>'+c.label+'<small>'+esc(t.saison)+'</small></span>'+
+        (t.groupes.some(function(g){ return g.lignes.some(function(l){ return inStanding(sport.id, l); }); }) ? icon(HEART, "full s")+'<span class="sr">Vous y suivez quelqu\'un</span>' : '')+icon(RIGHT, "s")+'</button>'+
         (open ? t.groupes.map(function(g){ return standingTable(sport.id, t, g); }).join("") : '')+'</div>';
     }).join("");
   }
@@ -1360,8 +1366,8 @@
       '<thead><tr><th scope="col"><span class="sr">Rang</span></th><th scope="col"><span class="sr">Nom</span></th>'+
       t.colonnes.map(function(c){ return '<th scope="col"><abbr title="'+COLUMN_NAMES[c]+'">'+c+'</abbr></th>'; }).join("")+'</tr></thead><tbody>'+
       group.lignes.map(function(l, i){
-        var mine = prefs.teams.indexOf(sportId+"::"+(SAME_TEAM[l.nom] || l.nom))>=0, cut = t.paliers.find(function(p){ return p.rang===i+1; });
-        return '<tr'+(mine ? ' class="mine"' : '')+'><td>'+l.rang+'</td><td>'+(l.pays ? flag(l.pays)+' ' : '')+esc(l.nom)+(l.detail ? '<small>'+esc(l.detail)+'</small>' : '')+'</td>'+
+        var mine = inStanding(sportId, l), cut = t.paliers.find(function(p){ return p.rang===i+1; });
+        return '<tr'+(mine ? ' class="mine" '+paint(sportId) : '')+'><td>'+l.rang+'</td><td>'+(mine ? icon(HEART, "full s")+'<span class="sr">Suivi : </span>' : '')+(l.pays ? flag(l.pays)+' ' : '')+esc(l.nom)+(l.detail ? '<small>'+esc(l.detail)+'</small>' : '')+'</td>'+
           l.valeurs.map(function(v){ return '<td>'+String(v).replace(".", ",").replace("-", "−")+'</td>'; }).join("")+'</tr>'+
           (cut ? '<tr class="cut"><td colspan="'+(t.colonnes.length+2)+'">↑ '+esc(cut.texte)+'</td></tr>' : '');
       }).join("")+'</tbody></table>';
