@@ -31,6 +31,12 @@ test("un horaire modifié redonne un rappel", () => {
   assert.notDeepEqual(avant.cles, apres.cles);
 });
 
+test("volley : une équipe suivie dans une poule sans matchs publiés", () => {
+  const e = {id:"p", sport:"volley", competition:"jo-volley", title:"JO 2028 — Volley, poules", date:"2028-07-15", time:"18:00", status:"upcoming", athletes:["France", "Pologne"]};
+  assert.equal(aEnvoyer([e], regles({equipes:["volley::France"]}), a("2028-07-15", "17:45")).length, 1);
+  assert.equal(aEnvoyer([e], regles({equipes:["volley::Italie"]}), a("2028-07-15", "17:45")).length, 0);
+});
+
 test("matchs à ne pas manquer, compétition choisie, compétition coupée", () => {
   const h = a("2027-01-02", "20:50"), e = [match("m1", {title:"RC Vannes – Racing 92", important:true})];
   assert.equal(aEnvoyer(e, regles({importants:true}), h).length, 1);

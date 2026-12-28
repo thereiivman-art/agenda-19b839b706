@@ -8,7 +8,7 @@
 - Formule 1 : pilotes et constructeurs, chez ESPN.
 - Tennis : classements ATP et WTA d'ESPN ; leurs 150 joueurs sont aussi ceux qu'on peut suivre.
 - LoL : PandaScore (variable PANDASCORE_TOKEN), phases de championnat seulement.
-- Handball : calculé à partir des résultats d'events.json ; avant le premier match, la liste des groupes.
+- Handball et volley : calculé à partir des résultats d'events.json ; avant le premier match, la liste des groupes.
 - UFC, PFL, ONE et boxe : voir combat.py.
 
 Un classement vide (saison pas commencée) ou en panne laisse le précédent en place.
@@ -410,21 +410,43 @@ def lol(aujourdhui):
     return tables
 
 
-# ---------- Handball ----------
+# ---------- Handball et volley ----------
 
-def table_handball(evenements, aujourdhui):
-    """Poules du dernier Mondial commencé : 2 points la victoire, 1 le nul.
+def lignes_handball(matchs):
+    """2 points la victoire, 1 le nul."""
+    return range_equipes(matchs, lambda pour, contre, *_: 2 * (pour > contre) + (pour == contre))
 
-    Tant qu'aucun Mondial n'a de résultat : les groupes du prochain, sans rang ni points.
+
+def lignes_volley(matchs):
+    """Règle de la FIVB : victoires, points (3 la victoire, 2 en cinq sets, 1 la défaite en cinq sets), sets."""
+    total = defaultdict(lambda: [0, 0, 0, 0, 0])  # joués, victoires, sets gagnés, sets perdus, points
+    for m in matchs:
+        for i, nom in enumerate(m["equipes"]):
+            pour, contre = m["points"][i], m["points"][1 - i]
+            points = (3 if contre < 2 else 2) if pour > contre else int(pour == 2)
+            total[nom] = [a + b for a, b in zip(total[nom], (1, pour > contre, pour, contre, points))]
+
+    def rang(nom):
+        _, victoires, gagnes, perdus, points = total[nom]
+        return -victoires, -points, -(gagnes / perdus if perdus else float("inf")), nom
+    return [{"rang": i, "nom": nom, "valeurs": [total[nom][0], total[nom][1], signe(total[nom][2] - total[nom][3]), total[nom][4]]}
+            for i, nom in enumerate(sorted(total, key=rang), 1)]
+
+
+def table_poules(evenements, aujourdhui, comp, tournoi, colonnes, classe):
+    """Poules du dernier tournoi commencé, classées par classe(matchs joués).
+
+    Tant qu'aucun n'a de résultat : les groupes du prochain, sans rang ni points.
+    Une poule sans matchs publiés tient en un évènement, ses équipes dans le champ athletes.
     """
     tournois = defaultdict(lambda: defaultdict(list))
     for e in evenements:
-        poule = re.search(r"\(Mondial (hommes|femmes), groupe ([A-Z])\b", e["title"])
-        if e["competition"] != "mondial-hand" or not poule:
+        poule = re.search(rf"\({tournoi} (hommes|femmes), groupe ([A-Z])\b", e["title"])
+        if e["competition"] != comp or not poule:
             continue
         score = re.match(r"(\d+) – (\d+)", e.get("result") or "")
         tournois[(e["date"][:4], poule.group(1))][poule.group(2)].append(
-            {"date": e["date"], "equipes": e["title"].split(" (")[0].split(" – "), "essais": [0, 0],
+            {"date": e["date"], "equipes": e.get("athletes") or e["title"].split(" (")[0].split(" – "), "essais": [0, 0],
              "points": [int(p) for p in score.groups()] if score else None})
     debuts = {t: min(m["date"] for p in poules.values() for m in p) for t, poules in tournois.items()}
     commences = [t for t, poules in tournois.items() if any(m["points"] for p in poules.values() for m in p)]
@@ -435,17 +457,25 @@ def table_handball(evenements, aujourdhui):
     groupes = []
     for lettre, matchs in sorted(tournois[(annee, genre)].items()):
         joues = [m for m in matchs if m["points"]]
-        lignes = range_equipes(joues, lambda pour, contre, *_: 2 * (pour > contre) + (pour == contre))
+        lignes = classe(joues)
         presentes = {l["nom"] for l in lignes}
         for nom in sorted({n for m in matchs for n in m["equipes"]} - presentes, key=maj.simplifie):
-            lignes.append({"rang": len(lignes) + 1, "nom": nom, "valeurs": [0, "0", 0]} if commences
+            lignes.append({"rang": len(lignes) + 1, "nom": nom, "valeurs": [0] * (len(colonnes) - 2) + ["0", 0]} if commences
                           else combat.ligne(nom))
         groupes.append({"nom": f"Groupe {lettre}", "lignes": lignes})
     saison = f"{genre} {annee}"
     if not commences:
         saison += f" · début le {combat.jour(debuts[(annee, genre)]).rsplit(' ', 1)[0]}"
-    return {"saison": saison[0].upper() + saison[1:], "colonnes": ["J", "Diff", "Pts"] if commences else [],
+    return {"saison": saison[0].upper() + saison[1:], "colonnes": colonnes if commences else [],
             "paliers": [], "groupes": groupes}
+
+
+def table_handball(evenements, aujourdhui):
+    return table_poules(evenements, aujourdhui, "mondial-hand", "Mondial", ["J", "Diff", "Pts"], lignes_handball)
+
+
+def table_volley(evenements, aujourdhui):
+    return table_poules(evenements, aujourdhui, "mondial-volley", "Coupe du monde", ["J", "V", "Sets", "Pts"], lignes_volley)
 
 
 # ---------- Écriture ----------
@@ -461,6 +491,7 @@ def sources(aujourdhui, evenements):
             "Formule 1": lambda: {"f1": table_f1(maj.lire(URL_F1))},
             "Tennis": lambda: {circuit: table_tennis(lire_tennis(circuit)) for circuit in TENNIS},
             "Handball": lambda: {"mondial-hand": table_handball(evenements, aujourdhui)},
+            "Volley": lambda: {"mondial-volley": table_volley(evenements, aujourdhui)},
             "UFC": combat.ufc, "PFL": combat.pfl, "ONE": combat.one, "Boxe": combat.boxe}
 
 
