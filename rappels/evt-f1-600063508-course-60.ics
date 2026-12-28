@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-f1-600063508-course@matchenda
+DTSTAMP:20270620T140000Z
+DTSTART:20270620T140000Z
+DTEND:20270620T160000Z
+SUMMARY:Formule 1 — Course\, GP : Portugal
+LOCATION:Autódromo Internacional do Algarve\, Portimão
+URL:https://thereiivman-art.github.io/matchenda/#evt-f1-600063508-course
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Formule 1 — Course\, GP : Portugal
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

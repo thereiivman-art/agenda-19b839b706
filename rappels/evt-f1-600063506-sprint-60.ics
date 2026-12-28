@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-f1-600063506-sprint@matchenda
+DTSTAMP:20270522T160000Z
+DTSTART:20270522T160000Z
+DTEND:20270522T180000Z
+SUMMARY:Formule 1 — Course sprint\, GP : Canada
+LOCATION:Circuit Gilles-Villeneuve\, Montréal
+URL:https://thereiivman-art.github.io/matchenda/#evt-f1-600063506-sprint
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Formule 1 — Course sprint\, GP : Canada
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

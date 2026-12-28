@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-f1-600063523-sprint@matchenda
+DTSTAMP:20271211T100000Z
+DTSTART:20271211T100000Z
+DTEND:20271211T120000Z
+SUMMARY:Formule 1 — Course sprint\, GP : Abou Dhabi
+LOCATION:Yas Marina\, Émirats arabes unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-f1-600063523-sprint
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Formule 1 — Course sprint\, GP : Abou Dhabi
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

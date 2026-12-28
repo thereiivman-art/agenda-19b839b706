@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-f1-600063508-q@matchenda
+DTSTAMP:20270619T150000Z
+DTSTART:20270619T150000Z
+DTEND:20270619T170000Z
+SUMMARY:Formule 1 — Qualifications\, GP : Portugal
+LOCATION:Autódromo Internacional do Algarve\, Portimão
+URL:https://thereiivman-art.github.io/matchenda/#evt-f1-600063508-q
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Formule 1 — Qualifications\, GP : Portugal
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

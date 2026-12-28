@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-f1-600063505-q@matchenda
+DTSTAMP:20270501T200000Z
+DTSTART:20270501T200000Z
+DTEND:20270501T220000Z
+SUMMARY:Formule 1 — Qualifications\, GP : Miami
+LOCATION:Autodrome international de Miami\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-f1-600063505-q
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Formule 1 — Qualifications\, GP : Miami
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

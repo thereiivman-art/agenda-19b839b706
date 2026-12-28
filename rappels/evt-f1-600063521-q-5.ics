@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-f1-600063521-q@matchenda
+DTSTAMP:20271120T040000Z
+DTSTART:20271120T040000Z
+DTEND:20271120T060000Z
+SUMMARY:Formule 1 — Qualifications\, GP : Las Vegas
+LOCATION:Circuit urbain de Las Vegas\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-f1-600063521-q
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Formule 1 — Qualifications\, GP : Las Vegas
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
