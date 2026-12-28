@@ -2,10 +2,12 @@
 """Met à jour events.json à partir d'API gratuites, sans IA ni clé.
 
 Sources : TheSportsDB (rugby, Ligue des Champions) et l'API du site MotoGP.
+ESPN (API non officielle) sert seulement à vérifier les scores.
 
 Règles de prudence, parce que TheSportsDB se trompe parfois :
 - un horaire déjà connu n'est jamais remplacé : l'écart est noté dans
   maj/rapport.json, relu chaque semaine par Claude ;
+- un score contredit par ESPN n'est pas publié, l'écart est noté aussi ;
 - un horaire manquant ("--:--") est complété, sauf s'il ressemble à un horaire
   provisoire (toute une journée de championnat à la même heure) ;
 - les affiches des phases finales remplacent les évènements « à confirmer »
@@ -31,26 +33,28 @@ PARIS = ZoneInfo("Europe/Paris")
 INCONNU = "--:--"
 
 TSDB = "https://www.thesportsdb.com/api/v1/json/123/eventsround.php"
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/"
 MOTOGP = "https://api.motogp.pulselive.com/motogp/v1/"
 PAUSE_TSDB = 2.1  # clé gratuite : 30 requêtes par minute
 
 # À revoir à chaque nouvelle saison (fait par la revue hebdomadaire).
 # tours : phases finales, {numéro du tour chez TheSportsDB: (nom, nombre de matchs)}.
 COMPETITIONS = {
-    "six-nations": {"ligue": 4714, "saison": "2027", "journees": range(1, 6), "tours": {}},
-    "top14": {"ligue": 4430, "saison": "2026-2027", "journees": range(13, 27), "nom": "Top 14",
-              "tours": {125: ("barrage", 2), 150: ("demi-finale", 2), 200: ("finale", 1)}},
-    "champcup": {"ligue": 4550, "saison": "2026-2027", "journees": range(3, 5), "nom": "Champions Cup",
-                 "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
-                           150: ("demi-finale", 2), 200: ("finale", 1)}},
-    "challengecup": {"ligue": 5418, "saison": "2026-2027", "journees": range(3, 5), "nom": "Challenge Cup",
-                     "tours": {200: ("finale", 1)}},
-    "cdm-rugby": {"ligue": 4574, "saison": "2027", "journees": range(1, 4), "nom": "Coupe du monde 2027",
-                  "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
-                            150: ("demi-finale", 2), 200: ("finale", 1)}},
-    "ldc": {"ligue": 4480, "saison": "2026-2027", "journees": range(7, 9), "nom": "Ligue des Champions",
-            "tours": {32: ("barrage", 16), 16: ("8e de finale", 16), 125: ("quart de finale", 8),
-                      150: ("demi-finale", 4), 200: ("finale", 1)}},
+    "six-nations": {"ligue": 4714, "espn": "rugby/180659", "saison": "2027", "journees": range(1, 6),
+        "tours": {}},
+    "top14": {"ligue": 4430, "espn": "rugby/270559", "saison": "2026-2027", "journees": range(13, 27),
+        "nom": "Top 14", "tours": {125: ("barrage", 2), 150: ("demi-finale", 2), 200: ("finale", 1)}},
+    "champcup": {"ligue": 4550, "espn": "rugby/271937", "saison": "2026-2027", "journees": range(3, 5),
+        "nom": "Champions Cup", "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
+                  150: ("demi-finale", 2), 200: ("finale", 1)}},
+    "challengecup": {"ligue": 5418, "espn": "rugby/272073", "saison": "2026-2027", "journees": range(3, 5),
+        "nom": "Challenge Cup", "tours": {200: ("finale", 1)}},
+    "cdm-rugby": {"ligue": 4574, "espn": "rugby/164205", "saison": "2027", "journees": range(1, 4),
+        "nom": "Coupe du monde 2027", "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
+                  150: ("demi-finale", 2), 200: ("finale", 1)}},
+    "ldc": {"ligue": 4480, "espn": "soccer/uefa.champions", "saison": "2026-2027", "journees": range(7, 9),
+        "nom": "Ligue des Champions", "tours": {32: ("barrage", 16), 16: ("8e de finale", 16), 125: ("quart de finale", 8),
+                  150: ("demi-finale", 4), 200: ("finale", 1)}},
 }
 
 # Nom affiché dans l'appli : autres écritures (TheSportsDB ou anciens évènements).
@@ -62,27 +66,27 @@ EQUIPES = {
         "Espagne": ["Spain"], "Fidji": ["Fiji"], "Géorgie": ["Georgia"], "Hong Kong": [],
         "Japon": ["Japan"], "Nouvelle-Zélande": ["New Zealand"], "Portugal": [],
         "Roumanie": ["Romania"], "Samoa": [], "Tonga": [], "Uruguay": [], "Zimbabwe": [],
-        "États-Unis": ["USA"],
-        "ASM Clermont": ["ASM Clermont Auvergne", "Clermont Auvergne"], "Aviron Bayonnais": [],
-        "Castres Olympique": [], "LOU Rugby": ["Lyon OU"],
-        "Montpellier HR": ["Montpellier Hérault Rugby"], "RC Toulon": ["RC Toulonnais"],
-        "RC Vannes": ["Vannes"], "Racing 92": ["Racing Métro 92"], "Section Paloise": [],
-        "Stade Français Paris": [], "Stade Rochelais": [], "Stade Toulousain": [],
-        "USA Perpignan": [], "Union Bordeaux-Bègles": [],
-        "Bath Rugby": [], "Benetton Rugby": [], "Black Lion": [], "Bristol Bears": [], "Bulls": [],
-        "Cardiff Rugby": [], "Cheetahs": [], "Connacht": [], "Dragons": [], "Edinburgh Rugby": [],
+        "États-Unis": ["USA", "United States of America"],
+        "ASM Clermont": ["ASM Clermont Auvergne", "Clermont Auvergne"], "Aviron Bayonnais": ["Bayonne"],
+        "Castres Olympique": [], "LOU Rugby": ["Lyon OU", "Lyon"],
+        "Montpellier HR": ["Montpellier Hérault Rugby"], "RC Toulon": ["RC Toulonnais", "Toulon"],
+        "RC Vannes": ["Vannes"], "Racing 92": ["Racing Métro 92"], "Section Paloise": ["Pau"],
+        "Stade Français Paris": [], "Stade Rochelais": ["La Rochelle"], "Stade Toulousain": [],
+        "USA Perpignan": ["Perpignan"], "Union Bordeaux-Bègles": ["Bordeaux Bègles", "Bordeaux"],
+        "Bath Rugby": [], "Benetton Rugby": ["Benetton Treviso"], "Black Lion": [], "Bristol Bears": ["Bristol"], "Bulls": [],
+        "Cardiff Rugby": ["Cardiff Blues"], "Cheetahs": [], "Connacht": [], "Dragons": [], "Edinburgh Rugby": [],
         "Exeter Chiefs": [], "Glasgow Warriors": ["Glasgow"], "Gloucester Rugby": [],
         "Harlequins": [], "Leicester Tigers": [], "Leinster": [], "Lions": ["Emirates Lions"],
-        "Munster": [], "Newcastle Red Bulls": [], "Northampton Saints": [], "Ospreys": [],
+        "Munster": [], "Newcastle Red Bulls": ["Newcastle Falcons"], "Northampton Saints": [], "Ospreys": [],
         "Sale Sharks": [], "Saracens": [], "Scarlets": [], "Sharks": ["The Sharks"],
         "Stormers": [], "Ulster": [], "Zebre": [],
     },
     "football": {
         "AEK Athènes": ["AEK Athens"], "AS Roma": ["Roma"], "Arsenal": [], "Aston Villa": [],
-        "Atlético Madrid": [], "Bayern Munich": [], "Bodø/Glimt": [], "Borussia Dortmund": [],
+        "Atlético Madrid": [], "Bayern Munich": [], "Bodø/Glimt": ["Bodo/Glimt"], "Borussia Dortmund": [],
         "Club Bruges": ["Club Brugge"], "Como 1907": ["Como"], "FC Barcelone": ["Barcelona"],
-        "FC Porto": ["Porto"], "Fenerbahçe": [], "Feyenoord": [], "Galatasaray": [],
-        "Inter Milan": [], "LASK Linz": ["LASK"], "Lille OSC": ["Lille"], "Liverpool": [],
+        "FC Porto": ["Porto"], "Fenerbahçe": [], "Feyenoord": ["Feyenoord Rotterdam"], "Galatasaray": [],
+        "Inter Milan": ["Internazionale"], "LASK Linz": ["LASK"], "Lille OSC": ["Lille"], "Liverpool": [],
         "Manchester City": [], "Manchester United": [], "Napoli": [], "PSV Eindhoven": [],
         "Paris Saint-Germain": [], "RB Leipzig": [], "RC Lens": ["Lens"], "Real Betis": [],
         "Real Madrid": [], "Sabah FK": ["Sabah Baku"], "Shakhtar Donetsk": [],
@@ -220,6 +224,41 @@ def compare(evenements, comp, matchs, ecarts):
                               f"{m['date']} {m['heure']} chez TheSportsDB")
         if m["score"]:
             e.update(status="finished", result=m["score"], title=titre_confirme(e["title"]))
+        elif m.get("conteste"):
+            e["status"] = "finished"
+
+
+def scores_espn(config, sport, mois, cache):
+    """{(domicile, extérieur): [(date, score)]} des matchs terminés du mois, vide si ESPN ne répond pas."""
+    cle = (config["espn"], mois)
+    if cle not in cache:
+        cache[cle] = {}
+        try:
+            bruts = lire(f"{ESPN}{config['espn']}/scoreboard?limit=200&dates={mois}").get("events", [])
+            for b in bruts:
+                if not b["status"]["type"]["completed"]:
+                    continue
+                cotes = {c["homeAway"]: c for c in b["competitions"][0]["competitors"]}
+                paire = tuple(equipe(sport, cotes[c]["team"]["displayName"]) for c in ("home", "away"))
+                score = f"{cotes['home']['score']} – {cotes['away']['score']}"
+                cache[cle].setdefault(paire, []).append((b["date"][:10], score))
+        except (OSError, ValueError, KeyError) as erreur:
+            print("ESPN indisponible, scores non vérifiés :", erreur)
+    return cache[cle]
+
+
+def verifie_scores(evenements, comp, config, sport, matchs, cache, ecarts):
+    """Retire un score qu'ESPN contredit, pour les matchs encore sans résultat."""
+    deja = [(affiche(e), e["date"]) for e in evenements if e["competition"] == comp and e.get("result")]
+    for m in matchs:
+        if not m["score"] or any(p == m["paire"] and jours(j, m["date"]) <= 20 for p, j in deja):
+            continue
+        espn = scores_espn(config, sport, m["date"][:7].replace("-", ""), cache).get(m["paire"], [])
+        for jour, score in espn:
+            if jours(jour, m["date"]) <= 1 and m["score"].split(" (")[0] != score:
+                ecarts.append(f"{comp} {m['date']} {' – '.join(m['paire'])} : score {m['score']} "
+                              f"chez TheSportsDB, {score} chez ESPN, non publié")
+                m["score"], m["conteste"] = None, True
 
 
 MOTIFS = {"barrage": r"barrages?\b", "8e de finale": r"8es? de finale", "quart de finale": r"quarts? de finale",
@@ -279,6 +318,7 @@ def ajoute_tour(evenements, comp, config, tour, matchs, ecarts):
 
 
 def maj_tsdb(evenements, aujourdhui, ecarts):
+    cache_espn = {}
     for comp, config in COMPETITIONS.items():
         attente = [e for e in evenements if e["competition"] == comp and not e.get("result")
                    and jours(e["date"], aujourdhui.isoformat()) <= 330]
@@ -292,6 +332,7 @@ def maj_tsdb(evenements, aujourdhui, ecarts):
             matchs = [match_tsdb(b, sport) for b in bruts]
             if comp == "top14" and tour in config["journees"]:
                 retire_horaires_provisoires(matchs)
+            verifie_scores(evenements, comp, config, sport, matchs, cache_espn, ecarts)
             if tour in config["tours"]:
                 ajoute_tour(evenements, comp, config, tour, matchs, ecarts)
             compare(evenements, comp, matchs, ecarts)

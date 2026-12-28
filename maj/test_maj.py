@@ -39,6 +39,18 @@ class Comparaison(unittest.TestCase):
                                              score=("20", "0"))), [])
         self.assertEqual((e["status"], e["result"]), ("finished", "20 – 0"))
 
+    def test_score_contredit_par_espn(self):
+        config = maj.COMPETITIONS["champcup"]
+        for espn, attendu in (("52 – 24", None), ("52 – 22", "52 – 22")):
+            cache = {(config["espn"], "202612"): {("Racing 92", "Gloucester Rugby"): [("2026-12-13", espn)]}}
+            matchs, ecarts = rugby(brut(1, "Racing Métro 92", "Gloucester", "2026-12-13", statut="FT",
+                                        score=("52", "22"))), []
+            maj.verifie_scores([], "champcup", config, "rugby", matchs, cache, ecarts)
+            self.assertEqual((matchs[0]["score"], len(ecarts)), (attendu, 0 if attendu else 1))
+            e = ev("a", "champcup", "Racing 92 – Gloucester Rugby", "2026-12-13", "18:30")
+            maj.compare([e], "champcup", matchs, ecarts)
+            self.assertEqual((e["status"], e.get("result")), ("finished", attendu))
+
     def test_resultat_existant_conserve(self):
         e = ev("a", "top14", "Racing 92 – LOU Rugby", "2027-01-23", "21:00", status="finished", result="20 – 0 (bonus)")
         maj.compare([e], "top14", rugby(brut(1, "Racing Métro 92", "Lyon OU", "2027-01-23", statut="FT",
