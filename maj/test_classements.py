@@ -1,0 +1,100 @@
+"""Tests hors ligne : python3 -m unittest discover maj"""
+import unittest
+from datetime import date
+
+import classements as c
+
+
+def espn(jour, dom, ext, score, essais=(0, 0), fini=True):
+    """Match d'ESPN dont le reste des points vient de pénalités."""
+    details = []
+    for i, n in enumerate(essais):
+        details += [{"type": {"text": "try"}, "team": {"id": str(i)}}] * n
+        details += [{"type": {"text": "penalty goal"}, "team": {"id": str(i)}}] * ((score[i] - 5 * n) // 3)
+    return {"date": jour + "T20:00Z", "status": {"type": {"completed": fini}}, "competitions": [{
+        "details": details, "competitors": [
+            {"homeAway": cote, "score": str(score[i]), "team": {"id": str(i), "displayName": nom}}
+            for i, (cote, nom) in enumerate((("home", dom), ("away", ext)))]}]}
+
+
+class Top14(unittest.TestCase):
+    def test_bareme(self):
+        self.assertEqual(c.bareme_top14(30, 10, 4, 1), 5)
+        self.assertEqual(c.bareme_top14(30, 10, 4, 2), 4)
+        self.assertEqual(c.bareme_top14(20, 20, 3, 0), 2)
+        self.assertEqual(c.bareme_top14(20, 25, 1, 2), 1)
+        self.assertEqual(c.bareme_top14(20, 26, 1, 2), 0)
+
+    def test_essai_de_penalite(self):
+        # Castres – Bordeaux, 27/12/2026 : ESPN détaille 38 des 45 points, le 6e essai donne le bonus.
+        m = espn("2026-12-27", "Castres Olympique", "Bordeaux Begles", (15, 28), (3, 5))
+        m["competitions"][0]["competitors"][1]["score"] = "35"
+        self.assertEqual(c.matchs_top14([m])[0]["essais"], [3, 6])
+        m["competitions"][0]["competitors"][1]["score"] = "33"
+        with self.assertRaises(ValueError):
+            c.matchs_top14([m])
+
+    def test_phase_finale_et_matchs_a_venir_ignores(self):
+        bruts = [espn("2027-06-19", "Pau", "Toulon", (9, 3)), espn("2026-10-24", "Pau", "Toulon", (3, 9)),
+                 espn("2027-01-02", "Toulon", "Pau", (0, 0), fini=False)]
+        self.assertEqual([m["date"] for m in c.matchs_top14(bruts)], ["2026-10-24"])
+
+    def test_egalite_confrontation_directe(self):
+        matchs = [{"equipes": e, "points": p, "essais": [0, 0]} for e, p in (
+            (("A", "B"), (10, 0)), (("B", "C"), (60, 0)), (("C", "A"), (10, 0)), (("D", "C"), (20, 10)))]
+        self.assertEqual([l["nom"] for l in c.range_equipes(matchs, c.bareme_top14)], ["B", "D", "A", "C"])
+        matchs = [{"equipes": e, "points": p, "essais": [0, 0]} for e, p in ((("A", "B"), (10, 0)), (("B", "C"), (60, 0)))]
+        self.assertEqual([l["nom"] for l in c.range_equipes(matchs, c.bareme_top14)], ["A", "B", "C"])
+
+    def test_calendrier_incomplet_refuse(self):
+        matchs = [{"equipes": ("A", "B"), "points": (10, 0), "essais": [0, 0]}] * 30
+        with self.assertRaises(ValueError):
+            c.table_top14(matchs, 2026)
+
+    def test_dates(self):
+        self.assertEqual(c.dates_top14(date(2026, 10, 31)),
+                         (2026, ["202608", "20260831", "202609", "20260930", "202610", "20261031"]))
+        self.assertEqual(c.dates_top14(date(2027, 1, 5))[1][-1], "202701")
+
+
+class Autres(unittest.TestCase):
+    def reponse(self, saison, joues):
+        stats = {"rank": "1", "gamesPlayed": joues, "pointsDifference": "+51", "points": "10"}
+        return {"children": [{"name": "Pool 1", "standings": {"season": saison, "seasonDisplayName": "2026-27", "entries": [
+            {"team": {"displayName": "Pau"}, "stats": [{"name": n, "displayValue": v} for n, v in stats.items()]}]}}]}
+
+    def test_espn(self):
+        t = c.table_espn(self.reponse(2027, "2"), {"saison": 2027}, "rugby")
+        self.assertEqual((t["saison"], t["groupes"]), ("2026-27", [{"nom": "Poule 1", "lignes": [
+            {"rang": 1, "nom": "Section Paloise", "valeurs": [2, "+51", 10]}]}]))
+        self.assertIsNone(c.table_espn(self.reponse(2026, "2"), {"saison": 2027}, "rugby"))
+        self.assertIsNone(c.table_espn(self.reponse(2027, "0"), {"saison": 2027}, "rugby"))
+
+    def test_lol(self):
+        def tournoi(id, nom, debut, serie, arbre=False):
+            return {"id": id, "name": nom, "begin_at": debut, "has_bracket": arbre,
+                    "serie": {"id": serie, "full_name": "Winter 2027"}}
+        tournois = [tournoi(1, "Regular Season", "2027-01-15", 9), tournoi(2, "Playoffs", "2027-02-20", 9, True),
+                    tournoi(3, "Regular Season", "2026-07-01", 8)]
+        choix = c.choix_lol(tournois)
+        self.assertEqual([t["id"] for t in choix], [1])
+        t = c.table_lol([(choix[0], [{"rank": 2, "wins": 1, "losses": 1, "team": {"name": "Fnatic"}},
+                                     {"rank": 1, "wins": 2, "losses": 0, "team": {"name": "G2 Esports"}}])])
+        self.assertEqual(t["saison"], "Hiver 2027")
+        self.assertEqual([l["nom"] for l in t["groupes"][0]["lignes"]], ["G2 Esports", "Fnatic"])
+        self.assertIsNone(c.table_lol([(choix[0], [{"rank": 1, "wins": 0, "losses": 0, "team": {"name": "Fnatic"}}])]))
+
+    def test_handball(self):
+        def ev(titre, **autres):
+            return {"competition": "mondial-hand", "date": "2027-01-14", "title": titre, **autres}
+        matchs = [ev("France – Koweït (Mondial hommes, groupe D ; horaire à confirmer)", result="40 – 20"),
+                  ev("Argentine – Brésil (Mondial hommes, groupe D)", result="28 – 28"),
+                  ev("Brésil – Koweït (Mondial hommes, groupe D)")]
+        lignes = c.table_handball(matchs)["groupes"][0]["lignes"]
+        self.assertEqual([(l["nom"], *l["valeurs"]) for l in lignes],
+                         [("France", 1, "+20", 2), ("Argentine", 1, "0", 1), ("Brésil", 1, "0", 1), ("Koweït", 1, "-20", 0)])
+        self.assertIsNone(c.table_handball([ev("France – Koweït (Mondial hommes, groupe D)")]))
+
+
+if __name__ == "__main__":
+    unittest.main()
