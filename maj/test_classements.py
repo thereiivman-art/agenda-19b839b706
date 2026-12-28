@@ -102,5 +102,15 @@ class Autres(unittest.TestCase):
         self.assertIsNone(c.table_handball([ev("France – Koweït (Mondial hommes, groupe D)")]))
 
 
+class Pilotes(unittest.TestCase):
+    def test_titulaires_puis_classement(self):
+        def pilote(prenom, nom, categorie, type="Official"):
+            return {"name": prenom, "surname": nom, "current_career_step": {"type": type, "category": {"name": categorie}}}
+        moto3 = {"groupes": [{"lignes": [{"nom": "Maximo Quiles"}, {"nom": "Luca Lunetta"}]}]}
+        self.assertEqual(c.pilotes(
+            [pilote("Marc", "Marquez", "MotoGP"), pilote("Pol", "Espargaro", "MotoGP", "Test"), pilote("Luca", "Lunetta ", "Moto2")],
+            {"moto3": moto3}), {"motogp": ["Marc Marquez"], "moto2": ["Luca Lunetta"], "moto3": ["Maximo Quiles"]})
+
+
 if __name__ == "__main__":
     unittest.main()

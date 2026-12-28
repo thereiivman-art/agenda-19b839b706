@@ -351,6 +351,24 @@ def maj_tsdb(evenements, aujourdhui, ecarts):
 
 # ---------- MotoGP ----------
 
+# Compétition : son sigle au calendrier officiel et son numéro dans les résultats.
+CATEGORIES_MOTO = {"motogp": ("MGP", 3), "moto2": ("MT2", 2), "moto3": ("MT3", 1)}
+
+
+def courses_moto2_moto3(evenements):
+    """Ajoute les courses de Moto2 et Moto3 des mêmes week-ends que celles de MotoGP."""
+    connus = {e["id"] for e in evenements}
+    for e in list(evenements):
+        if e["competition"] != "motogp" or e["status"] != "upcoming" or "Course," not in e["title"] or not grand_prix(e):
+            continue
+        for comp, nom in (("moto2", "Moto2"), ("moto3", "Moto3")):
+            identifiant = e["id"].replace("motogp", comp + "-")
+            if identifiant not in connus:
+                titre = f"{nom} — Course, GP : {re.search(r'GP : ([^(]+)', e['title']).group(1).strip()} (horaire à confirmer)"
+                evenements.insert(evenements.index(e), dict(e, id=identifiant, competition=comp, title=titre,
+                                                            time=INCONNU, important=False))
+
+
 def grand_prix(evenement):
     """Nom anglais du Grand Prix d'un évènement « ..., GP : Pays » ou None."""
     m = re.search(r"GP : ([^(]+)", evenement["title"])
@@ -364,12 +382,12 @@ def horaires_motogp(evenements, calendrier):
         if gp.get("kind") == "GP":
             par_nom[gp["name"].upper().split(" OF ", 1)[-1].strip()] = gp
     for e in list(evenements):
-        nom = grand_prix(e) if e["competition"] == "motogp" and e["status"] == "upcoming" else None
+        nom = grand_prix(e) if e["competition"] in CATEGORIES_MOTO and e["status"] == "upcoming" else None
         gp = next((g for n, g in par_nom.items() if nom and n.startswith(nom)), None)
         if not gp or gp["date_start"][:4] != e["date"][:4]:
             continue
         seances = {b.get("shortname"): b["date_start"] for b in gp.get("broadcasts") or []
-                   if (b.get("category") or {}).get("acronym") == "MGP"}
+                   if (b.get("category") or {}).get("acronym") == CATEGORIES_MOTO[e["competition"]][0]}
         dernier = date.fromisoformat(gp["date_end"][:10])
         if "Course," in e["title"]:
             code, jour = "RAC", dernier
@@ -402,7 +420,7 @@ def podium(classement):
 
 
 def resultats_motogp(evenements, aujourdhui):
-    attente = [e for e in evenements if e["competition"] == "motogp" and not e.get("result")
+    attente = [e for e in evenements if e["competition"] in CATEGORIES_MOTO and not e.get("result")
                and grand_prix(e) and e["date"] <= aujourdhui.isoformat()
                and jours(e["date"], aujourdhui.isoformat()) <= 30]
     if not attente:
@@ -415,7 +433,7 @@ def resultats_motogp(evenements, aujourdhui):
                    if not g["test"] and g["date_start"] <= e["date"] <= g["date_end"]), None) if saison else None
         if not gp:
             continue
-        categorie = next(c["id"] for c in lire(f"{base}categories?eventUuid={gp['id']}") if c["legacy_id"] == 3)
+        categorie = next(c["id"] for c in lire(f"{base}categories?eventUuid={gp['id']}") if c["legacy_id"] == CATEGORIES_MOTO[e["competition"]][1])
         voulu = ("RAC", None) if "Course," in e["title"] else ("SPR", None) if "sprint" in e["title"] else ("Q", 2)
         for s in lire(f"{base}sessions?eventUuid={gp['id']}&categoryUuid={categorie}"):
             if (s["type"], s.get("number")) == voulu and s["status"] == "FINISHED":
@@ -426,6 +444,7 @@ def resultats_motogp(evenements, aujourdhui):
 
 def maj_motogp(evenements, aujourdhui, ecarts):
     annees = {e["date"][:4] for e in evenements if e["competition"] == "motogp" and e["status"] == "upcoming"}
+    courses_moto2_moto3(evenements)
     for annee in sorted(annees):
         horaires_motogp(evenements, lire(f"{MOTOGP}events?seasonYear={annee}"))
     resultats_motogp(evenements, aujourdhui)

@@ -38,6 +38,14 @@ test("matchs à ne pas manquer, compétition choisie, compétition coupée", () 
   assert.equal(aEnvoyer(e, regles({importants:true, coupees:["rugby::top14"]}), h).length, 0);
 });
 
+test("Moto2 seulement, ou la catégorie d'un pilote suivi", () => {
+  const h = a("2027-03-07", "08:50"), course = (competition, important) => ({id:competition, sport:"moto", competition, title:"Moto — Course, GP : Thaïlande", date:"2027-03-07", time:"09:00", status:"upcoming", important});
+  const e = [course("motogp", true), course("moto2", false), course("moto3", false)], ids = r => aEnvoyer(e, regles({importants:true, ...r}), h).map(m => m.id);
+  assert.deepEqual(ids({}), ["motogp"]);
+  assert.deepEqual(ids({competitions:["moto::moto2"]}), ["moto2"]);
+  assert.deepEqual(ids({pilotes:["moto::moto3"]}), ["motogp", "moto3"]);
+});
+
 test("réglage propre à un match", () => {
   const h = a("2027-01-02", "20:05");
   assert.equal(aEnvoyer([match("m1")], regles({evenements:{m1:[60]}}), h)[0].corps, "Dans 1 h, à 21:05 sur CANAL+ (Top 14)");
