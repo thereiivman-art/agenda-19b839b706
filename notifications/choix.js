@@ -34,6 +34,7 @@ export function nettoie(r){
     delais: liste(r.delais, d => DELAIS.includes(d)),
     equipes: liste(r.equipes, texte),
     competitions: liste(r.competitions, texte),
+    pilotes: liste(r.pilotes, texte), // compétitions des pilotes suivis
     coupees: liste(r.coupees, texte),
     importants: !!r.importants, matin: !!r.matin, resumes: !!r.resumes, silence: !!r.silence,
     evenements
@@ -43,7 +44,9 @@ export function nettoie(r){
 function interesse(e, r){
   const cle = compKey(e.sport, e.competition);
   if(r.coupees.includes(cle)) return false;
-  return (r.importants && !!e.important) || r.competitions.includes(cle) || teamKeys(e).some(k => r.equipes.includes(k));
+  // Des compétitions choisies dans un sport : les matchs à ne pas manquer des autres ne comptent plus. Même règle que notifDelays.
+  const restreint = r.competitions.some(c => c.startsWith(e.sport + "::"));
+  return (r.importants && !!e.important && !restreint) || r.competitions.includes(cle) || r.pilotes.includes(cle) || teamKeys(e).some(k => r.equipes.includes(k));
 }
 function choisi(e, r){ return e.id in r.evenements ? r.evenements[e.id].length > 0 : interesse(e, r); }
 

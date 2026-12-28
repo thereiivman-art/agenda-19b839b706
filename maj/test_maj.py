@@ -147,6 +147,19 @@ class MotoGP(unittest.TestCase):
             ("tha-sprint", "2027-03-06", "10:00", "MotoGP — Course sprint, GP : Thaïlande"),
             ("tha-course", "2027-03-07", "09:00", "MotoGP — Course, GP : Thaïlande (circuit à homologuer)")])
 
+    def test_moto2_et_moto3(self):
+        es = [ev("evt-motogp27-tha-course", "motogp", "MotoGP — Course, GP : Thaïlande (horaire à confirmer ; circuit à homologuer)",
+                 "2027-03-07", sport="moto", important=True)]
+        for _ in range(2):  # une seule fois chacune
+            maj.courses_moto2_moto3(es)
+        calendrier = self.gp([("RAC", "2027-03-07T15:00:00+0700")])
+        calendrier[0]["broadcasts"].append({"shortname": "RAC", "date_start": "2027-03-07T13:20:00+0700", "category": {"acronym": "MT2"}})
+        maj.horaires_motogp(es, calendrier)
+        self.assertEqual([(e["id"], e["competition"], e["time"], e["title"], e["important"]) for e in es], [
+            ("evt-moto2-27-tha-course", "moto2", "07:20", "Moto2 — Course, GP : Thaïlande", False),
+            ("evt-moto3-27-tha-course", "moto3", "--:--", "Moto3 — Course, GP : Thaïlande (horaire à confirmer)", False),
+            ("evt-motogp27-tha-course", "motogp", "09:00", "MotoGP — Course, GP : Thaïlande (circuit à homologuer)", True)])
+
     def test_sans_seance_seule_la_date_suit(self):
         es = self.evenements()
         maj.horaires_motogp(es, self.gp([]))

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-moto3-27-tha-course@matchenda
+DTSTAMP:20270307T050000Z
+DTSTART:20270307T050000Z
+DTEND:20270307T070000Z
+SUMMARY:Moto3 — Course\, GP : Thaïlande
+LOCATION:Chang International Circuit\, Buriram\, Thaïlande
+URL:https://thereiivman-art.github.io/matchenda/#evt-moto3-27-tha-course
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Moto3 — Course\, GP : Thaïlande
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -107,7 +107,7 @@ export class Service extends DurableObject {
 
     let envois = 0;
     for(const abonne of abonnes){
-      const regles = JSON.parse(abonne.regles);
+      const regles = nettoie(JSON.parse(abonne.regles)); // peut dater d'une version précédente
       for(const m of [...aEnvoyer(c.evenements, regles, maintenant), ...resumesAEnvoyer(c.evenements, regles, nouveaux)]){
         const deja = m.cles.every(cle => this.sql.exec("SELECT 1 FROM envois WHERE adresse = ? AND cle = ?", abonne.adresse, cle).toArray().length);
         if(deja || envois >= MAX_ENVOIS) continue;
