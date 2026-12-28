@@ -3,5 +3,7 @@
     "evt-cc-r3-bat-bul : domicile et extérieur inversés chez TheSportsDB"
   ],
   "passes_non_termines": [],
-  "pannes": {}
+  "pannes": {
+    "MotoGP": "2026-12-28"
+  }
 }
