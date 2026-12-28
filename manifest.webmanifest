@@ -1,6 +1,6 @@
 {
-  "name": "Mon Agenda Sportif",
-  "short_name": "Agenda Sportif",
+  "name": "Matchenda",
+  "short_name": "Matchenda",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
