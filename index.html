@@ -556,7 +556,7 @@
         {id:"champcup", label:"Champions Cup", watch:["bein"]},
         {id:"challengecup", label:"Challenge Cup", watch:["bein"]}
       ]},
-    { id:"football", label:"Football", color:"var(--football)", ink:"#FFFFFF",
+    { id:"football", label:"Foot", names:"Football", color:"var(--football)", ink:"#FFFFFF",
       competitions:[
         {id:"cdm-foot", label:"Coupe du Monde", watch:["bein"]},
         {id:"euro", label:"Euro", watch:["bein"]},
@@ -579,7 +579,7 @@
         {id:"pfl", label:"PFL", watch:["rmcsport"]},
         {id:"one", label:"ONE Championship", watch:["rmcsport"]}
       ]},
-    { id:"esport", label:"Esport LoL", color:"var(--esport)", ink:"#FFFFFF",
+    { id:"esport", label:"LoL", names:"Esport League of Legends", color:"var(--esport)", ink:"#FFFFFF",
       competitions:[
         {id:"worlds", label:"Worlds", watch:["otp"]},
         {id:"lec", label:"LEC (Europe)", watch:["otp"], watchUnsure:true},
@@ -593,8 +593,8 @@
         {id:"euro-hand", label:"Euro H/F"},
         {id:"jo-hand", label:"Jeux Olympiques", watch:["francetv","eurosport"]}
       ]},
-    { id:"f1", label:"Formule 1", color:"var(--f1)", ink:"#FFFFFF",
-      competitions:[{id:"f1", label:"Formule 1", watch:["canal"]}]}
+    { id:"f1", label:"F1", names:"Formule 1", color:"var(--f1)", ink:"#FFFFFF",
+      competitions:[{id:"f1", label:"F1", watch:["canal"]}]}
   ];
 
   // Une même équipe s'écrit parfois autrement dans events.json.
@@ -1245,7 +1245,7 @@
   // Sans accents ni ponctuation, pour comparer : "Bègles" et "begles", "Bodø/Glimt" et "bodo glimt".
   function fold(s){ return " "+s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ø/g, "o").replace(/[^a-z0-9]+/g, " ").trim(); }
   function searchable(e){
-    if(!e.search) e.search = fold([e.title, e.venue || "", compLabel(e), sportOf(e.sport).label, longDate(new Date(e.date+"T00:00:00")), e.date.slice(0,4)]
+    if(!e.search) e.search = fold([e.title, e.venue || "", compLabel(e), sportOf(e.sport).label, sportOf(e.sport).names || "", longDate(new Date(e.date+"T00:00:00")), e.date.slice(0,4)]
       .concat(teamKeys(e).map(function(k){ return teamName(k)+" "+(NICKNAMES[teamName(k)] || ""); }), channelsOf(e).list.map(function(b){ return b.label; })).join(" "));
     return e.search;
   }
