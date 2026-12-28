@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
 
 concurrency:
   group: maj-resumes
@@ -28,8 +27,6 @@ jobs:
         run: python3 maj/resumes.py
       - name: Enregistrement
         if: always()   # une recherche en panne n'empêche pas de garder les autres
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git add resumes.json
           if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
@@ -38,5 +35,3 @@ jobs:
           git commit -m "Ajoute des résumés vidéo (automatique)"
           git pull --rebase
           git push
-          # Un commit fait par une action ne republie pas toujours le site.
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::Publication du site non demandée"

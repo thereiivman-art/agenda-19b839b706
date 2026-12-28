@@ -205,6 +205,13 @@ class LoL(unittest.TestCase):
 
 
 class Controles(unittest.TestCase):
+    def test_panne_signalee_apres_trois_jours(self):
+        depuis, alerte = maj.suivi_pannes({}, {"MotoGP": "401"}, date(2027, 1, 1))
+        self.assertEqual((depuis, alerte), ({"MotoGP": "2027-01-01"}, False))
+        self.assertFalse(maj.suivi_pannes(depuis, {"MotoGP": "401"}, date(2027, 1, 3))[1])
+        self.assertTrue(maj.suivi_pannes(depuis, {"MotoGP": "401"}, date(2027, 1, 4))[1])
+        self.assertEqual(maj.suivi_pannes(depuis, {}, date(2027, 1, 4)), ({}, False))
+
     def test_refuse_calendrier_abime(self):
         bon = [ev(str(i), "top14", "x", "2027-01-01") for i in range(30)]
         maj.verifie(bon, bon)
