@@ -2,7 +2,7 @@
 """Met à jour events.json à partir d'API gratuites, sans IA.
 
 Sources : TheSportsDB (rugby, Ligue des Champions) et l'API du site MotoGP.
-ESPN (API non officielle) vérifie les scores et fournit toute la Formule 1.
+ESPN (API non officielle) vérifie les scores et fournit toute la Formule 1 et la Ligue 1.
 PandaScore (LoL) demande une clé gratuite, lue dans la variable PANDASCORE_TOKEN ;
 sans elle, le LoL est ignoré. Ne jamais écrire la clé ici : le dépôt est public.
 
@@ -96,12 +96,18 @@ EQUIPES = {
         "Real Madrid": [], "Sabah FK": ["Sabah Baku"], "Shakhtar Donetsk": [],
         "Slavia Prague": [], "Slovan Bratislava": [], "Sporting CP": [],
         "VfB Stuttgart": ["Stuttgart"], "Viking FK": ["Viking"], "Villarreal": [],
+        "AJ Auxerre": ["Auxerre"], "AS Monaco": ["Monaco"], "Angers SCO": ["Angers"], "ESTAC Troyes": ["Troyes"],
+        "FC Lorient": ["Lorient"], "Le Havre AC": ["Le Havre"], "Le Mans FC": ["Le Mans"], "OGC Nice": ["Nice"],
+        "Olympique de Marseille": ["Marseille"], "Olympique Lyonnais": ["Lyon"], "Paris FC": [],
+        "RC Strasbourg": ["Strasbourg"], "Stade Brestois": ["Brest"], "Stade Rennais": ["Rennes"],
+        "Toulouse FC": ["Toulouse"],
     },
 }
 FRANCAIS = {"France", "ASM Clermont", "Aviron Bayonnais", "Castres Olympique", "LOU Rugby",
             "Montpellier HR", "RC Toulon", "RC Vannes", "Racing 92", "Section Paloise",
             "Stade Français Paris", "Stade Rochelais", "Stade Toulousain", "USA Perpignan",
-            "Union Bordeaux-Bègles", "Lille OSC", "Paris Saint-Germain", "RC Lens"}
+            "Union Bordeaux-Bègles", "Lille OSC", "Paris Saint-Germain", "RC Lens",
+            "AS Monaco", "Olympique de Marseille", "Olympique Lyonnais", "Paris FC", "Stade Rennais"}
 
 # Statut TheSportsDB d'un match terminé : précision ajoutée au score.
 TERMINE = {"FT": "", "AET": " (a.p.)", "AOT": " (a.p.)", "AP": " (t.a.b.)", "PEN": " (t.a.b.)"}
@@ -531,6 +537,63 @@ def maj_f1(evenements, aujourdhui, ecarts):
         seances_f1(evenements, calendrier, aujourdhui, ecarts)
 
 
+# ---------- Ligue 1 (ESPN) ----------
+
+GRANDES_AFFICHES = {"Paris Saint-Germain", "Olympique de Marseille", "Olympique Lyonnais"}  # entre eux : à ne pas manquer
+STADES = {"ESTAC Troyes": "Stade de l'Aube, Troyes"}  # ESPN se trompe de ville
+DEBUT_BEIN = "2027-07-01"  # beIN Sports remplace Ligue 1+ à partir de la saison 2027-2028
+
+
+def matchs_ligue1(evenements, calendrier, ecarts):
+    """Ajoute et met à jour les matchs. ESPN dit (timeValid) si l'horaire est fixé ou provisoire."""
+    connus = {e["id"]: e for e in evenements}
+    for brut in calendrier:
+        match, etat = brut["competitions"][0], brut["status"]["type"]
+        cotes = {c["homeAway"]: c for c in match["competitors"]}
+        noms = [cotes[c]["team"]["displayName"] for c in ("home", "away")]
+        for i, nom in enumerate(noms):
+            noms[i] = equipe("football", nom) or nom
+            if not equipe("football", nom):
+                ecarts.append(f"Ligue 1 : équipe inconnue du script ({nom})")
+        identifiant = f"evt-l1-{brut['id']}"
+        e = connus.get(identifiant)
+        if e and e["status"] == "finished":
+            continue
+        jour, heure = heure_paris(brut["date"])
+        reporte = etat["name"] in ("STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_ABANDONED")
+        fixe = match.get("timeValid", True) and not reporte
+        if e is None:
+            stade = match.get("venue") or {}
+            nom, ville = stade.get("fullName") or "", (stade.get("address") or {}).get("city") or ""
+            e = {"id": identifiant, "sport": "football", "competition": "ligue1", "title": "",
+                 "venue": STADES.get(noms[0]) or (nom if not ville or ville in nom else f"{nom}, {ville}"),
+                 "date": jour, "time": INCONNU, "status": "upcoming", "important": GRANDES_AFFICHES >= set(noms)}
+            if jour >= DEBUT_BEIN:
+                e["watch"] = ["bein"]
+            evenements.append(e)
+            connus[identifiant] = e
+        note = "" if fixe else " (match reporté ; jour et horaire à confirmer)" if reporte else " (jour et horaire à confirmer)"
+        e.update(title=" – ".join(noms) + note, date=jour, time=heure if fixe else INCONNU)
+        if etat.get("completed") and not reporte:
+            e.update(status="finished", title=" – ".join(noms), time=heure,
+                     result=f"{cotes['home']['score']} – {cotes['away']['score']}")
+
+
+def mois_ligue1(evenements, aujourdhui):
+    """Du mois dernier à dans dix mois ; toute la saison en cours si aucun match n'est encore connu."""
+    numero = aujourdhui.year * 12 + aujourdhui.month - 1
+    debut = numero - 1
+    if not any(e["competition"] == "ligue1" for e in evenements):
+        debut = numero - (aujourdhui.month - 8) % 12
+    return [f"{n // 12}{n % 12 + 1:02}" for n in range(debut, numero + 11)]
+
+
+def maj_ligue1(evenements, aujourdhui, ecarts):
+    for mois in mois_ligue1(evenements, aujourdhui):
+        calendrier = lire(f"{ESPN}soccer/fra.1/scoreboard?limit=200&dates={mois}").get("events", [])
+        matchs_ligue1(evenements, calendrier, ecarts)
+
+
 # ---------- LoL (PandaScore) ----------
 
 # LCK et LPL jouent presque chaque jour : seules leurs phases finales sont ajoutées.
@@ -679,7 +742,7 @@ def main():
     avant = donnees["events"]
     evenements = json.loads(json.dumps(avant))
     ecarts, pannes = [], {}
-    for nom, source in (("MotoGP", maj_motogp), ("Formule 1", maj_f1), ("PandaScore", maj_lol), ("TheSportsDB", maj_tsdb)):
+    for nom, source in (("MotoGP", maj_motogp), ("Formule 1", maj_f1), ("Ligue 1", maj_ligue1), ("PandaScore", maj_lol), ("TheSportsDB", maj_tsdb)):
         copie, notes = json.loads(json.dumps(evenements)), []
         try:
             source(copie, aujourdhui, notes)

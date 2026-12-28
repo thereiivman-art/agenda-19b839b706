@@ -40,8 +40,13 @@ TABLES_ESPN = {
     "ligue-nations": {"espn": "soccer/uefa.nations", "saison": 2026, "garde": "Group A",
                       "paliers": {2: "Quarts de finale"}},
     "euro": {"espn": "soccer/uefa.euroq", "saison": 2027},
-    "can": {"espn": "soccer/caf.nations", "saison": 2027},
+    # Les places européennes dépendent aussi des coupes : ESPN les tient à jour (notes).
+    "ligue1": {"espn": "soccer/fra.1", "saison": 2026, "notes": True},
 }
+NOTES_FOOT = {"Champions League": "Ligue des Champions", "Champions League qualifying": "Qualifications de la Ligue des Champions",
+              "Europa League": "Ligue Europa", "Europa League qualifying": "Qualifications de la Ligue Europa",
+              "Conference League": "Ligue Conférence", "Conference League qualifying": "Qualifications de la Ligue Conférence",
+              "": "Maintien", "Relegation playoff": "Barrage de relégation", "Relegation": "Relégation"}
 PALIERS_TOP14 = {2: "Demi-finales", 6: "Barrages"}
 URL_F1 = f"{ESPN}v2/sports/racing/f1/standings"
 MOTO = {"motogp": "MotoGP", "moto2": "Moto2", "moto3": "Moto3"}
@@ -80,7 +85,7 @@ def signe(n):
 
 def table_espn(donnees, config, sport):
     """Convertit une réponse d'ESPN ; None si la saison est ancienne ou pas commencée."""
-    groupes, joues, saison = [], 0, ""
+    groupes, joues, saison, notes = [], 0, "", {}
     for enfant in donnees.get("children", []):
         table = enfant.get("standings") or {}
         if table.get("season", 0) < config["saison"] or not table.get("entries"):
@@ -96,6 +101,8 @@ def table_espn(donnees, config, sport):
             lignes.append({"rang": int(stats["rank"]), "nom": nom,
                            "valeurs": [int(stats["gamesPlayed"]), diff, int(stats["points"])]})
             joues += int(stats["gamesPlayed"])
+            note = (entree.get("note") or {}).get("description") or ""
+            notes[int(stats["rank"])] = NOTES_FOOT.get(note, note)
         lettre = re.fullmatch(r"(?:Group|Pool) (\w+)", enfant["name"])
         groupes.append({"nom": f"{'Poule' if sport == 'rugby' else 'Groupe'} {lettre.group(1)}" if lettre else "",
                         "lignes": sorted(lignes, key=lambda l: l["rang"])})
@@ -103,8 +110,10 @@ def table_espn(donnees, config, sport):
         saison = annees.group() if annees else str(table["season"])
     if not joues:
         return None
-    return {"saison": saison, "colonnes": ["J", "Diff", "Pts"],
-            "paliers": lignes_paliers(config.get("paliers", {})), "groupes": groupes}
+    paliers = config.get("paliers", {})
+    if config.get("notes"):  # le dernier rang de chaque suite de notes identiques
+        paliers = {rang: note for rang, note in notes.items() if notes.get(rang + 1) != note}
+    return {"saison": saison, "colonnes": ["J", "Diff", "Pts"], "paliers": lignes_paliers(paliers), "groupes": groupes}
 
 
 # ---------- Top 14 ----------
