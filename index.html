@@ -176,12 +176,18 @@
 
   /* ---------- À rattraper ---------- */
   .recaps{ display:flex; gap:10px; overflow-x:auto; margin:0 -16px; padding:0 16px; scrollbar-width:none; }
-  .recap{ flex:none; width:232px; border-radius:14px; background:var(--surface); overflow:hidden; display:flex; flex-direction:column; }
+  .recap{ flex:none; width:250px; border-radius:14px; background:var(--surface); overflow:hidden; display:flex; flex-direction:column; }
   .recap .top{ padding:6px 12px; font-size:13px; font-weight:700; }
-  .recap .names{ display:block; width:100%; flex:1; padding:10px 12px 0; font-weight:700; }
-  .recap .bar{ display:flex; align-items:center; justify-content:space-between; padding:0 12px 2px; font-size:14px; font-weight:700; }
-  .recap .bar > *{ min-height:44px; display:inline-flex; align-items:center; gap:5px; }
-  .recap .bar .reveal{ color:var(--ink-soft); margin-left:auto; }
+  .recap .match{ display:flex; }
+  .recap .names{ display:block; flex:1; min-width:0; padding:10px 0 10px 12px; font-weight:700; }
+  .recap .reveal{ flex:none; width:46px; min-height:44px; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); }
+  .recap .foot{ padding:0 10px 10px; font-size:14px; }
+  .recap .watch{
+    min-height:44px; padding:0 8px; border-radius:10px; display:flex; align-items:center; justify-content:center; gap:5px;
+    background:var(--ink); color:var(--paper); font-weight:700; white-space:nowrap;
+  }
+  .recap .wait{ min-height:44px; padding:0 2px; display:flex; align-items:center; color:var(--ink-soft); font-weight:600; }
+  .recap .foot small{ display:block; margin-top:6px; font-size:13px; line-height:17px; color:var(--ink-soft); font-weight:600; }
   .duel{ display:flex; justify-content:space-between; gap:10px; }
   .free-result{ display:block; margin-top:4px; font-weight:600; color:var(--ink-soft); }
 
@@ -431,7 +437,7 @@
     .hero .count b{ font-size:104px; line-height:88px; }
     .recaps{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); margin:0; padding:0; overflow:visible; }
     .recap{ width:auto; }
-    .recap:nth-child(n+10){ display:none; }
+    .recaps:not(.yesterday) .recap:nth-child(n+10){ display:none; }
 
     .sport-head{ margin:0 0 24px; padding:22px 28px 24px; border-radius:18px; }
     .teams + .cols{ margin-top:24px; }
@@ -1145,13 +1151,16 @@
       (channels.list.length ? '<div class="channels">'+channelLink(channels.list[0], "channel", "")+'</div>' : '')+'<div class="count">'+count+'</div></div></div></section>';
   }
 
+  var RECAP_LABEL = "Voir le résumé sans spoil";
+  // En attendant le résumé du match (champ « journee » de resumes.json).
+  var WHOLE_ROUND = "Vidéo de toute la journée, avec les autres matchs.";
   function recapCard(e){
     var recap = recaps[e.id], d = duelLines(e), n = -daysUntil(e);
     var day = n===0 ? "aujourd'hui" : n===1 ? "hier" : DOW_LONG[dayOf(e).getDay()];
     return '<div class="recap"><div class="top" '+paint(e.sport, true)+'>'+compLabel(e)+', '+day+'</div>'+
-      '<button class="names" data-open="'+e.id+'">'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+
-      '<div class="bar">'+(recap ? '<a href="'+recap.url+'" target="_blank" rel="noopener" aria-label="Voir le résumé vidéo sur '+esc(recap.source)+'">'+icon(PLAY,"full s")+'Résumé</a>' : '')+
-      revealButton(e)+'</div></div>';
+      '<div class="match"><button class="names" data-open="'+e.id+'">'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+revealButton(e)+'</div>'+
+      '<div class="foot">'+(recap ? '<a class="watch" href="'+recap.url+'" target="_blank" rel="noopener" aria-label="'+RECAP_LABEL+' : '+esc(oneLine(e))+'">'+icon(PLAY,"full s")+RECAP_LABEL+'</a>'+
+        (recap.journee ? '<small>'+WHOLE_ROUND+'</small>' : '') : '<span class="wait">Pas encore de résumé sans spoil</span>')+'</div></div>';
   }
 
   function renderHome(){
@@ -1167,7 +1176,7 @@
     if(tonight) return html+renderTonight();
     var top = headline(sport), today = iso(TODAY);
     // Les blocs, rangés à la fin selon la largeur de l'écran.
-    var hero = "", days = "", catchUp = "", upNext = "";
+    var hero = "", days = "", yesterday = "", catchUp = "", upNext = "";
     hero = top ? heroCard(top) : '<p class="notice">Aucune date connue pour ce sport.</p>';
 
     var since = iso(addDays(TODAY, -3));
@@ -1175,15 +1184,20 @@
       return isEnabled(e) && (!sport || e.sport===sport) && e.status==="finished" && e.day>=since && e.day<=today && (e.result || recaps[e.id]);
     })).reverse();
     // Les vidéos d'abord : c'est ce qui se rattrape.
-    past = past.filter(function(e){ return recaps[e.id]; }).concat(past.filter(function(e){ return !recaps[e.id]; })).slice(0, 15);
-    if(past.length) catchUp = '<h2 class="section">À rattraper '+allScoresButton(past)+'</h2><div class="recaps">'+past.map(recapCard).join("")+'</div>';
+    past = past.filter(function(e){ return recaps[e.id]; }).concat(past.filter(function(e){ return !recaps[e.id]; }));
+    function recapList(title, cls, events){
+      events = events.slice(0, 15);
+      return events.length ? '<h2 class="section">'+title+allScoresButton(events)+'</h2><div class="recaps '+cls+'">'+events.map(recapCard).join("")+'</div>' : "";
+    }
+    yesterday = recapList("Hier <small>"+longDate(addDays(TODAY, -1))+"</small> ", "yesterday", past.filter(function(e){ return daysUntil(e)===-1; }));
+    catchUp = recapList("À rattraper ", "older", past.filter(function(e){ return daysUntil(e)!==-1; }));
 
     // Un sport choisi : ses prochains rendez-vous, puis sa page complète.
     if(sport){
       var list = chronological(state.events.filter(function(e){ return e.sport===sport && isEnabled(e) && (e.status==="live" || isNext(e)); })).slice(0, 6);
       upNext = (list.length ? '<h2 class="section">À venir</h2><div class="rows">'+list.map(function(e){ return row(e, daysTile(e), whenText(e, shortDate)); }).join("")+'</div>' : '')+
         '<button class="wide-btn" data-sport="'+sport+'">Tout voir : '+sportOf(sport).label+'</button>';
-      return html+(wide.matches ? cols(hero+catchUp, upNext) : hero+upNext+catchUp);
+      return html+(wide.matches ? cols(hero+yesterday+catchUp, upNext) : hero+yesterday+upNext+catchUp);
     }
 
     [[0,"Aujourd'hui",6],[1,"Demain",3]].forEach(function(d){
@@ -1200,7 +1214,7 @@
     var posters = comingPosters(top);
     if(posters.length) upNext = '<h2 class="section">À l\'affiche <button class="link-btn" data-go="teams">Mes équipes</button></h2><div class="rows">'+
       posters.map(function(e){ return row(e, daysTile(e), whenText(e, shortDate)); }).join("")+'</div>';
-    return html+(wide.matches ? cols(hero+days+catchUp, upNext) : hero+days+upNext+catchUp);
+    return html+(wide.matches ? cols(hero+days+yesterday+catchUp, upNext) : hero+days+yesterday+upNext+catchUp);
   }
 
   /* Les prochaines affiches de tous vos sports, après demain (aujourd'hui et demain ont leur liste) :
@@ -1538,7 +1552,7 @@
       '<button class="round-btn" id="closeSheet" aria-label="Fermer">'+icon(CLOSE)+'</button></div>'+
       '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
     if(hasScore(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(scoreShown(e) ? icon(EYE_OFF)+"Masquer le résultat" : icon(EYE)+"Afficher le résultat")+'</button>';
-    if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+'Voir le résumé</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le résultat dans le titre.</p>';
+    if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+''+RECAP_LABEL+'</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le résultat dans le titre.'+(recap.journee ? " "+WHOLE_ROUND : "")+'</p>';
     if(e.status!=="finished"){
       html += channels.list.map(function(b){ return channelLink(b, "main-btn", "Regarder sur "); }).join("");
       if(!channels.list.length) html += '<p class="note">Diffuseur en France pas encore connu.</p>';
@@ -1923,10 +1937,9 @@
   // La page est redessinée à chaque action : on rend le focus au même bouton, et sa position aux listes.
   function refresh(selector){
     if(!selector && document.activeElement && /^(query|teamQuery)$/.test(document.activeElement.id)) selector = "#"+document.activeElement.id;
-    var scrolled = document.querySelector(".recaps"), left = scrolled ? scrolled.scrollLeft : 0;
+    var lists = [".yesterday", ".older"], lefts = lists.map(function(l){ var list = document.querySelector(l); return list ? list.scrollLeft : 0; });
     render();
-    scrolled = document.querySelector(".recaps");
-    if(scrolled) scrolled.scrollLeft = left;
+    lists.forEach(function(l, i){ var list = document.querySelector(l); if(list) list.scrollLeft = lefts[i]; });
     var el = selector && document.querySelector(selector);
     if(el) el.focus({preventScroll:true});
   }
