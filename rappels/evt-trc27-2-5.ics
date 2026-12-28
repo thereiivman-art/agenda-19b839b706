@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-trc27-2@matchenda
+DTSTAMP:20270710T071000Z
+DTSTART:20270710T071000Z
+DTEND:20270710T091000Z
+SUMMARY:Nouvelle-Zélande – Afrique du Sud (Rugby Championship)
+LOCATION:Eden Park\, Auckland\, Nouvelle-Zélande
+URL:https://thereiivman-art.github.io/matchenda/#evt-trc27-2
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Nouvelle-Zélande – Afrique du Sud (Rugby Championship)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

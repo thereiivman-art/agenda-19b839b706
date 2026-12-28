@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r3-sf-car@matchenda
+DTSTAMP:20270109T200000Z
+DTSTART:20270109T200000Z
+DTEND:20270109T220000Z
+SUMMARY:Stade Français Paris – Cardiff Rugby (Champions Cup\, J3)
+LOCATION:Stade Jean-Bouin\, Paris
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r3-sf-car
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Stade Français Paris – Cardiff Rugby (Champions Cup\, J3)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

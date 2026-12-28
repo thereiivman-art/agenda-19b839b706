@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-pologne-algerie@matchenda
+DTSTAMP:20270118T170000Z
+DTSTART:20270118T170000Z
+DTEND:20270118T190000Z
+SUMMARY:Pologne – Algérie (Mondial hommes\, groupe F)
+LOCATION:GETEC Arena\, Magdebourg\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-pologne-algeri
+ e
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Pologne – Algérie (Mondial hommes\, groupe F)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

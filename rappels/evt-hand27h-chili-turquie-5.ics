@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-chili-turquie@matchenda
+DTSTAMP:20270118T170000Z
+DTSTART:20270118T170000Z
+DTEND:20270118T190000Z
+SUMMARY:Chili – Turquie (Mondial hommes\, groupe C)
+LOCATION:SAP Garden\, Munich\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-chili-turquie
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Chili – Turquie (Mondial hommes\, groupe C)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

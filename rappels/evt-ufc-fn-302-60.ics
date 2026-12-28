@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ufc-fn-302@matchenda
+DTSTAMP:20270320T200000Z
+DTSTART:20270320T200000Z
+DTEND:20270320T220000Z
+SUMMARY:UFC Fight Night — Londres (affiche à confirmer)
+LOCATION:The O2\, Londres\, Angleterre
+URL:https://thereiivman-art.github.io/matchenda/#evt-ufc-fn-302
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:UFC Fight Night — Londres (affiche à confirmer)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

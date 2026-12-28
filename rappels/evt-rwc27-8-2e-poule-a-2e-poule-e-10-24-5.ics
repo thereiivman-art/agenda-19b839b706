@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-8-2e-poule-a-2e-poule-e-10-24@matchenda
+DTSTAMP:20271024T081500Z
+DTSTART:20271024T081500Z
+DTEND:20271024T101500Z
+SUMMARY:2e poule A – 2e poule E (Coupe du monde 2027\, 8e de finale)
+LOCATION:Brisbane Stadium\, Brisbane\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-8-2e-poule-a-2e-
+ poule-e-10-24
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2e poule A – 2e poule E (Coupe du monde 2027\, 8e de finale)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

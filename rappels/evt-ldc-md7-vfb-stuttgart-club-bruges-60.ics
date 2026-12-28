@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-vfb-stuttgart-club-bruges@matchenda
+DTSTAMP:20270119T200000Z
+DTSTART:20270119T200000Z
+DTEND:20270119T220000Z
+SUMMARY:VfB Stuttgart – Club Bruges
+LOCATION:MHPArena\, Stuttgart
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-vfb-stuttgart-
+ club-bruges
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:VfB Stuttgart – Club Bruges
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldn27-esp-fra-r@matchenda
+DTSTAMP:20270328T184500Z
+DTSTART:20270328T184500Z
+DTEND:20270328T204500Z
+SUMMARY:France – Espagne (Ligue des Nations\, quart de finale retour)
+LOCATION:France\, stade à confirmer
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldn27-esp-fra-r
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:France – Espagne (Ligue des Nations\, quart de finale retour)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

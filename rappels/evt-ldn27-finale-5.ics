@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldn27-finale@matchenda
+DTSTAMP:20270613T190000Z
+DTSTART:20270613T190000Z
+DTEND:20270613T210000Z
+SUMMARY:Ligue des Nations — Finale
+LOCATION:Angleterre si elle se qualifie\, sinon France ou Espagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldn27-finale
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Ligue des Nations — Finale
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

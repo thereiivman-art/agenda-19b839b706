@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-c-fidji-canada-10-10@matchenda
+DTSTAMP:20271010T014500Z
+DTSTART:20271010T014500Z
+DTEND:20271010T034500Z
+SUMMARY:Fidji – Canada (Coupe du monde 2027\, poule C)
+LOCATION:Adelaide Oval\, Adélaïde\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-c-fidji-canada-1
+ 0-10
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Fidji – Canada (Coupe du monde 2027\, poule C)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

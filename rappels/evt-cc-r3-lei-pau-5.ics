@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r3-lei-pau@matchenda
+DTSTAMP:20270109T173000Z
+DTSTART:20270109T173000Z
+DTEND:20270109T193000Z
+SUMMARY:Leinster – Section Paloise (Champions Cup\, J3)
+LOCATION:Dublin\, Irlande
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r3-lei-pau
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Leinster – Section Paloise (Champions Cup\, J3)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

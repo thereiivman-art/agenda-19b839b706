@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-lille-osc-slovan-bratislava@matchenda
+DTSTAMP:20270119T200000Z
+DTSTART:20270119T200000Z
+DTEND:20270119T220000Z
+SUMMARY:Lille OSC – Slovan Bratislava
+LOCATION:Decathlon Arena\, Villeneuve-d'Ascq
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-lille-osc-slov
+ an-bratislava
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Lille OSC – Slovan Bratislava
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

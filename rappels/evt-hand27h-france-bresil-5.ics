@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-france-bresil@matchenda
+DTSTAMP:20270116T170000Z
+DTSTART:20270116T170000Z
+DTEND:20270116T190000Z
+SUMMARY:France – Brésil (Mondial hommes\, groupe D \; horaire susceptibl
+ e de glisser de 30 min)
+LOCATION:Porsche-Arena\, Stuttgart\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-france-bresil
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:France – Brésil (Mondial hommes\, groupe D \; horaire suscep
+ tible de glisser de 30 min)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

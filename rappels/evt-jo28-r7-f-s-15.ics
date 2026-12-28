@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-jo28-r7-f-s@matchenda
+DTSTAMP:20280715T200000Z
+DTSTART:20280715T200000Z
+DTEND:20280715T220000Z
+SUMMARY:JO 2028 — Rugby à 7 femmes\, demi-finales
+LOCATION:Dignity Health Sports Park\, Carson (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-jo28-r7-f-s
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Rugby à 7 femmes\, demi-finales
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

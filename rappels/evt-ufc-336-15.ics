@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ufc-336@matchenda
+DTSTAMP:20270131T010000Z
+DTSTART:20270131T010000Z
+DTEND:20270131T030000Z
+SUMMARY:UFC 336 — Van vs. Kape (titre poids mouches) \; Prates vs. Morale
+ s (titre intérimaire poids mi-moyens) — horaire précis à confirmer
+LOCATION:Scotiabank Arena\, Toronto\, Canada
+URL:https://thereiivman-art.github.io/matchenda/#evt-ufc-336
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:UFC 336 — Van vs. Kape (titre poids mouches) \; Prates vs. Mo
+ rales (titre intérimaire poids mi-moyens) — horaire précis à confirme
+ r
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

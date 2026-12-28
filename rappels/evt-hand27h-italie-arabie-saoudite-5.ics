@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-italie-arabie-saoudite@matchenda
+DTSTAMP:20270113T170000Z
+DTSTART:20270113T170000Z
+DTEND:20270113T190000Z
+SUMMARY:Italie – Arabie saoudite (Mondial hommes\, groupe B)
+LOCATION:Porsche-Arena\, Stuttgart\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-italie-arabie-
+ saoudite
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Italie – Arabie saoudite (Mondial hommes\, groupe B)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

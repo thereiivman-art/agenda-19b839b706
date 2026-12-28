@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ufc-fn-brady-bonfim@matchenda
+DTSTAMP:20270124T010000Z
+DTSTART:20270124T010000Z
+DTEND:20270124T030000Z
+SUMMARY:UFC Fight Night — Brady vs. Bonfim
+LOCATION:UFC APEX\, Las Vegas\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-ufc-fn-brady-bonfim
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:UFC Fight Night — Brady vs. Bonfim
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

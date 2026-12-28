@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-eng-ita@matchenda
+DTSTAMP:20270220T164000Z
+DTSTART:20270220T164000Z
+DTEND:20270220T184000Z
+SUMMARY:Angleterre – Italie (6 Nations\, J3)
+LOCATION:Allianz Stadium\, Twickenham
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-eng-ita
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Angleterre – Italie (6 Nations\, J3)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ufc-337@matchenda
+DTSTAMP:20270221T010000Z
+DTSTART:20270221T010000Z
+DTEND:20270221T030000Z
+SUMMARY:UFC 337 — Strickland vs. Imavov 2 (titre poids moyens)
+LOCATION:Kia Center\, Orlando\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-ufc-337
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:UFC 337 — Strickland vs. Imavov 2 (titre poids moyens)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

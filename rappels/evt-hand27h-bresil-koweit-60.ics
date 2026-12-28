@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-bresil-koweit@matchenda
+DTSTAMP:20270118T170000Z
+DTSTART:20270118T170000Z
+DTEND:20270118T190000Z
+SUMMARY:Brésil – Koweït (Mondial hommes\, groupe D \; horaire susceptib
+ le de glisser de 30 min)
+LOCATION:Porsche-Arena\, Stuttgart\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-bresil-koweit
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Brésil – Koweït (Mondial hommes\, groupe D \; horaire susce
+ ptible de glisser de 30 min)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

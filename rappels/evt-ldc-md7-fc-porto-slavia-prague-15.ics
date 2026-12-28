@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-fc-porto-slavia-prague@matchenda
+DTSTAMP:20270119T200000Z
+DTSTART:20270119T200000Z
+DTEND:20270119T220000Z
+SUMMARY:FC Porto – Slavia Prague
+LOCATION:Estádio do Dragão\, Porto
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-fc-porto-slavi
+ a-prague
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:FC Porto – Slavia Prague
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

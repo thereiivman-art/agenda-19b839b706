@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-qeuro28-fra-12@matchenda
+DTSTAMP:20271115T194500Z
+DTSTART:20271115T194500Z
+DTEND:20271115T214500Z
+SUMMARY:Macédoine du Nord – France (qualif. Euro 2028\, si l'Espagne él
+ imine la France en Ligue des Nations)
+LOCATION:Macédoine du Nord\, stade à confirmer
+URL:https://thereiivman-art.github.io/matchenda/#evt-qeuro28-fra-12
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Macédoine du Nord – France (qualif. Euro 2028\, si l'Espagne
+  élimine la France en Ligue des Nations)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

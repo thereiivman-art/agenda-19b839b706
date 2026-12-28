@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-danemark-etats-unis@matchenda
+DTSTAMP:20270115T193000Z
+DTSTART:20270115T193000Z
+DTEND:20270115T213000Z
+SUMMARY:Danemark – États-Unis (Mondial hommes\, groupe G)
+LOCATION:Wunderino Arena\, Kiel\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-danemark-etats
+ -unis
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Danemark – États-Unis (Mondial hommes\, groupe G)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

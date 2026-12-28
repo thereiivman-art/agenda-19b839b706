@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-8-1er-poule-f-2e-poule-b-10-24@matchenda
+DTSTAMP:20271024T104500Z
+DTSTART:20271024T104500Z
+DTEND:20271024T124500Z
+SUMMARY:1er poule F – 2e poule B (Coupe du monde 2027\, 8e de finale)
+LOCATION:Perth Stadium\, Perth\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-8-1er-poule-f-2e
+ -poule-b-10-24
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1er poule F – 2e poule B (Coupe du monde 2027\, 8e de finale)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

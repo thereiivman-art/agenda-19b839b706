@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-e-japon-etats-unis-10-15@matchenda
+DTSTAMP:20271015T093000Z
+DTSTART:20271015T093000Z
+DTEND:20271015T113000Z
+SUMMARY:Japon – États-Unis (Coupe du monde 2027\, poule E)
+LOCATION:Adelaide Oval\, Adélaïde\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-e-japon-etats-un
+ is-10-15
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japon – États-Unis (Coupe du monde 2027\, poule E)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

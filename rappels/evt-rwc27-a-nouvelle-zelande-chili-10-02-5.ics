@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-a-nouvelle-zelande-chili-10-02@matchenda
+DTSTAMP:20271002T051500Z
+DTSTART:20271002T051500Z
+DTEND:20271002T071500Z
+SUMMARY:Nouvelle-Zélande – Chili (Coupe du monde 2027\, poule A)
+LOCATION:Perth Stadium\, Perth\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-a-nouvelle-zelan
+ de-chili-10-02
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Nouvelle-Zélande – Chili (Coupe du monde 2027\, poule A)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

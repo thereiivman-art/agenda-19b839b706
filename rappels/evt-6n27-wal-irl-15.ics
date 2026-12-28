@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-wal-irl@matchenda
+DTSTAMP:20270220T141000Z
+DTSTART:20270220T141000Z
+DTEND:20270220T161000Z
+SUMMARY:Pays de Galles – Irlande (6 Nations\, J3)
+LOCATION:Principality Stadium\, Cardiff
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-wal-irl
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Pays de Galles – Irlande (6 Nations\, J3)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

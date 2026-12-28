@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r4-car-mon@matchenda
+DTSTAMP:20270115T200000Z
+DTSTART:20270115T200000Z
+DTEND:20270115T220000Z
+SUMMARY:Cardiff Rugby – Montpellier HR (Champions Cup\, J4)
+LOCATION:Cardiff Arms Park\, Cardiff\, Pays de Galles
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r4-car-mon
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cardiff Rugby – Montpellier HR (Champions Cup\, J4)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

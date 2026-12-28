@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r4-roc-con@matchenda
+DTSTAMP:20270116T173000Z
+DTSTART:20270116T173000Z
+DTEND:20270116T193000Z
+SUMMARY:Stade Rochelais – Connacht (Champions Cup\, J4)
+LOCATION:Stade Marcel-Deflandre\, La Rochelle
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r4-roc-con
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Stade Rochelais – Connacht (Champions Cup\, J4)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

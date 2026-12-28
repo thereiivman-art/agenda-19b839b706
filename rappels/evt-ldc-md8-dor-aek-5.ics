@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md8-dor-aek@matchenda
+DTSTAMP:20270127T200000Z
+DTSTART:20270127T200000Z
+DTEND:20270127T220000Z
+SUMMARY:Borussia Dortmund – AEK Athènes
+LOCATION:Signal Iduna Park\, Dortmund\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md8-dor-aek
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Borussia Dortmund – AEK Athènes
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

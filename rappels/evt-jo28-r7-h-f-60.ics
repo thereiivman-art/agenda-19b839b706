@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-jo28-r7-h-f@matchenda
+DTSTAMP:20280719T020000Z
+DTSTART:20280719T020000Z
+DTEND:20280719T040000Z
+SUMMARY:JO 2028 — Rugby à 7 hommes\, matchs pour les médailles
+LOCATION:Dignity Health Sports Park\, Carson (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-jo28-r7-h-f
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Rugby à 7 hommes\, matchs pour les médailles
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

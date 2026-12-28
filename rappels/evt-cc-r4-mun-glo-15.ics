@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r4-mun-glo@matchenda
+DTSTAMP:20270116T173000Z
+DTSTART:20270116T173000Z
+DTEND:20270116T193000Z
+SUMMARY:Munster – Gloucester Rugby (Champions Cup\, J4)
+LOCATION:Thomond Park\, Limerick\, Irlande
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r4-mun-glo
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Munster – Gloucester Rugby (Champions Cup\, J4)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

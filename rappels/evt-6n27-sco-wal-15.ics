@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-sco-wal@matchenda
+DTSTAMP:20270213T164000Z
+DTSTART:20270213T164000Z
+DTEND:20270213T184000Z
+SUMMARY:Écosse – Pays de Galles (6 Nations\, J2)
+LOCATION:Murrayfield\, Édimbourg
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-sco-wal
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Écosse – Pays de Galles (6 Nations\, J2)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

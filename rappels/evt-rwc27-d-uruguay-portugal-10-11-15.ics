@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-d-uruguay-portugal-10-11@matchenda
+DTSTAMP:20271011T061500Z
+DTSTART:20271011T061500Z
+DTEND:20271011T081500Z
+SUMMARY:Uruguay – Portugal (Coupe du monde 2027\, poule D)
+LOCATION:Newcastle Stadium\, Newcastle\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-d-uruguay-portug
+ al-10-11
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Uruguay – Portugal (Coupe du monde 2027\, poule D)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

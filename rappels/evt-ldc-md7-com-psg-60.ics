@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-com-psg@matchenda
+DTSTAMP:20270120T200000Z
+DTSTART:20270120T200000Z
+DTEND:20270120T220000Z
+SUMMARY:Como 1907 – Paris Saint-Germain
+LOCATION:Stadio Giuseppe Sinigaglia\, Côme\, Italie
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-com-psg
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Como 1907 – Paris Saint-Germain
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

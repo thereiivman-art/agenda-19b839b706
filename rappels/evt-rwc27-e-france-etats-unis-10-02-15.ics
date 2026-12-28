@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-e-france-etats-unis-10-02@matchenda
+DTSTAMP:20271002T074500Z
+DTSTART:20271002T074500Z
+DTEND:20271002T094500Z
+SUMMARY:France – États-Unis (Coupe du monde 2027\, poule E)
+LOCATION:Docklands Stadium\, Melbourne\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-e-france-etats-u
+ nis-10-02
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:France – États-Unis (Coupe du monde 2027\, poule E)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

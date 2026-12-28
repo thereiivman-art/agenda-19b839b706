@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r3-bat-bul@matchenda
+DTSTAMP:20270109T151500Z
+DTSTART:20270109T151500Z
+DTEND:20270109T171500Z
+SUMMARY:Bath Rugby – Bulls (Champions Cup\, J3)
+LOCATION:The Recreation Ground\, Bath\, Angleterre
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r3-bat-bul
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Bath Rugby – Bulls (Champions Cup\, J3)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

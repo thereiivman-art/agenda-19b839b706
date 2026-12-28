@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-c-argentine-canada-10-04@matchenda
+DTSTAMP:20271004T084500Z
+DTSTART:20271004T084500Z
+DTEND:20271004T104500Z
+SUMMARY:Argentine – Canada (Coupe du monde 2027\, poule C)
+LOCATION:Brisbane Stadium\, Brisbane\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-c-argentine-cana
+ da-10-04
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Argentine – Canada (Coupe du monde 2027\, poule C)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

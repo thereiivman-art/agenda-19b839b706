@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r4-tou-sar@matchenda
+DTSTAMP:20270117T151500Z
+DTSTART:20270117T151500Z
+DTEND:20270117T171500Z
+SUMMARY:Stade Toulousain – Saracens (Champions Cup\, J4)
+LOCATION:Stade Ernest-Wallon\, Toulouse
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r4-tou-sar
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Stade Toulousain – Saracens (Champions Cup\, J4)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ufc-fn-sydney@matchenda
+DTSTAMP:20270207T010000Z
+DTSTART:20270207T010000Z
+DTEND:20270207T030000Z
+SUMMARY:UFC Fight Night — Salkilld vs. Saint Denis (Sydney \; horaire à 
+ confirmer)
+LOCATION:Qudos Bank Arena (Afterpay Arena)\, Sydney\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-ufc-fn-sydney
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:UFC Fight Night — Salkilld vs. Saint Denis (Sydney \; horaire
+  à confirmer)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

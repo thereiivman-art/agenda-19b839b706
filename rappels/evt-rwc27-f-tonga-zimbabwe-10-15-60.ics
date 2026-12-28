@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-f-tonga-zimbabwe-10-15@matchenda
+DTSTAMP:20271015T101500Z
+DTSTART:20271015T101500Z
+DTEND:20271015T121500Z
+SUMMARY:Tonga – Zimbabwe (Coupe du monde 2027\, poule F)
+LOCATION:North Queensland Stadium\, Townsville\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-f-tonga-zimbabwe
+ -10-15
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Tonga – Zimbabwe (Coupe du monde 2027\, poule F)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

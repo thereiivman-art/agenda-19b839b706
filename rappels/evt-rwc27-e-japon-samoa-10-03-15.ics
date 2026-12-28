@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-e-japon-samoa-10-03@matchenda
+DTSTAMP:20271003T011500Z
+DTSTART:20271003T011500Z
+DTEND:20271003T031500Z
+SUMMARY:Japon – Samoa (Coupe du monde 2027\, poule E)
+LOCATION:Newcastle Stadium\, Newcastle\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-e-japon-samoa-10
+ -03
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japon – Samoa (Coupe du monde 2027\, poule E)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-trc27-5@matchenda
+DTSTAMP:20270731T054500Z
+DTSTART:20270731T054500Z
+DTEND:20270731T074500Z
+SUMMARY:Australie – Nouvelle-Zélande (Rugby Championship)
+LOCATION:Melbourne Cricket Ground\, Melbourne\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-trc27-5
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Australie – Nouvelle-Zélande (Rugby Championship)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

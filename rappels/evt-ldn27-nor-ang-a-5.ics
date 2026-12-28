@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldn27-nor-ang-a@matchenda
+DTSTAMP:20270327T170000Z
+DTSTART:20270327T170000Z
+DTEND:20270327T190000Z
+SUMMARY:Norvège – Angleterre (Ligue des Nations\, quart de finale aller)
+LOCATION:Norvège\, stade à confirmer
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldn27-nor-ang-a
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Norvège – Angleterre (Ligue des Nations\, quart de finale al
+ ler)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

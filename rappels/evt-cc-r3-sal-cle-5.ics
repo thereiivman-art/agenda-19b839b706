@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r3-sal-cle@matchenda
+DTSTAMP:20270110T173000Z
+DTSTART:20270110T173000Z
+DTEND:20270110T193000Z
+SUMMARY:Sale Sharks – Clermont Auvergne (Champions Cup\, J3)
+LOCATION:AJ Bell Stadium\, Sale\, Angleterre
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r3-sal-cle
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Sale Sharks – Clermont Auvergne (Champions Cup\, J3)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

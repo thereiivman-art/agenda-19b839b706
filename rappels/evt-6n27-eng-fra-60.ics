@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-eng-fra@matchenda
+DTSTAMP:20270214T151000Z
+DTSTART:20270214T151000Z
+DTEND:20270214T171000Z
+SUMMARY:Angleterre – France (6 Nations\, J2)
+LOCATION:Allianz Stadium\, Twickenham
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-eng-fra
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Angleterre – France (6 Nations\, J2)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

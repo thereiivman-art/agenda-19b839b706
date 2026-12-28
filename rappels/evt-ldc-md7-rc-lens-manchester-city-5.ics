@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-rc-lens-manchester-city@matchenda
+DTSTAMP:20270120T200000Z
+DTSTART:20270120T200000Z
+DTEND:20270120T220000Z
+SUMMARY:RC Lens – Manchester City
+LOCATION:Stade Bollaert-Delelis\, Lens
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-rc-lens-manche
+ ster-city
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:RC Lens – Manchester City
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

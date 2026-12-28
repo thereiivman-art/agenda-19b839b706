@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-sco-irl@matchenda
+DTSTAMP:20270305T201000Z
+DTSTART:20270305T201000Z
+DTEND:20270305T221000Z
+SUMMARY:Écosse – Irlande (6 Nations\, J4)
+LOCATION:Murrayfield\, Édimbourg
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-sco-irl
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Écosse – Irlande (6 Nations\, J4)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

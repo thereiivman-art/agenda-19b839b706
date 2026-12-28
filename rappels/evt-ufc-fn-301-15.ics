@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ufc-fn-301@matchenda
+DTSTAMP:20270307T010000Z
+DTSTART:20270307T010000Z
+DTEND:20270307T030000Z
+SUMMARY:UFC Fight Night — Las Vegas (affiche à confirmer)
+LOCATION:UFC APEX\, Las Vegas\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-ufc-fn-301
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:UFC Fight Night — Las Vegas (affiche à confirmer)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-chc-r3-dra-bay@matchenda
+DTSTAMP:20270108T200000Z
+DTSTART:20270108T200000Z
+DTEND:20270108T220000Z
+SUMMARY:Dragons – Aviron Bayonnais (Challenge Cup\, J3)
+LOCATION:Rodney Parade\, Newport\, Pays de Galles
+URL:https://thereiivman-art.github.io/matchenda/#evt-chc-r3-dra-bay
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Dragons – Aviron Bayonnais (Challenge Cup\, J3)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

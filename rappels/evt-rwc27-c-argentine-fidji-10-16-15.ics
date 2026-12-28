@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-c-argentine-fidji-10-16@matchenda
+DTSTAMP:20271016T024500Z
+DTSTART:20271016T024500Z
+DTEND:20271016T044500Z
+SUMMARY:Argentine – Fidji (Coupe du monde 2027\, poule C)
+LOCATION:Adelaide Oval\, Adélaïde\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-c-argentine-fidj
+ i-10-16
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Argentine – Fidji (Coupe du monde 2027\, poule C)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

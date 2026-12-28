@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-d-ecosse-uruguay-10-03@matchenda
+DTSTAMP:20271003T061500Z
+DTSTART:20271003T061500Z
+DTEND:20271003T081500Z
+SUMMARY:Écosse – Uruguay (Coupe du monde 2027\, poule D)
+LOCATION:Docklands Stadium\, Melbourne\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-d-ecosse-uruguay
+ -10-03
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Écosse – Uruguay (Coupe du monde 2027\, poule D)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

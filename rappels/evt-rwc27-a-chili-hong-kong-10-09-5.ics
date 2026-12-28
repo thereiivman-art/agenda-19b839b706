@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-a-chili-hong-kong-10-09@matchenda
+DTSTAMP:20271009T101500Z
+DTSTART:20271009T101500Z
+DTEND:20271009T121500Z
+SUMMARY:Chili – Hong Kong (Coupe du monde 2027\, poule A)
+LOCATION:North Queensland Stadium\, Townsville\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-a-chili-hong-kon
+ g-10-09
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Chili – Hong Kong (Coupe du monde 2027\, poule A)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

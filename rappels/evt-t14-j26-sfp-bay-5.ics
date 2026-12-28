@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-t14-j26-sfp-bay@matchenda
+DTSTAMP:20270606T190500Z
+DTSTART:20270606T190500Z
+DTEND:20270606T210500Z
+SUMMARY:Stade Français Paris – Aviron Bayonnais (J26)
+LOCATION:Stade Jean-Bouin\, Paris
+URL:https://thereiivman-art.github.io/matchenda/#evt-t14-j26-sfp-bay
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Stade Français Paris – Aviron Bayonnais (J26)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

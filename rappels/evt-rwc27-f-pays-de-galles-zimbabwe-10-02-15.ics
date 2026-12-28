@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-f-pays-de-galles-zimbabwe-10-02@matchenda
+DTSTAMP:20271002T024500Z
+DTSTART:20271002T024500Z
+DTEND:20271002T044500Z
+SUMMARY:Pays de Galles – Zimbabwe (Coupe du monde 2027\, poule F)
+LOCATION:Adelaide Oval\, Adélaïde\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-f-pays-de-galles
+ -zimbabwe-10-02
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Pays de Galles – Zimbabwe (Coupe du monde 2027\, poule F)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

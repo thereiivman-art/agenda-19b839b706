@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-f-angleterre-tonga-10-02@matchenda
+DTSTAMP:20271002T101500Z
+DTSTART:20271002T101500Z
+DTEND:20271002T121500Z
+SUMMARY:Angleterre – Tonga (Coupe du monde 2027\, poule F)
+LOCATION:Brisbane Stadium\, Brisbane\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-f-angleterre-ton
+ ga-10-02
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Angleterre – Tonga (Coupe du monde 2027\, poule F)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-f-angleterre-pays-de-galles-10-16@matchenda
+DTSTAMP:20271016T084500Z
+DTSTART:20271016T084500Z
+DTEND:20271016T104500Z
+SUMMARY:Angleterre – Pays de Galles (Coupe du monde 2027\, poule F)
+LOCATION:Stadium Australia\, Sydney\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-f-angleterre-pay
+ s-de-galles-10-16
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Angleterre – Pays de Galles (Coupe du monde 2027\, poule F)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

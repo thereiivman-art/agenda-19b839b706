@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-c-argentine-espagne-10-10@matchenda
+DTSTAMP:20271010T041500Z
+DTSTART:20271010T041500Z
+DTEND:20271010T061500Z
+SUMMARY:Argentine – Espagne (Coupe du monde 2027\, poule C)
+LOCATION:Docklands Stadium\, Melbourne\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-c-argentine-espa
+ gne-10-10
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Argentine – Espagne (Coupe du monde 2027\, poule C)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r4-cle-gla@matchenda
+DTSTAMP:20270116T200000Z
+DTSTART:20270116T200000Z
+DTEND:20270116T220000Z
+SUMMARY:ASM Clermont Auvergne – Glasgow Warriors (Champions Cup\, J4)
+LOCATION:Stade Marcel-Michelin\, Clermont-Ferrand
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r4-cle-gla
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:ASM Clermont Auvergne – Glasgow Warriors (Champions Cup\, J4)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

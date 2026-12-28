@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-macedoine-du-nord-bahrein@matchenda
+DTSTAMP:20270117T170000Z
+DTSTART:20270117T170000Z
+DTEND:20270117T190000Z
+SUMMARY:Macédoine du Nord – Bahreïn (Mondial hommes\, groupe H)
+LOCATION:GETEC Arena\, Magdebourg\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-macedoine-du-n
+ ord-bahrein
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Macédoine du Nord – Bahreïn (Mondial hommes\, groupe H)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

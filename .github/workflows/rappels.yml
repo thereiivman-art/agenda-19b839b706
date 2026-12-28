@@ -1,0 +1,34 @@
+# Réécrit les fichiers de rappel quand events.json est modifié à la main.
+# La mise à jour quotidienne (maj.yml) le fait elle-même.
+name: Rappels
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["events.json"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maj-calendrier   # jamais en même temps que la mise à jour quotidienne
+
+jobs:
+  rappels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Fichiers de rappel
+        run: python3 maj/rappels.py
+      - name: Enregistrement
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rappels
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git commit -m "Met à jour les rappels (automatique)"
+          git pull --rebase && git push

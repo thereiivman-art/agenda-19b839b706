@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-q-1-10-30@matchenda
+DTSTAMP:20271030T054500Z
+DTSTART:20271030T054500Z
+DTEND:20271030T074500Z
+SUMMARY:Coupe du monde 2027 — Quart de finale 1
+LOCATION:Stadium Australia\, Sydney\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-q-1-10-30
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Coupe du monde 2027 — Quart de finale 1
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
