@@ -996,12 +996,12 @@
     var scored = events.filter(hasScore);
     if(!scored.length) return "";
     var shown = scored.every(scoreShown);
-    return '<button class="'+(cls || "link-btn")+'" data-all-scores="'+(shown ? "hide" : "show")+'">'+icon(shown ? EYE_OFF : EYE)+(shown ? "Masquer les scores" : "Afficher les scores")+'</button>';
+    return '<button class="'+(cls || "link-btn")+'" data-all-scores="'+(shown ? "hide" : "show")+'">'+icon(shown ? EYE_OFF : EYE)+(shown ? "Masquer les résultats" : "Afficher les résultats")+'</button>';
   }
   function revealButton(e){
     if(!hasScore(e)) return "";
     var shown = scoreShown(e);
-    return '<button class="reveal" data-reveal="'+e.id+'" aria-label="'+(shown ? "Masquer" : "Afficher")+' le score : '+esc(oneLine(e))+'">'+icon(shown ? EYE_OFF : EYE)+(shown ? "Masquer" : "Score")+'</button>';
+    return '<button class="reveal" data-reveal="'+e.id+'" aria-label="'+(shown ? "Masquer" : "Afficher")+' le résultat : '+esc(oneLine(e))+'">'+icon(shown ? EYE_OFF : EYE)+(shown ? "Masquer" : "Résultat")+'</button>';
   }
   // Les adversaires l'un sous l'autre, avec le score en face s'il est affiché.
   // result : ce qui n'est pas un score chiffré ; detail : la précision qui suit le score.
@@ -1441,8 +1441,8 @@
     var html = '<div class="sheet-head" '+paint(e.sport, isDone(e))+'><div class="line"><span>'+compLabel(e)+(t.stage ? ", "+esc(t.stage) : "")+'</span>'+
       '<button class="round-btn" id="closeSheet" aria-label="Fermer">'+icon(CLOSE)+'</button></div>'+
       '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
-    if(hasScore(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(scoreShown(e) ? icon(EYE_OFF)+"Masquer le score" : icon(EYE)+"Afficher le score")+'</button>';
-    if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+'Voir le résumé</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le score dans le titre.</p>';
+    if(hasScore(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(scoreShown(e) ? icon(EYE_OFF)+"Masquer le résultat" : icon(EYE)+"Afficher le résultat")+'</button>';
+    if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+'Voir le résumé</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le résultat dans le titre.</p>';
     if(e.status!=="finished"){
       html += channels.list.map(function(b){ return channelLink(b, "main-btn", "Regarder sur "); }).join("");
       if(!channels.list.length) html += '<p class="note">Diffuseur en France pas encore connu.</p>';
@@ -1524,8 +1524,8 @@
   function gripButton(label){ return '<button class="grip" data-grip aria-label="Déplacer '+label+' (flèches haut et bas)">'+icon(GRIP)+'</button>'; }
 
   function renderSettings(){
-    var html = '<div class="panel"><div class="setting"><div><b>Masquer les scores</b><p class="note">Sur chaque match, un toucher affiche le score, un autre le remasque.</p></div>'+
-      switchButton('id="hideScores"', prefs.hideScores, "Masquer les scores")+'</div>';
+    var html = '<div class="panel"><div class="setting"><div><b>Masquer les résultats</b><p class="note">Sur chaque match, un toucher affiche le résultat, un autre le remasque.</p></div>'+
+      switchButton('id="hideScores"', prefs.hideScores, "Masquer les résultats")+'</div>';
     html += '<div class="setting"><div><b>Thème</b></div><div class="themes" role="group" aria-label="Thème">'+[["auto","Auto"],["light","Clair"],["dark","Sombre"]].map(function(t){
       return '<button data-theme-choice="'+t[0]+'" aria-pressed="'+(window.matchendaTheme.get()===t[0])+'">'+t[1]+'</button>';
     }).join("")+'</div></div></div>';
@@ -1713,7 +1713,7 @@
   }
   function testPush(){
     setPush("on", "Envoi…");
-    callPush("POST", "/essai", {adresse:push.sub.endpoint}).then(function(){ setPush("on", "Envoyée. Elle arrive dans quelques secondes."); },
+    callPush("POST", "/essai", {adresse:push.sub.endpoint}).then(function(){ setPush("on", "Fermez l'appli : la notification part dans 3 secondes."); },
       function(err){ console.error("notifications", err); setPush("on", "Envoi impossible. Réessayez dans un instant."); });
   }
 
@@ -1746,10 +1746,11 @@
           return '<div class="item-line"><span>'+c.label+'</span>'+switchButton('data-notif-comp="'+key+'"', n.comps.indexOf(key)>=0, c.label)+'</div>';
         }).join("")+'</div>' : '')+'</div>';
     }).join("")+'</div>';
-    var side = '<h2 class="section">Aussi</h2><div class="panel">'+
-      line("morning", "Programme du jour", "À 9 h, les matchs du jour qui vous intéressent")+
-      line("recap", "Résumé vidéo disponible", "Jamais le score dans le message")+
-      line("quiet", "Silence la nuit", "Rien de minuit à 8 h, sauf un match réglé depuis sa fiche")+'</div>';
+    var side = '<h2 class="section">Autres notifications</h2><div class="panel">'+
+      line("morning", "Programme du jour à 9 h", "Une seule notification, avec la liste de vos matchs de la journée. Rien les jours sans match.")+
+      line("recap", "Résumé vidéo en ligne", "Quand la vidéo d\'un de vos matchs joués vient de sortir. Le message ne dit pas le résultat.")+'</div>';
+    side += '<h2 class="section">La nuit</h2><div class="panel">'+
+      line("quiet", "Silence de minuit à 8 h", "Sauf pour un match que vous avez réglé depuis sa fiche.")+'</div>';
     side += '<h2 class="section">Cet appareil</h2><button class="wide-btn" id="notifTest" style="margin-top:0">Envoyer une notification d\'essai</button><button class="wide-btn" id="notifOff">Couper les notifications</button>'+message;
     return wide.matches ? cols(main, side) : main+side;
   }
