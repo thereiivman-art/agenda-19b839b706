@@ -190,22 +190,15 @@
   .recap{ flex:none; width:250px; border-radius:14px; background:var(--surface); overflow:hidden; display:flex; flex-direction:column; }
   .recap .top{ padding:6px 12px; font-size:13px; font-weight:700; }
   .recap .match{ display:flex; }
-  .recap .names{ display:block; flex:1; min-width:0; padding:10px 0 10px 12px; font-weight:700; }
-  .recap .reveal{ flex:none; width:46px; min-height:44px; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); }
-  .recap .foot{ padding:0 10px 10px; font-size:14px; }
-  .recap .watch, .followed .watch{
-    min-height:44px; padding:0 8px; border-radius:10px; display:flex; align-items:center; justify-content:center; gap:5px;
-    background:var(--ink); color:var(--paper); font-weight:700; white-space:nowrap;
-  }
-  .recap .wait{ min-height:44px; padding:0 2px; display:flex; align-items:center; color:var(--ink-soft); font-weight:600; }
-  .recap .foot small{ display:block; margin-top:6px; font-size:13px; line-height:17px; color:var(--ink-soft); font-weight:600; }
+  .recap .names{ display:block; flex:1; min-width:0; min-height:58px; padding:10px 4px 10px 12px; font-weight:700; }
+  .recap .reveal{ flex:none; width:44px; min-height:44px; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); }
   /* Onglet Mes équipes : un bloc par équipe ou pilote suivi. */
   .followed{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap:0 24px; align-items:start; margin-top:-18px; }
   .followed section{ min-width:0; }
   .followed .section > .ic{ color:var(--accent); }
   .followed .rows{ grid-template-columns:minmax(0, 1fr); }
   .followed .what .heart, .followed .star.heart{ display:none; } /* déjà dans le titre du bloc */
-  .followed a.reveal{ display:none; } /* le bouton du résumé est dessous */
+  .followed a.reveal{ display:none; } /* le résumé est dans la fiche */
   .followed + .wide-btn{ margin-top:24px; }
   .duel{ display:flex; justify-content:space-between; gap:10px; }
   .free-result{ display:block; margin-top:4px; font-weight:600; color:var(--ink-soft); }
@@ -240,6 +233,7 @@
   .star + .star{ margin-left:-6px; }
   .teams{ display:flex; flex-wrap:wrap; gap:8px; }
   .team{ min-height:44px; padding:0 14px 0 11px; border-radius:22px; display:inline-flex; align-items:center; gap:7px; background:var(--surface); font-weight:700; }
+  .team.leave, .box .team.leave{ background:var(--surface); box-shadow:inset 0 0 0 2px var(--accent); color:var(--accent); }
   .flag{ flex:none; width:18px; height:18px; border-radius:50%; vertical-align:-3px; }
   .team-grid .flag{ margin-left:auto; }
   .standing td .flag{ margin-right:5px; }
@@ -1061,9 +1055,35 @@
     state.events.forEach(function(e){ if(!sportId || e.sport===sportId) followKeys(e).forEach(function(k){ seen[k] = true; }); });
     return Object.keys(seen).sort(byName);
   }
+  /* Ne plus suivre demande un second toucher, dans les 4 secondes.
+     Un double toucher involontaire (moins d'une demi-seconde) ne compte pas. */
+  var leaving = null; // {key, at, timer}
+  function askLeave(key){
+    cancelLeave();
+    leaving = {key:key, at:Date.now(), timer:setTimeout(cancelLeave, 4000)};
+    redrawTeam(key);
+  }
+  function cancelLeave(){
+    if(!leaving) return;
+    var key = leaving.key;
+    clearTimeout(leaving.timer);
+    leaving = null;
+    redrawTeam(key);
+  }
+  function redrawTeam(key){
+    document.querySelectorAll('[data-team="'+key+'"]').forEach(function(b){
+      var box = document.createElement("div"), focused = b===document.activeElement;
+      box.innerHTML = teamButton(key, b.hasAttribute("data-named"));
+      var fresh = box.firstChild;
+      b.replaceWith(fresh);
+      if(focused) fresh.focus({preventScroll:true});
+    });
+  }
   function teamButton(key, showSport){
     var on = prefs.teams.indexOf(key)>=0, sport = key.split("::")[0], country = isRacing(sport) ? riderCountry[teamName(key)] : "";
-    return '<button class="team" data-team="'+esc(key)+'" aria-pressed="'+on+'"'+(on ? ' '+paint(sport) : '')+' aria-label="Suivre '+esc(teamName(key))+', '+sportOf(sport).label+(country ? ", "+esc(countryNames.of(country)) : "")+'">'+
+    var named = showSport ? ' data-named' : '';
+    if(leaving && leaving.key===key) return '<button class="team leave" data-team="'+esc(key)+'"'+named+' aria-label="Toucher encore pour ne plus suivre '+esc(teamName(key))+'">Ne plus suivre '+esc(teamName(key))+' ?</button>';
+    return '<button class="team" data-team="'+esc(key)+'"'+named+' aria-pressed="'+on+'"'+(on ? ' '+paint(sport) : '')+' aria-label="Suivre '+esc(teamName(key))+', '+sportOf(sport).label+(country ? ", "+esc(countryNames.of(country)) : "")+'">'+
       icon(HEART, on ? "full s" : "s")+esc(teamName(key))+flag(country)+(showSport ? '<small>'+sportOf(sport).label+'</small>' : '')+'</button>';
   }
 
@@ -1169,7 +1189,7 @@
     return '<div class="row"><button class="hit" data-open="'+e.id+'"><span class="tile" '+paint(e.sport, true)+'>'+tile+'</span>'+
       '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+(isFollowed(e) ? '<span class="heart" role="img" aria-label="Suivi">'+icon(HEART,"full s")+'</span>' : '')+'</span>'+
       '<span class="name">'+d.html+'</span>'+(d.result ? '<span class="when">'+esc(d.result)+'</span>' : '')+(when ? '<span class="when">'+when+'</span>' : '')+'</span></button>'+
-      (recaps[e.id] ? '<a class="reveal" href="'+recaps[e.id].url+'" target="_blank" rel="noopener" aria-label="'+RECAP_LABEL+' : '+esc(oneLine(e))+'" title="'+RECAP_LABEL+'">'+icon(PLAY,"full")+'</a>' : '')+revealButton(e)+'</div>';
+      recapLink(e)+revealButton(e)+'</div>';
   }
   function timeTile(e){
     if(e.status==="live") return '<b>'+esc(e.liveMinute || "Direct")+'</b>en direct';
@@ -1215,15 +1235,13 @@
   // En attendant le résumé du match (champ « journee » de resumes.json).
   var WHOLE_ROUND = "Vidéo de toute la journée, avec les autres matchs.";
   function recapLink(e){
-    return '<a class="watch" href="'+recaps[e.id].url+'" target="_blank" rel="noopener" aria-label="'+RECAP_LABEL+' : '+esc(oneLine(e))+'">'+icon(PLAY,"full s")+RECAP_LABEL+'</a>';
+    return !recaps[e.id] ? "" : '<a class="reveal" href="'+recaps[e.id].url+'" target="_blank" rel="noopener" aria-label="'+RECAP_LABEL+' : '+esc(oneLine(e))+'" title="'+RECAP_LABEL+'">'+icon(PLAY,"full")+'</a>';
   }
   function recapCard(e){
-    var recap = recaps[e.id], d = duelLines(e), n = -daysUntil(e);
+    var d = duelLines(e), n = -daysUntil(e);
     var day = n===0 ? "aujourd'hui" : n===1 ? "hier" : DOW_LONG[dayOf(e).getDay()];
     return '<div class="recap"><div class="top" '+paint(e.sport, true)+'>'+compLabel(e)+', '+day+'</div>'+
-      '<div class="match"><button class="names" data-open="'+e.id+'">'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+revealButton(e)+'</div>'+
-      '<div class="foot">'+(recap ? recapLink(e)+
-        (recap.journee ? '<small>'+WHOLE_ROUND+'</small>' : '') : '<span class="wait">Pas encore de résumé sans spoil</span>')+'</div></div>';
+      '<div class="match"><button class="names" data-open="'+e.id+'">'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div></div>';
   }
 
   // Onglets du haut, sur téléphone. Sur grand écran, la colonne de gauche les remplace.
@@ -1291,10 +1309,10 @@
     return chronological(kept);
   }
 
-  // Mes équipes : pour chaque équipe ou pilote suivi, le prochain rendez-vous, le dernier et son résumé.
+  // Mes équipes : pour chaque équipe ou pilote suivi, le prochain rendez-vous et le dernier.
   function renderMine(){
     var choose = '<button class="wide-btn" data-go="teams">Choisir mes équipes et pilotes</button>';
-    if(!prefs.teams.length) return '<p class="notice">Suivez vos équipes et vos pilotes : leur prochain match, le dernier et son résumé seront réunis ici.</p>'+choose;
+    if(!prefs.teams.length) return '<p class="notice">Suivez vos équipes et vos pilotes : leur prochain match et le dernier seront réunis ici.</p>'+choose;
     var events = chronological(state.events.filter(isEnabled));
     var blocks = prefs.teams.map(function(k){
       var own = events.filter(function(e){ return followKeys(e).indexOf(k)>=0; });
@@ -1302,11 +1320,16 @@
     });
     // Celle qui joue le plus tôt d'abord.
     blocks.sort(function(a,b){ return (a.next ? events.indexOf(a.next) : Infinity)-(b.next ? events.indexOf(b.next) : Infinity) || byName(a.key, b.key); });
-    return '<div class="followed">'+blocks.map(function(b){
-      return '<section><h2 class="section">'+icon(HEART,"full s")+esc(teamName(b.key))+' <small>'+sportOf(b.key.split("::")[0]).label+'</small></h2><div class="rows">'+
+    // Pilotes de la même course : un seul bloc à leurs noms.
+    var groups = [];
+    blocks.forEach(function(b){
+      var same = groups.find(function(g){ return isRacing(b.key.split("::")[0]) && (b.next || b.last) && g.next===b.next && g.last===b.last; });
+      if(same) same.names.push(teamName(b.key)); else groups.push({key:b.key, names:[teamName(b.key)], next:b.next, last:b.last});
+    });
+    return '<div class="followed">'+groups.map(function(b){
+      return '<section><h2 class="section">'+icon(HEART,"full s")+'<span>'+esc(b.names.join(", "))+' <small>'+sportOf(b.key.split("::")[0]).label+'</small></span></h2><div class="rows">'+
         (b.next ? (b.next.status==="live" ? row(b.next, timeTile(b.next)) : row(b.next, daysTile(b.next), whenText(b.next, shortDate))) : '<p class="notice">Pas de prochain rendez-vous connu.</p>')+
-        (b.last ? row(b.last, isRacing(b.last.sport) ? "dernière course" : "dernier match", cap(dateText(b.last, shortDate))) : '')+
-        (b.last && recaps[b.last.id] ? recapLink(b.last)+(recaps[b.last.id].journee ? '<p class="note">'+WHOLE_ROUND+'</p>' : '') : '')+'</div></section>';
+        (b.last ? row(b.last, isRacing(b.last.sport) ? "dernière course" : "dernier match", cap(dateText(b.last, shortDate))) : '')+'</div></section>';
     }).join("")+'</div>'+choose;
   }
 
@@ -2095,6 +2118,10 @@
     }
     else if(v("data-team")){
       var key = v("data-team"), at = prefs.teams.indexOf(key), attr = '[data-team="'+key+'"]';
+      if(at>=0 && !(leaving && leaving.key===key)){ askLeave(key); return; }
+      if(at>=0 && Date.now()-leaving.at<500) return;
+      if(at<0) cancelLeave(); // une autre équipe attendait sa confirmation
+      else { clearTimeout(leaving.timer); leaving = null; }
       if(at<0) prefs.teams.push(key); else prefs.teams.splice(at, 1);
       savePrefs();
       if(btn.closest("#sheet")){
