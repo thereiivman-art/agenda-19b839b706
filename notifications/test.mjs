@@ -1,0 +1,96 @@
+// node construire.mjs && node --test test.mjs
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {aEnvoyer, aParis, depuisParis, jourDe, nettoie, resumesAEnvoyer} from "./choix.js";
+import {chiffre, depuisBase64url, versBase64url} from "./push.js";
+import {compOf, oneLine} from "./partage.js";
+
+const match = (id, plus) => ({id, sport:"rugby", competition:"top14", title:"Stade Toulousain – RC Toulon (J14)", date:"2027-01-02", time:"21:05", status:"upcoming", ...plus});
+const regles = plus => nettoie({delais:[15], equipes:["rugby::Stade Toulousain"], ...plus});
+const a = (date, heure) => depuisParis(date, heure);
+
+test("heures de Paris, été et hiver", () => {
+  assert.equal(new Date(a("2027-01-02", "21:05")).toISOString(), "2027-01-02T20:05:00.000Z");
+  assert.equal(new Date(a("2027-07-02", "21:05")).toISOString(), "2027-07-02T19:05:00.000Z");
+  assert.equal(aParis(a("2027-03-28", "04:00")), "2027-03-28 04:00"); // nuit du changement d'heure
+});
+
+test("rappel d'une équipe suivie, au bon moment seulement", () => {
+  const e = [match("m1")], r = regles();
+  assert.equal(aEnvoyer(e, r, a("2027-01-02", "20:49")).length, 0);
+  assert.deepEqual(aEnvoyer(e, r, a("2027-01-02", "20:50")), [{cles:[`m1|15|${a("2027-01-02", "21:05")}`], titre:"Stade Toulousain – RC Toulon", corps:"Dans 15 min, à 21:05 sur CANAL+ (Top 14)", id:"m1"}]);
+  assert.equal(aEnvoyer(e, r, a("2027-01-02", "21:00")).length, 0);
+  assert.equal(aEnvoyer([match("m1", {title:"RC Vannes – Racing 92"})], r, a("2027-01-02", "20:50")).length, 0);
+  assert.equal(aEnvoyer([match("m1", {time:"--:--"})], r, a("2027-01-02", "20:50")).length, 0);
+});
+
+test("un horaire modifié redonne un rappel", () => {
+  const avant = aEnvoyer([match("m1")], regles(), a("2027-01-02", "20:50"))[0];
+  const apres = aEnvoyer([match("m1", {time:"21:30"})], regles(), a("2027-01-02", "21:15"))[0];
+  assert.notDeepEqual(avant.cles, apres.cles);
+});
+
+test("matchs à ne pas manquer, compétition choisie, compétition coupée", () => {
+  const h = a("2027-01-02", "20:50"), e = [match("m1", {title:"RC Vannes – Racing 92", important:true})];
+  assert.equal(aEnvoyer(e, regles({importants:true}), h).length, 1);
+  assert.equal(aEnvoyer(e, regles({competitions:["rugby::top14"]}), h).length, 1);
+  assert.equal(aEnvoyer(e, regles({importants:true, coupees:["rugby::top14"]}), h).length, 0);
+});
+
+test("réglage propre à un match", () => {
+  const h = a("2027-01-02", "20:05");
+  assert.equal(aEnvoyer([match("m1")], regles({evenements:{m1:[60]}}), h)[0].corps, "Dans 1 h, à 21:05 sur CANAL+ (Top 14)");
+  assert.equal(aEnvoyer([match("m1")], regles({evenements:{m1:[]}}), a("2027-01-02", "20:50")).length, 0);
+});
+
+test("silence la nuit, sauf pour un match choisi", () => {
+  const e = [{id:"ufc", sport:"mma", competition:"ufc", title:"UFC 336 — Van vs. Kape", date:"2027-01-31", time:"02:00", status:"upcoming", important:true}], h = a("2027-01-31", "01:45");
+  assert.equal(jourDe(e[0]), "2027-01-30");
+  assert.equal(aEnvoyer(e, regles({importants:true}), h).length, 1);
+  assert.equal(aEnvoyer(e, regles({importants:true, silence:true}), h).length, 0);
+  assert.equal(aEnvoyer(e, regles({silence:true, evenements:{ufc:[15]}}), h).length, 1);
+  assert.match(aEnvoyer(e, regles({importants:true, delais:["veille"]}), a("2027-01-29", "20:00"))[0].corps, /^Dans la nuit de demain, à 02:00/);
+});
+
+test("trois matchs à la même heure : un seul message", () => {
+  const m = aEnvoyer(["a", "b", "c"].map(id => match(id)), regles(), a("2027-01-02", "20:50"));
+  assert.equal(m.length, 1);
+  assert.equal(m[0].cles.length, 3);
+  assert.equal(m[0].titre, "3 rendez-vous");
+});
+
+test("programme du matin et résumés, sans score", () => {
+  const m = aEnvoyer([match("m1"), match("m2", {time:"14:00"})], regles({matin:true}), a("2027-01-02", "09:00"));
+  assert.equal(m[0].titre, "Aujourd'hui : 2 rendez-vous");
+  assert.equal(m[0].corps, "14:00 Stade Toulousain – RC Toulon\n21:05 Stade Toulousain – RC Toulon");
+  const fini = [match("m1", {status:"finished", result:"31 – 6"})];
+  assert.equal(resumesAEnvoyer(fini, regles(), ["m1"]).length, 0);
+  assert.deepEqual(resumesAEnvoyer(fini, regles({resumes:true}), ["m1"])[0].corps, "Stade Toulousain – RC Toulon (Top 14)");
+});
+
+test("réglages reçus nettoyés", () => {
+  assert.deepEqual(nettoie(null).delais, []);
+  assert.deepEqual(nettoie({delais:[15, 9999, "x"], equipes:[1, "ok"], evenements:{m:[5, null]}}), {...nettoie({}), delais:[15], equipes:["ok"], evenements:{m:[5]}});
+});
+
+test("tous les évènements du calendrier donnent un titre", () => {
+  const {events} = JSON.parse(readFileSync(new URL("../events.json", import.meta.url), "utf8"));
+  for(const e of events) assert.ok(compOf(e.sport, e.competition) && oneLine(e), e.id);
+});
+
+test("message chiffré lisible par le seul téléphone", async () => {
+  const courbe = {name:"ECDH", namedCurve:"P-256"}, enc = new TextEncoder();
+  const tel = await crypto.subtle.generateKey(courbe, true, ["deriveBits"]), auth = crypto.getRandomValues(new Uint8Array(16));
+  const pub = new Uint8Array(await crypto.subtle.exportKey("raw", tel.publicKey));
+  const m = await chiffre("Début à 21:05", versBase64url(pub), versBase64url(auth));
+  const sel = m.slice(0, 16), serveur = m.slice(21, 21 + m[20]), corps = m.slice(21 + m[20]);
+  const hkdf = async (s, k, i, n) => crypto.subtle.deriveBits({name:"HKDF", hash:"SHA-256", salt:s, info:i}, await crypto.subtle.importKey("raw", k, "HKDF", false, ["deriveBits"]), n * 8);
+  const secret = await crypto.subtle.deriveBits({name:"ECDH", public:await crypto.subtle.importKey("raw", serveur, courbe, false, [])}, tel.privateKey, 256);
+  const ikm = await hkdf(auth, secret, Buffer.concat([enc.encode("WebPush: info\0"), pub, serveur]), 32);
+  const cle = await crypto.subtle.importKey("raw", await hkdf(sel, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16), "AES-GCM", false, ["decrypt"]);
+  const clair = new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM", iv:await hkdf(sel, ikm, enc.encode("Content-Encoding: nonce\0"), 12)}, cle, corps));
+  assert.equal(clair.at(-1), 2);
+  assert.equal(new TextDecoder().decode(clair.slice(0, -1)), "Début à 21:05");
+  assert.equal(depuisBase64url(versBase64url(auth)).length, 16);
+});

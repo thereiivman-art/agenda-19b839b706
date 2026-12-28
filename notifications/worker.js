@@ -1,0 +1,149 @@
+/* Service de notifications de Matchenda (Cloudflare Workers, offre gratuite).
+   Chaque minute, il compare le calendrier en ligne aux réglages de chaque appareil abonné.
+   Il ne garde que l'adresse de notification de l'appareil et ses réglages.
+   Mis en ligne par .github/workflows/notifications.yml. */
+import {DurableObject} from "cloudflare:workers";
+import {aEnvoyer, aParis, nettoie, resumesAEnvoyer} from "./choix.js";
+import {envoie, nouvellesCles} from "./push.js";
+import {compOf} from "./partage.js";
+
+const RELECTURE = 10 * 60000;   // le calendrier est relu toutes les 10 minutes
+const MAX_ABONNES = 200, MAX_ENVOIS = 40; // l'offre gratuite limite à 50 requêtes par passage
+// Seulement les services de notification des navigateurs, pour ne pas servir de relais vers d'autres sites.
+const SERVICES = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
+
+export class Service extends DurableObject {
+  constructor(ctx, env){
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS abonnes (adresse TEXT PRIMARY KEY, p256dh TEXT, auth TEXT, regles TEXT, essai INTEGER DEFAULT 0)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS envois (adresse TEXT, cle TEXT, quand INTEGER, PRIMARY KEY (adresse, cle))");
+  }
+
+  async cles(){
+    let cles = await this.ctx.storage.get("cles");
+    if(!cles){
+      const neuves = await nouvellesCles();
+      cles = await this.ctx.storage.get("cles"); // une autre requête a pu passer entre-temps
+      if(!cles) await this.ctx.storage.put("cles", cles = neuves);
+    }
+    return cles;
+  }
+  async clePublique(){ return (await this.cles()).publique; }
+
+  abonne({adresse, p256dh, auth, regles}){
+    const connu = this.sql.exec("SELECT 1 FROM abonnes WHERE adresse = ?", adresse).toArray().length;
+    if(!connu && this.sql.exec("SELECT COUNT(*) AS n FROM abonnes").one().n >= MAX_ABONNES) return false;
+    this.sql.exec("INSERT INTO abonnes (adresse, p256dh, auth, regles) VALUES (?, ?, ?, ?) ON CONFLICT (adresse) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, regles = excluded.regles",
+      adresse, p256dh, auth, JSON.stringify(nettoie(regles)));
+    return true;
+  }
+  oublie(adresse){
+    this.sql.exec("DELETE FROM abonnes WHERE adresse = ?", adresse);
+    this.sql.exec("DELETE FROM envois WHERE adresse = ?", adresse);
+  }
+
+  // Donne le code du service de notification, 0 s'il est injoignable.
+  async envoie(abonne, message){
+    let code = 0;
+    try{ code = (await envoie(abonne, message, await this.cles(), this.env.SITE)).status; }catch(e){ console.error("envoi", e); }
+    if(code === 404 || code === 410) this.oublie(abonne.adresse); // appli supprimée ou notifications coupées
+    else if(code < 200 || code > 299) console.error("envoi refusé", code);
+    return code;
+  }
+  async essai(adresse){
+    const abonne = this.sql.exec("SELECT * FROM abonnes WHERE adresse = ?", adresse).toArray()[0];
+    if(!abonne) return 404;
+    if(Date.now() - abonne.essai < 5000) return 429;
+    this.sql.exec("UPDATE abonnes SET essai = ? WHERE adresse = ?", Date.now(), adresse);
+    return this.envoie(abonne, {cles:["essai"], titre:"Matchenda", corps:"Les notifications marchent sur cet appareil."});
+  }
+
+  async lis(fichier){
+    const r = await fetch(this.env.SITE + fichier, {cf:{cacheTtl:0}});
+    if(!r.ok) throw new Error(`${fichier} : HTTP ${r.status}`);
+    return r.json();
+  }
+  async calendrier(maintenant){
+    let c = await this.ctx.storage.get("calendrier");
+    if(c && maintenant - c.lu < RELECTURE) return c;
+    try{
+      const [evenements, resumes] = await Promise.all([this.lis("events.json"), this.lis("resumes.json")]);
+      const de = aParis(maintenant - 5 * 86400000).slice(0, 10), a = aParis(maintenant + 3 * 86400000).slice(0, 10);
+      c = {lu:maintenant, evenements:evenements.events.filter(e => e.date >= de && e.date <= a && compOf(e.sport, e.competition)), resumes:Object.keys(resumes)};
+      await this.ctx.storage.put("calendrier", c);
+    }catch(e){
+      console.error("calendrier", e); // on garde le précédent
+    }
+    return c;
+  }
+
+  async passage(maintenant){
+    if(this.enCours) return 0; // un passage trop long ne doit pas envoyer deux fois
+    this.enCours = true;
+    try{ return await this.previens(maintenant); }finally{ this.enCours = false; }
+  }
+  async previens(maintenant){
+    const abonnes = this.sql.exec("SELECT * FROM abonnes").toArray();
+    if(!abonnes.length) return 0;
+    const c = await this.calendrier(maintenant);
+    if(!c) return 0;
+    this.sql.exec("DELETE FROM envois WHERE quand < ?", maintenant - 3 * 86400000);
+
+    // Résumés parus depuis le dernier passage de jour ; rien au premier, ni la nuit.
+    let nouveaux = [];
+    if(Number(aParis(maintenant).slice(11, 13)) >= 8){
+      const connus = await this.ctx.storage.get("resumes");
+      if(connus) nouveaux = c.resumes.filter(id => !connus.includes(id));
+      if(!connus || nouveaux.length) await this.ctx.storage.put("resumes", c.resumes);
+    }
+
+    let envois = 0;
+    for(const abonne of abonnes){
+      const regles = JSON.parse(abonne.regles);
+      for(const m of [...aEnvoyer(c.evenements, regles, maintenant), ...resumesAEnvoyer(c.evenements, regles, nouveaux)]){
+        const deja = m.cles.every(cle => this.sql.exec("SELECT 1 FROM envois WHERE adresse = ? AND cle = ?", abonne.adresse, cle).toArray().length);
+        if(deja || envois >= MAX_ENVOIS) continue;
+        envois++;
+        const code = await this.envoie(abonne, m);
+        if(code === 404 || code === 410) break;
+        if(code >= 200 && code <= 299) // sinon, nouvel essai au passage suivant
+          for(const cle of m.cles) this.sql.exec("INSERT OR REPLACE INTO envois (adresse, cle, quand) VALUES (?, ?, ?)", abonne.adresse, cle, maintenant);
+      }
+    }
+    return envois;
+  }
+}
+
+function service(env){ return env.SERVICE.get(env.SERVICE.idFromName("matchenda")); }
+
+export default {
+  async scheduled(passage, env){ await service(env).passage(passage.scheduledTime); },
+
+  async fetch(requete, env){
+    const entetes = {"Access-Control-Allow-Origin":new URL(env.SITE).origin, "Access-Control-Allow-Methods":"GET, PUT, POST, DELETE", "Access-Control-Allow-Headers":"Content-Type", "Access-Control-Max-Age":"86400"};
+    const reponse = (code, corps = {}) => Response.json(corps, {status:code, headers:entetes});
+    const action = requete.method + " " + new URL(requete.url).pathname;
+    if(requete.method === "OPTIONS") return new Response(null, {status:204, headers:entetes});
+    if(action === "GET /cle") return reponse(200, {cle:await service(env).clePublique()});
+
+    let demande;
+    try{
+      const texte = await requete.text();
+      demande = texte.length <= 60000 && JSON.parse(texte);
+    }catch(e){ /* traité juste après */ }
+    const permis = a => typeof a === "string" && a.length < 1000 && (SERVICES.test(a) || (!!env.SERVICE_D_ESSAI && a.startsWith(env.SERVICE_D_ESSAI)));
+    if(!demande || !permis(demande.adresse)) return reponse(400);
+
+    if(action === "PUT /abonnement"){
+      if(!/^[\w-]{87}$/.test(demande.p256dh) || !/^[\w-]{22}$/.test(demande.auth)) return reponse(400);
+      return reponse(await service(env).abonne(demande) ? 200 : 503);
+    }
+    if(action === "DELETE /abonnement"){ await service(env).oublie(demande.adresse); return reponse(200); }
+    if(action === "POST /essai"){
+      const code = await service(env).essai(demande.adresse);
+      return reponse(code >= 200 && code <= 299 ? 200 : code === 404 || code === 410 ? 404 : code === 429 ? 429 : 502);
+    }
+    return reponse(404);
+  }
+};
