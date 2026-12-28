@@ -69,6 +69,7 @@
     --f1:#B5176B;
     --natation:#45B8EA;
     --tennis:#8CCB3F;
+    --volley:#FF9E8A;
     --done:#D9DCE1; /* matchs joués */
     --on:#0B7A3E; /* interrupteurs allumés */
     --title:'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -576,12 +577,13 @@
     netflix:    {label:"Netflix", url:"https://www.netflix.com/"},
     otp:        {label:"OTP (Twitch)", url:"https://www.twitch.tv/otplol_"},
     lolesports: {label:"LoL Esports", url:"https://lolesports.com/fr-FR/"},
-    ffmoto:     {label:"FFMoto TV (YouTube)", url:"https://www.youtube.com/@FedeMotoTV"}
+    ffmoto:     {label:"FFMoto TV (YouTube)", url:"https://www.youtube.com/@FedeMotoTV"},
+    vbtv:       {label:"VBTV", url:"https://tv.volleyballworld.com/"}
   };
 
   // Chaînes payantes : à cocher dans « Mes chaînes ». Les autres sont gratuites.
   // "dazn-ppv" s'achète à la séance : jamais compris dans un abonnement.
-  var PAID = ["canal","ligue1plus","bein","eurosport","rmcsport","dazn","prime","netflix"];
+  var PAID = ["canal","ligue1plus","bein","eurosport","rmcsport","dazn","prime","netflix","vbtv"];
 
   // watch : diffuseur(s) de la compétition ; watchUnsure : droits non confirmés
   // pour les prochaines dates. Sans watch : diffuseur inconnu. Un évènement de
@@ -661,7 +663,15 @@
         {id:"wimbledon", label:"Wimbledon", watch:["bein"]},
         {id:"us-open", label:"US Open", watch:["eurosport"]}
       ],
-      tables:[{id:"atp", label:"ATP, messieurs", short:"ATP"}, {id:"wta", label:"WTA, dames", short:"WTA"}]}
+      tables:[{id:"atp", label:"ATP, messieurs", short:"ATP"}, {id:"wta", label:"WTA, dames", short:"WTA"}]},
+    // Équipes de France attendues aussi sur L'Équipe : précisé match par match dans events.json.
+    { id:"volley", label:"Volley", names:"Volley-ball volleyball", color:"var(--volley)", ink:"#14171C",
+      competitions:[
+        {id:"mondial-volley", label:"Coupe du Monde H/F", watch:["vbtv"], watchUnsure:true},
+        {id:"euro-volley", label:"Euro H/F"},
+        {id:"vnl", label:"Ligue des Nations H/F", watch:["vbtv"], watchUnsure:true},
+        {id:"jo-volley", label:"Jeux Olympiques", watch:["francetv","eurosport"]}
+      ]}
   ];
 
   // Une même équipe s'écrit parfois autrement dans events.json.
@@ -688,7 +698,7 @@
 
   // Ordre d'importance par défaut ; l'utilisateur peut le changer dans les réglages.
   // Pour les compétitions, l'ordre par défaut est celui de SPORTS.
-  var DEFAULT_SPORT_ORDER = ["moto","rugby","esport","mma","boxe","football","handball","f1","natation","tennis"];
+  var DEFAULT_SPORT_ORDER = ["moto","rugby","esport","mma","boxe","football","handball","f1","natation","tennis","volley"];
 
   // Range items selon une liste d'identifiants ; ceux qui n'y sont pas vont à la fin.
   function sortByIds(items, ids){
@@ -1052,7 +1062,8 @@
   //#partagé
   /* Équipes suivies, repérées par sport : la France du rugby n'est pas celle du foot.
      Les places à pourvoir ("1er A", "B2", "2e poule C") ne sont pas des équipes.
-     En natation, les nageurs sont nommés dans le champ athletes d'events.json. */
+     Le champ athletes d'events.json nomme les nageurs d'une course, ou les équipes
+     de volley d'une poule dont les matchs ne sont pas encore publiés. */
   function teamKeys(e){
     if(e.athletes) return e.athletes.map(function(name){ return e.sport+"::"+name; });
     if(!e.teams){
@@ -1717,7 +1728,7 @@
     if(startsLater(e)) html += '<div class="box"><div class="t">'+icon(BELL)+'Me rappeler avant le début</div><div id="reminder">'+(notifOn() ? pushReminders(e) : '')+'</div></div>';
     if(e.status!=="finished") html += '<div id="form">'+formBox(e)+'</div>';
     html += '<button class="main-btn soft" data-share="'+e.id+'">'+icon(SHARE)+'<span aria-live="polite">Partager</span></button>';
-    if(teamKeys(e).length) html += '<div class="box"><div class="t">'+(e.athletes ? "Mes nageurs" : "Mes équipes")+'</div>'+teamList(teamKeys(e))+'</div>';
+    if(teamKeys(e).length) html += '<div class="box"><div class="t">'+(e.sport==="natation" ? "Mes nageurs" : "Mes équipes")+'</div>'+teamList(teamKeys(e))+'</div>';
     if(note) html += '<p class="note">'+esc(note)+'.</p>';
     return html+'</div>';
   }
@@ -1843,7 +1854,7 @@
     var end = '<button class="wide-btn" id="reset">'+(state.confirmReset ? "Toucher encore pour tout réinitialiser" : "Réinitialiser les réglages")+'</button>';
     end += '<button class="wide-btn" id="checkUpdate"><span aria-live="polite">Vérifier les mises à jour</span></button>';
     end += '<p class="foot">L\'appli se met à jour toute seule. '+(metaInfo && metaInfo.updatedAt ? 'Calendrier mis à jour le '+fmtUpdated(metaInfo.updatedAt)+'. ' : '')+
-      'Heures de Paris. Sources : MotoGP, WorldSBK, ESPN (F1, tennis), World Aquatics, LA28, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF.</p>';
+      'Heures de Paris. Sources : MotoGP, WorldSBK, ESPN (F1, tennis), World Aquatics, LA28, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF, Volleyball World.</p>';
     return wide.matches ? cols(sports+end, html) : html+sports+end;
   }
 

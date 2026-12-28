@@ -108,6 +108,22 @@ class Autres(unittest.TestCase):
         self.assertEqual([(l["rang"], l["nom"]) for l in table["groupes"][0]["lignes"]], [("", "Égypte"), ("", "France")])
         self.assertIsNone(c.table_handball(matchs[:1], date(2027, 6, 1)))
 
+    def test_volley(self):
+        poule = {"competition": "mondial-volley", "date": "2027-08-20", "athletes": ["Turquie", "France", "Égypte"],
+                 "title": "Coupe du monde femmes — Groupe des Bleues (Coupe du monde femmes, groupe C : Turquie, France, Égypte)"}
+        table = c.table_volley([poule], date(2026, 12, 28))
+        self.assertEqual(table["saison"], "Femmes 2027 · début le 20 août")
+        self.assertEqual([l["nom"] for l in table["groupes"][0]["lignes"]], ["Égypte", "France", "Turquie"])
+
+        def match(affiche, score):
+            return {"competition": "mondial-volley", "date": "2027-08-21", "title": f"{affiche} (Coupe du monde femmes, groupe C)", "result": score}
+        # Une victoire en cinq sets passe devant deux défaites en cinq sets, à égalité de points.
+        matchs = [match("France – Turquie", "3 – 2"), match("Turquie – Égypte", "2 – 3"), match("Égypte – Kenya", "3 – 0 (25-20, 25-20, 25-20)")]
+        table = c.table_volley([poule, *matchs], date(2027, 8, 22))
+        self.assertEqual(table["colonnes"], ["J", "V", "Sets", "Pts"])
+        self.assertEqual([(l["nom"], *l["valeurs"]) for l in table["groupes"][0]["lignes"]],
+                         [("Égypte", 2, 2, "+4", 5), ("France", 1, 1, "+1", 2), ("Turquie", 2, 0, "-2", 2), ("Kenya", 1, 0, "-3", 0)])
+
 
 class Pilotes(unittest.TestCase):
     def test_titulaires_puis_classement(self):
