@@ -389,6 +389,7 @@
   .side-only{ display:none !important; }
   @media (min-width:1000px){
     .side-only{ display:flex !important; }
+    .phone-only{ display:none !important; } /* les classements sont dans la page de chaque sport */
     .tabbar{
       top:0; right:auto; width:232px; padding:calc(18px + env(safe-area-inset-top, 0px)) 12px 18px; border-top:none; border-right:1px solid var(--line);
       flex-direction:column; justify-content:flex-start; gap:2px; overflow-y:auto;
@@ -472,11 +473,12 @@
   <main id="main"></main>
 </div>
 
-<!-- En bas sur téléphone, colonne de gauche sur grand écran (side-only : là seulement) -->
+<!-- En bas sur téléphone, colonne de gauche sur grand écran (side-only : là seulement ; phone-only : l'inverse) -->
 <nav class="tabbar" id="tabbar" aria-label="Navigation">
   <div class="brand side-only">Matchenda</div>
   <button data-go="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>À la une</button>
   <button data-go="calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendrier</button>
+  <button class="phone-only" data-go="tables"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-7h5v7M9 20V5h6v15M15 20v-10h5v10M3 20h18"/></svg>Classements</button>
   <button class="side-only" data-go="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Recherche</button>
   <button class="side-only" data-go="teams"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.7c0 6.1-8.5 11.2-8.5 11.2z"/></svg>Mes équipes</button>
   <button class="side-only" data-go="notif"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4"/></svg>Notifications</button>
@@ -857,7 +859,7 @@
   }
   applyColors();
   var state = {
-    view: "home",        // "home", "sport", "calendar", "settings", "search", "teams" ou "notif"
+    view: "home",        // "home", "tables", "sport", "calendar", "settings", "search", "teams" ou "notif"
     events: [],
     heroSport: null,     // sport choisi pour l'encadré, "tonight" = ce soir ; null = à la une, tous sports
     onlyMine: false,     // ce soir : seulement mes chaînes
@@ -868,6 +870,7 @@
     sport: null,         // page d'un sport
     sportPast: false,
     sportTable: false,   // page d'un sport, sur téléphone : ses classements
+    tableSport: null,    // onglet Classements : sport choisi ; null = le premier
     openTables: {},      // classements dépliés ou repliés à la main
     sportLimit: 30,
     month: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
@@ -1073,8 +1076,8 @@
   }
   function longClass(e){ return splitTitle(e).lines.some(function(l){ return l.length>19; }) ? ' class="long"' : ''; }
 
-  function chips(selected, attr, before){
-    return '<div class="chips">'+(before || "")+enabledSports().map(function(s){
+  function chips(selected, attr, before, sports){
+    return '<div class="chips">'+(before || "")+(sports || enabledSports()).map(function(s){
       var on = s.id===selected;
       return '<button '+attr+'="'+s.id+'" aria-pressed="'+on+'"'+(on ? ' '+paint(s.id) : '')+'>'+s.label+'</button>';
     }).join("")+'</div>';
@@ -1362,6 +1365,16 @@
           l.valeurs.map(function(v){ return '<td>'+String(v).replace(".", ",").replace("-", "−")+'</td>'; }).join("")+'</tr>'+
           (cut ? '<tr class="cut"><td colspan="'+(t.colonnes.length+2)+'">↑ '+esc(cut.texte)+'</td></tr>' : '');
       }).join("")+'</tbody></table>';
+  }
+
+  // Onglet Classements, sur téléphone.
+  function renderTables(){
+    var sports = enabledSports().filter(renderStandings);
+    if(!sports.length) return '<p class="notice">Aucun classement pour les sports et compétitions que vous suivez.</p>';
+    var sport = sports.find(function(s){ return s.id===state.tableSport; }) || sports[0];
+    return chips(sport.id, "data-table-sport", "", sports)+
+      (prefs.hideScores ? '<p class="note" style="margin-bottom:12px">Touchez une compétition pour ouvrir son classement. Ils restent fermés pour ne pas dévoiler un résultat.</p>' : '')+
+      renderStandings(sport);
   }
 
   function renderSport(){
@@ -1877,17 +1890,17 @@
     bar.style.backgroundColor = sport && !wide.matches ? sport.color : "";
     bar.style.color = sport && !wide.matches ? sport.ink : "";
     if(wide.matches && state.view!=="calendar") // pas de retour : la navigation est toujours visible à gauche
-      bar.innerHTML = sport ? '' : '<h1>'+{home:"À la une", settings:"Réglages", search:"Recherche", teams:"Mes équipes", notif:"Notifications"}[state.view]+'</h1>';
+      bar.innerHTML = sport ? '' : '<h1>'+{home:"À la une", settings:"Réglages", search:"Recherche", teams:"Mes équipes", notif:"Notifications", tables:"Classements"}[state.view]+'</h1>';
     else if(state.view==="search") bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="teams" || state.view==="notif") bar.innerHTML = '<button class="back" data-go="settings">'+icon(LEFT)+'Réglages</button>';
     else if(sport) bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="calendar") bar.innerHTML = '<h1 class="period'+(calendarTitle().length>13 ? ' long' : '')+'">'+calendarTitle()+'</h1>'+
       '<button class="link-btn" id="today">Aujourd\'hui</button>'+
       '<button class="round-btn" data-month="-1" aria-label="Période précédente">'+icon(LEFT)+'</button><button class="round-btn" data-month="1" aria-label="Période suivante">'+icon(RIGHT)+'</button>';
-    else bar.innerHTML = '<h1>'+(state.view==="settings" ? "Réglages" : "À la une")+'</h1>'+
+    else bar.innerHTML = '<h1>'+(state.view==="settings" ? "Réglages" : state.view==="tables" ? "Classements" : "À la une")+'</h1>'+
       (state.view==="home" ? '<button class="round-btn" data-go="search" aria-label="Rechercher">'+icon(SEARCH)+'</button>' : '');
 
-    main.innerHTML = sport ? renderSport() : state.view==="calendar" ? renderCalendar() : state.view==="settings" ? renderSettings() :
+    main.innerHTML = sport ? renderSport() : state.view==="calendar" ? renderCalendar() : state.view==="settings" ? renderSettings() : state.view==="tables" ? renderTables() :
       state.view==="search" ? renderSearch() : state.view==="teams" ? renderTeams() : state.view==="notif" ? (wide.matches ? '' : '<h1 class="page-title">Notifications</h1>')+renderNotif() : renderHome();
     var chosen = main.querySelector('.chips [aria-pressed="true"]');
     if(chosen && chosen.offsetLeft+chosen.offsetWidth>chosen.parentNode.clientWidth) chosen.parentNode.scrollLeft = chosen.offsetLeft-(chosen.parentNode.clientWidth-chosen.offsetWidth)/2;
@@ -1993,6 +2006,7 @@
     }
     else if(v("data-hero")){ state.heroSport = v("data-hero")==="all" ? null : v("data-hero"); refresh('[data-hero="'+v("data-hero")+'"]'); }
     else if(v("data-sport")){ state.sport = v("data-sport"); state.sportPast = false; state.sportTable = false; state.sportLimit = 30; go("sport"); }
+    else if(v("data-table-sport")){ state.tableSport = v("data-table-sport"); refresh('[data-table-sport="'+state.tableSport+'"]'); }
     else if(v("data-table")){ state.openTables[v("data-table")] = v("aria-expanded")!=="true"; refresh('[data-table="'+v("data-table")+'"]'); }
     else if(v("data-past")){ state.sportPast = v("data-past")==="1"; state.sportTable = v("data-past")==="2"; state.sportLimit = 30; refresh('[data-past="'+v("data-past")+'"]'); }
     else if(btn.id==="more"){ state.sportLimit += 30; refresh(); }
