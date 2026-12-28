@@ -174,6 +174,37 @@ def lol(id, equipes, quand, statut="not_started", score=(0, 0), tournoi="Regular
             "results": [{"team_id": n, "score": s} for n, s in zip(equipes, score)]}
 
 
+class Formule1(unittest.TestCase):
+    @staticmethod
+    def gp(nom, *seances):
+        return {"id": "1", "name": nom, "circuit": {"fullName": "Track"}, "competitions": [
+            {"type": {"abbreviation": code}, "date": jour, "status": {"type": {"name": etat, "completed": etat == "STATUS_FINAL"}},
+             "competitors": [{"order": i, "athlete": {"shortName": n}} for i, n in premiers]} for code, jour, etat, premiers in seances]}
+
+    def test_calendrier_puis_podium(self):
+        evenements, jour = [], date(2027, 3, 30)
+        prevu = "STATUS_SCHEDULED"
+        maj.seances_f1(evenements, [self.gp("Qatar Airways Australian Grand Prix", ("FP1", "2027-04-02T01:30Z", prevu, []),
+                                            ("Race", "2027-04-04T05:00Z", prevu, []))], jour, [])
+        self.assertEqual([(e["title"], e["date"], e["time"], e["important"]) for e in evenements],
+                         [("Formule 1 — Course, GP : Australie", "2027-04-04", "07:00", True)])
+        fini = self.gp("Qatar Airways Australian Grand Prix",
+                       ("Race", "2027-04-04T06:00Z", "STATUS_FINAL", [(2, "O. Piastri"), (1, "P. Gasly"), (3, "L. Norris")]))
+        maj.seances_f1(evenements, [fini], date(2027, 4, 4), [])
+        self.assertEqual(evenements[0]["result"], "1. P. Gasly — 2. O. Piastri — 3. L. Norris")
+        self.assertEqual((evenements[0]["time"], evenements[0]["status"]), ("08:00", "finished"))
+
+    def test_annulation_passe_et_grand_prix_inconnu(self):
+        evenements, ecarts = [], []
+        seance = ("Race", "2027-04-04T05:00Z", "STATUS_SCHEDULED", [])
+        maj.seances_f1(evenements, [self.gp("Pirelli Rwandan Grand Prix", seance)], date(2027, 4, 5), [])
+        self.assertEqual(evenements, [])
+        maj.seances_f1(evenements, [self.gp("Pirelli Rwandan Grand Prix", seance)], date(2027, 4, 1), [])
+        self.assertEqual((evenements[0]["title"], evenements[0]["venue"]), ("Formule 1 — Course, GP : Pirelli Rwandan", "Track"))
+        maj.seances_f1(evenements, [self.gp("Pirelli Rwandan Grand Prix", (*seance[:2], "STATUS_CANCELED", []))], date(2027, 4, 1), ecarts)
+        self.assertEqual((evenements, len(ecarts)), ([], 1))
+
+
 class LoL(unittest.TestCase):
     def evenements(self):
         return [ev("r", "lec", "LEC Hiver 2027 — G2 Esports – Fnatic", "2027-01-31", "18:30", sport="esport"),

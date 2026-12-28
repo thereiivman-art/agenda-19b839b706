@@ -113,5 +113,29 @@ class Pilotes(unittest.TestCase):
                                 {"Luca Lunetta": "IT", "Marc Marquez": "ES", "Maximo Quiles": "ES"}))
 
 
+class Formule1(unittest.TestCase):
+    @staticmethod
+    def donnees(points):
+        stats = lambda cle, rang, n: [{"name": "rank", "value": rang}, {"name": cle, "value": n}]
+        drapeau = lambda code: {"href": f"https://a.espncdn.com/i/teamlogos/countries/500/{code}.png"}
+        return {"children": [
+            {"name": "Driver Standings", "standings": {"season": "2027", "entries": [
+                {"athlete": {"displayName": "Pierre Gasly", "flag": drapeau("fra")}, "stats": stats("championshipPts", 1, points)},
+                {"athlete": {"displayName": "Lando Norris", "flag": drapeau("gbr")}, "stats": stats("championshipPts", 2, 0)}]}},
+            {"name": "Constructor Standings", "standings": {"season": "2027", "entries": [
+                {"team": {"displayName": "Alpine"}, "stats": stats("points", 1, points)}]}}]}
+
+    def test_classements(self):
+        t = c.table_f1(self.donnees(25.0))
+        self.assertEqual([(g["nom"], g["lignes"]) for g in t["groupes"]], [
+            ("Pilotes", [{"rang": 1, "nom": "Pierre Gasly", "valeurs": [25], "pays": "FR"}]),
+            ("Constructeurs", [{"rang": 1, "nom": "Alpine", "valeurs": [25]}])])
+        self.assertIsNone(c.table_f1(self.donnees(0)))
+
+    def test_pilotes(self):
+        self.assertEqual(c.pilotes_f1(self.donnees(0)), ({"f1": ["Lando Norris", "Pierre Gasly"]}, {"Pierre Gasly": "FR", "Lando Norris": "GB"}))
+        self.assertEqual(c.pilotes_f1({"children": []}), ({}, {}))
+
+
 if __name__ == "__main__":
     unittest.main()

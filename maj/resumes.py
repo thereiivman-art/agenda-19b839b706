@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime
 
-from maj import ALIAS, EVENTS, PARIS, RACINE, affiche, ecrit, simplifie
+from maj import ALIAS, EVENTS, GP_F1, PARIS, RACINE, affiche, ecrit, simplifie
 
 RESUMES = RACINE / "resumes.json"
 YOUTUBE = "https://www.youtube.com/"
@@ -37,6 +37,7 @@ NATIONS = ("Nations Championship", "UCMDN3VEKhM1LIJTDtGd7_Hw")
 SIX_NATIONS = ("Six Nations", "UCL5bAcVfbxSAs-UM5f5ncWg")
 EPCR = ("Champions Cup & Challenge Cup", "UCqn9RhigXvnvVUkKm5iAjxg")
 MOTOGP = ("MotoGP", "UC8pYaQzbBBXg9GIOHRvTmDQ")
+F1 = ("FORMULA 1", "UCB_qr75-ydFVKSF9Dmo6izg")
 WSBK = ("WorldSBK", "UCeQf8mZkzUswAL42uQs84iA")
 KAZA = ("Kaza LoL Highlights", "UC3Lh8yZe1MD-jCIXhBcVtqQ")
 ONE = ("ONE Championship", "UCiormkBf3jm6mfb7k0yPbKA")
@@ -49,7 +50,7 @@ NETFLIX = ("Netflix Sports", "UC_UJdqZuFhRXfeYXYrhwgJA")
 SOURCES = {
     "top14": [TOP14], "nations": [FFR, NATIONS], "xvfrance": [FFR, NATIONS],
     "six-nations": [FFR, SIX_NATIONS], "champcup": [EPCR], "challengecup": [EPCR],
-    "motogp": [MOTOGP], "wsbk": [WSBK], "one": [ONE], "pfl": [PFL],
+    "f1": [F1], "motogp": [MOTOGP], "wsbk": [WSBK], "one": [ONE], "pfl": [PFL],
     **{c: [KAZA] for c in ("worlds", "lec", "lck", "lpl", "lcs")},
     **{c: [DAZN, PBC, NETFLIX] for c in ("wbc", "wba", "ibf", "wbo", "card-boxe")},
 }
@@ -126,6 +127,9 @@ def recherches(evenement):
             return [(f"Top 3 Tissot Sprint Moments {annee} {gp} GP", [lieu, ["sprint moments"]], False)]
         return [(f"MotoGP HIGHLIGHTS {annee} {gp} GP", [lieu, ["motogp highlights"]], False),
                 (f"Best MotoGP Moments {annee} {gp} GP", [lieu, ["best motogp moments"]], True)]
+    if comp == "f1":
+        gp = grand_prix_f1(evenement)
+        return [(f"{NATURES_F1[nature_f1(evenement)][0]} {annee} {gp[0]} Grand Prix", [], False)] if gp else []
     if comp == "wsbk":
         course = "1" if "samedi" in titre else "2"
         ville = re.search(r"Manche (?:de |d'|finale, )(\w+)", evenement["title"])
@@ -156,6 +160,35 @@ def recherches(evenement):
     # Combats : le nom de famille doit y être, le prénom peut y être.
     groupes = [[simplifie(n), simplifie(n).split()[-1]] for n in noms]
     return [(f"{noms[0]} vs {noms[1]} highlights", groupes, False)]
+
+
+# ---------- Formule 1 ----------
+
+# Séance : (recherche, début de titre admis). Les titres sont traduits ou non selon les vidéos.
+NATURES_F1 = {
+    "course": ("Race Highlights", r"(race )?highlights|meilleurs moments|resume de la course"),
+    "sprint": ("Sprint Highlights", r"sprint highlights|meilleurs moments de la course sprint( f1)?"),
+    "q": ("Qualifying Highlights", r"qualifying highlights|meilleurs moments des qualifications( f1)?"),
+}
+AUTRES_F1 = {"Abu Dhabi": ["abou dabi"], "Mexico City": ["mexique"], "Barcelona-Catalunya": ["barcelone catalogne"]}
+
+
+def nature_f1(evenement):
+    return evenement["id"].rsplit("-", 1)[-1]
+
+
+def grand_prix_f1(evenement):
+    """Nom anglais du Grand Prix, puis ses autres écritures ; None s'il est inconnu."""
+    nom = evenement["title"].split("GP : ")[-1]
+    return next(([en, simplifie(en), simplifie(fr), *AUTRES_F1.get(en, [])] for en, (fr, _) in GP_F1.items() if fr == nom), None)
+
+
+def titre_f1(titre, evenement):
+    """Vrai si le titre dit seulement la séance et le Grand Prix : tout autre mot pourrait trahir le résultat."""
+    lieu, annee = "|".join(map(re.escape, grand_prix_f1(evenement)[1:])), evenement["date"][:4]
+    seance = NATURES_F1[nature_f1(evenement)][1]
+    gp = rf"{annee} ({lieu}) grand prix|grand prix (d|de|du|des|de l) ({lieu}) {annee}"
+    return re.fullmatch(rf"({seance}) ({gp})|({gp}) ({seance})", simplifie(titre)) is not None
 
 
 # ---------- Titres et dates ----------
@@ -267,7 +300,8 @@ def trouve(evenement, evenements, aujourdhui, cherche=cherche):
     for requete, groupes, provisoire in recherches(evenement):
         retard = JOURS_MOTOGP if evenement["competition"] == "motogp" else 45
         for source, chaine in SOURCES[evenement["competition"]]:
-            bonnes = [v for v in cherche(chaine, requete) if v["duree"] >= 90 and neutre(v["titre"], groupes, combat)
+            bonnes = [v for v in cherche(chaine, requete) if v["duree"] >= 90
+                      and (titre_f1(v["titre"], evenement) if evenement["competition"] == "f1" else neutre(v["titre"], groupes, combat))
                       and (finale(evenement["title"]) or not finale(v["titre"]))
                       # Le titre de la vidéo dit « finale » : pas de confusion possible.
                       and bonne_date(v["publie"], evenement["date"], [] if finale(v["titre"]) else autres,
