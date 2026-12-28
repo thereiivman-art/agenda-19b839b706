@@ -116,14 +116,14 @@ GP = {"Thaïlande": "THAILAND", "Qatar": "QATAR", "Brésil": "BRAZIL", "Argentin
 
 
 def lire(url, **entetes):
-    """Télécharge un JSON, avec deux nouveaux essais (après une minute si le quota est atteint)."""
+    """Télécharge un JSON, avec quatre nouveaux essais (après une minute si le quota est atteint)."""
     requete = urllib.request.Request(url, headers={"User-Agent": "matchenda/1.0", **entetes})
-    for essai in range(3):
+    for essai in range(5):
         try:
             with urllib.request.urlopen(requete, timeout=30) as reponse:
                 return json.load(reponse)
         except (OSError, ValueError) as erreur:
-            if essai == 2:
+            if essai == 4:
                 raise
             time.sleep(65 if getattr(erreur, "code", None) == 429 else 10)
 
@@ -321,15 +321,22 @@ def ajoute_tour(evenements, comp, config, tour, matchs, ecarts):
         evenements.remove(e)
 
 
+def tours_proches(attente, config, aujourdhui):
+    """Tours de phase finale à moins de 60 jours : les autres useraient le quota pour rien."""
+    return [tour for tour, (nom, _) in config["tours"].items() if any(
+        re.search(MOTIFS[nom], e["title"].lower()) and jours(e["date"], aujourdhui.isoformat()) <= 60
+        for e in attente)]
+
+
 def maj_tsdb(evenements, aujourdhui, ecarts):
     cache_espn = {}
     for comp, config in COMPETITIONS.items():
         attente = [e for e in evenements if e["competition"] == comp and not e.get("result")
-                   and jours(e["date"], aujourdhui.isoformat()) <= 330]
+                   and jours(e["date"], aujourdhui.isoformat()) <= 120]
         if not attente:
             continue
         sport = attente[0]["sport"]
-        for tour in [*config["journees"], *config["tours"]]:
+        for tour in [*config["journees"], *tours_proches(attente, config, aujourdhui)]:
             url = f"{TSDB}?id={config['ligue']}&r={tour}&s={config['saison']}"
             bruts = lire(url).get("events") or []
             time.sleep(PAUSE_TSDB)

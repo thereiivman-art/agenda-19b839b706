@@ -99,6 +99,12 @@ class PhasesFinales(unittest.TestCase):
         self.assertEqual([e["id"] for e in es], ["d1", "d2", "evt-tsdb-3"])
         self.assertTrue(es[2]["important"])
 
+    def test_tours_eloignes_non_demandes(self):
+        es = self.provisoires()
+        self.assertEqual(maj.tours_proches(es, self.config, date(2027, 1, 1)), [])
+        self.assertEqual(maj.tours_proches(es, self.config, date(2027, 3, 15)), [150])
+        self.assertEqual(maj.tours_proches(es, self.config, date(2027, 4, 15)), [150, 200])
+
     def test_aller_retour(self):
         clubs = ["Arsenal", "Lille", "Lens", "Porto", "Liverpool", "Napoli", "Roma", "Como"]
         bruts = []
