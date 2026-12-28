@@ -559,6 +559,7 @@
   // installée, c'est le téléphone qui décide de l'ouvrir à la place du site.
   var BROADCASTERS = {
     canal:      {label:"CANAL+", url:"https://www.canalplus.com/sport/"},
+    ligue1plus: {label:"Ligue 1+", url:"https://ligue1.com/fr"},
     bein:       {label:"beIN SPORTS", url:"https://www.canalplus.com/chaines/beinsports"},
     tf1:        {label:"TF1", url:"https://www.tf1.fr/tf1/direct"},
     france2:    {label:"France 2", url:"https://www.france.tv/france-2/direct.html"},
@@ -577,7 +578,7 @@
 
   // Chaînes payantes : à cocher dans « Mes chaînes ». Les autres sont gratuites.
   // "dazn-ppv" s'achète à la séance : jamais compris dans un abonnement.
-  var PAID = ["canal","bein","eurosport","rmcsport","dazn","netflix"];
+  var PAID = ["canal","ligue1plus","bein","eurosport","rmcsport","dazn","netflix"];
 
   // watch : diffuseur(s) de la compétition ; watchUnsure : droits non confirmés
   // pour les prochaines dates. Sans watch : diffuseur inconnu. Un évènement de
@@ -609,8 +610,8 @@
         {id:"cdm-foot", label:"Coupe du Monde", watch:["bein"]},
         {id:"euro", label:"Euro", watch:["bein"]},
         {id:"ldc", label:"Ligue des Champions", watch:["canal"]},
+        {id:"ligue1", label:"Ligue 1", watch:["ligue1plus"]}, // beIN dès la saison 2027-2028, voir maj/maj.py
         {id:"ligue-nations", label:"Ligue des Nations", watch:["lequipe"]},
-        {id:"can", label:"CAN", watch:["bein"]},
         {id:"coupes-nationales", label:"Finales des coupes nationales"}
       ]},
     { id:"boxe", label:"Boxe", color:"var(--boxe)", ink:"#14171C",
@@ -655,7 +656,8 @@
     "Stade Toulousain":"Toulouse", "Stade Rochelais":"La Rochelle", "Aviron Bayonnais":"Bayonne", "Section Paloise":"Pau",
     "Union Bordeaux-Bègles":"UBB", "LOU Rugby":"Lyon", "RC Toulon":"RCT", "Montpellier HR":"MHR Hérault", "Racing 92":"Paris",
     "France":"Bleus Bleues équipe de France", "Afrique du Sud":"Springboks", "Nouvelle-Zélande":"All Blacks",
-    "Paris Saint-Germain":"PSG", "FC Barcelone":"Barça Barcelona", "Lille OSC":"LOSC", "Manchester United":"Man U", "Manchester City":"Man City",
+    "Paris Saint-Germain":"PSG", "FC Barcelone":"Barça Barcelona", "Lille OSC":"LOSC", "Olympique de Marseille":"OM", "Olympique Lyonnais":"OL Lyon", "RC Strasbourg":"Racing", "Stade Rennais":"Rennes SRFC",
+    "Stade Brestois":"Brest", "AS Monaco":"ASM", "Toulouse FC":"TFC", "Paris FC":"PFC", "Le Havre AC":"HAC", "Manchester United":"Man U", "Manchester City":"Man City",
     "Karmine Corp":"KC KCorp", "Hanwha Life Esports":"HLE", "Bilibili Gaming":"BLG", "Top Esports":"TES", "Invictus Gaming":"IG", "Movistar KOI":"MKOI", "Dplus KIA":"DK"
   };
 
@@ -876,7 +878,8 @@
         teams: parsed.teams || [],
         channels: parsed.channels || [],
         calView: parsed.calView || "month",
-        notif: Object.assign({}, d.notif, parsed.notif||{})
+        // Une compétition retirée de l'appli (la CAN) ne doit plus restreindre les notifications de son sport.
+        notif: Object.assign({}, d.notif, parsed.notif||{}, {comps:((parsed.notif||{}).comps||[]).filter(function(k){ return k in d.enabledComps; })})
       };
     }catch(e){ return defaultPrefs(); }
   }
