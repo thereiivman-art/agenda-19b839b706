@@ -205,6 +205,71 @@ class Formule1(unittest.TestCase):
         self.assertEqual((evenements, len(ecarts)), ([], 1))
 
 
+class Tennis(unittest.TestCase):
+    @staticmethod
+    def rencontre(id, tour, jour, joueurs, etat="STATUS_SCHEDULED", sets=(), **autres):
+        return {"id": id, "date": jour, "round": {"displayName": tour}, "venue": {"court": "Court Philippe-Chatrier"},
+                "status": {"type": {"name": etat, "completed": etat != "STATUS_SCHEDULED"}},
+                "competitors": [{"id": str(i) if nom else f"-{i}", "order": i, "winner": i == 1 and etat != "STATUS_SCHEDULED",
+                                 "athlete": {"displayName": nom or "TBD", "flag": {"href": f"x/{pays}.png"}},
+                                 "linescores": [{"value": s[i - 1], "winner": s[i - 1] > s[2 - i]} for s in sets]}
+                                for i, (nom, pays) in enumerate(joueurs, 1)], **autres}
+
+    @staticmethod
+    def tournoi(*rencontres):
+        return {"id": "172-2027", "endDate": "2027-06-07T03:59Z",
+                "groupings": [{"grouping": {"slug": "mens-singles"}, "competitions": list(rencontres)},
+                              {"grouping": {"slug": "mens-doubles"}, "competitions": [Tennis.rencontre("d", "Final", "2027-06-05T13:00Z", FILS_SINNER)]}]}
+
+    def joue(self, evenements, jour, *rencontres):
+        maj.tournoi_tennis(evenements, "roland-garros", self.tournoi(*rencontres), jour)
+        return {e["id"].removeprefix("evt-tennis-"): e for e in evenements}
+
+    def test_rendez_vous_avant_le_tirage(self):
+        es = self.joue([], date(2027, 1, 1), self.rencontre("1", "Final", "2027-06-06T04:00Z", ((None, ""), (None, "")), timeValid=False))
+        self.assertEqual([(e["title"].split(" — ")[1], e["date"], e["important"]) for e in es.values()],
+                         [("Début du tournoi", "2027-05-23", False), ("Quarts de finale", "2027-06-01", False),
+                          ("Quarts de finale", "2027-06-02", False), ("Demi-finales dames", "2027-06-03", True),
+                          ("Demi-finales messieurs", "2027-06-04", True), ("Finale dames", "2027-06-05", True),
+                          ("Finale messieurs", "2027-06-06", True)])
+
+    def test_premiers_tours_qualifications_et_match_pas_programme(self):
+        es = self.joue([], date(2027, 5, 24),
+                       self.rencontre("q", "Qualifying Final", "2027-05-20T09:00Z", FILS_SINNER),
+                       self.rencontre("r1", "Round 1", "2027-05-24T18:15Z", FILS_SINNER),
+                       self.rencontre("r2", "Round 2", "2027-05-23T04:00Z", FILS_SINNER, timeValid=False))
+        self.assertFalse({"q", "r2", "d", "roland-garros-2027-debut"} & set(es))
+        self.assertEqual((es["r1"]["time"], es["r1"]["followOnly"], es["r1"]["important"], es["r1"]["watch"]), ("20:15", True, False, ["prime"]))
+
+    def test_affiche_puis_resultat(self):
+        es, jour = [], date(2027, 6, 5)
+        finale = ("f", "Final", "2027-06-06T04:00Z", FILS_SINNER)
+        connus = self.joue(es, jour, self.rencontre(*finale, timeValid=False))
+        self.assertNotIn("roland-garros-2027-finale-messieurs", connus)
+        self.assertEqual((connus["f"]["title"], connus["f"]["date"], connus["f"]["time"], connus["f"]["watch"]),
+                         ("Arthur Fils – Jannik Sinner (Roland-Garros, finale messieurs)", "2027-06-06", "--:--", ["francetv", "prime"]))
+        finale = ("f", "Final", "2027-06-06T13:00Z", FILS_SINNER)
+        connus = self.joue(es, jour, self.rencontre(*finale, "STATUS_FINAL", ((6, 4), (3, 6), (7, 6), (6, 2))))
+        self.assertEqual((connus["f"]["status"], connus["f"]["result"]), ("finished", "3 – 1 (6-4 3-6 7-6 6-2)"))
+        connus = self.joue(es, jour, self.rencontre(*finale))
+        self.assertEqual(connus["f"]["status"], "finished")
+
+    def test_abandon_et_forfait(self):
+        for etat, sets, attendu in (("STATUS_RETIRED", ((4, 6), (3, 0)), "Arthur Fils vainqueur par abandon (4-6 3-0)"),
+                                    ("STATUS_WALKOVER", (), "Arthur Fils vainqueur par forfait")):
+            es = self.joue([], date(2027, 6, 5), self.rencontre("s", "Semifinal", "2027-06-04T13:00Z", FILS_SINNER, etat, sets))
+            self.assertEqual(es["s"]["result"], attendu)
+
+    def test_premiers_tours_du_dernier_tournoi_seulement(self):
+        es = [dict(ev(i, "x", "A – B", jour, sport="tennis"), **plus) for i, jour, plus in (
+            ("vieux", "2027-01-20", {"followOnly": True}), ("quart", "2027-01-26", {}), ("neuf", "2027-05-24", {"followOnly": True}))]
+        maj.allege_tennis(es)
+        self.assertEqual([e["id"] for e in es], ["quart", "neuf"])
+
+
+FILS_SINNER = (("Arthur Fils", "fra"), ("Jannik Sinner", "ita"))
+
+
 class LoL(unittest.TestCase):
     def evenements(self):
         return [ev("r", "lec", "LEC Hiver 2027 — G2 Esports – Fnatic", "2027-01-31", "18:30", sport="esport"),

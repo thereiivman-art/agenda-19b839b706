@@ -144,5 +144,14 @@ class Formule1(unittest.TestCase):
         self.assertEqual(c.pilotes_f1({"children": []}), ({}, {}))
 
 
+class Tennis(unittest.TestCase):
+    def test_classement(self):
+        t = c.table_tennis({"update": "2026-12-24T08:00Z", "ranks": [{"current": 1, "points": 10350.0, "athlete": {"displayName": "Arthur Fils", "flag": "x/fra.png"}},
+                                                                     {"current": 2, "points": 900.0, "athlete": {"displayName": "Sans Drapeau"}}]})
+        self.assertEqual((t["saison"], t["groupes"][0]["lignes"]),
+                         ("24 décembre 2026", [{"rang": 1, "nom": "Arthur Fils", "valeurs": [10350], "pays": "FR"}, {"rang": 2, "nom": "Sans Drapeau", "valeurs": [900]}]))
+        self.assertIsNone(c.table_tennis({"ranks": []}))
+
+
 if __name__ == "__main__":
     unittest.main()

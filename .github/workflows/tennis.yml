@@ -1,0 +1,39 @@
+# Pendant un Grand Chelem, met à jour le tennis toutes les trois heures : le programme d'une
+# journée n'est connu que la veille. Le reste du temps, l'exécution s'arrête en quelques secondes.
+name: Tennis
+
+on:
+  schedule:
+    - cron: "11 */3 * 1,2,5-9 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maj-calendrier   # jamais en même temps que la mise à jour quotidienne
+
+jobs:
+  tennis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Mise à jour
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for essai in 1 2 3; do
+            python3 maj/maj.py --tennis
+            if git diff --quiet events.json; then echo "Rien de nouveau"; exit 0; fi
+            python3 maj/rappels.py
+            git add events.json rappels
+            git commit -m "Met à jour le tennis (automatique)"
+            if git push; then exit 0; fi
+            # events.json a changé entre-temps : on repart de la version en ligne.
+            git fetch origin main
+            git reset --hard origin/main
+          done
+          exit 1
