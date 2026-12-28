@@ -4,7 +4,7 @@ self.addEventListener("install", function(){ self.skipWaiting(); });
 
 self.addEventListener("push", function(ev){
   var n = ev.data.json().notification;
-  ev.waitUntil(self.registration.showNotification(n.title, {body:n.body, lang:n.lang, tag:n.tag, icon:"icon.png", data:n.navigate}));
+  ev.waitUntil(self.registration.showNotification(n.title, {body:n.body, lang:n.lang, tag:n.tag, icon:"logo-512.png", data:n.navigate}));
 });
 
 self.addEventListener("notificationclick", function(ev){
