@@ -154,15 +154,13 @@
   .hero .open{ position:absolute; inset:0; border-radius:18px; }
   .hero > *:not(.open){ position:relative; pointer-events:none; }
   .hero a, .hero .act{ pointer-events:auto !important; }
-  .hero .comp{ font-size:14px; font-weight:700; }
+  .hero .comp{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:30px; margin:-4px -2px 0 0; font-size:14px; font-weight:700; }
   .hero h2, .sheet-head h2{ font:italic 800 41px/38px var(--title); margin:10px 0 8px; overflow-wrap:break-word; }
   .hero h2.long, .sheet-head h2.long{ font-size:34px; line-height:33px; }
   .hero h2 span, .sheet-head h2 span{ display:block; }
-  .hero .low{ padding-right:112px; margin-top:auto; }
+  .hero .low{ margin-top:auto; }
   .hero .when{ font-size:15px; font-weight:600; }
-  .hero .count{ position:absolute !important; right:16px; bottom:14px; text-align:right; font-size:14px; font-weight:700; line-height:16px; }
-  .hero .count b{ display:block; font:italic 800 108px/86px var(--title); padding-right:3px; }
-  .hero .count.hour b{ font-size:62px; line-height:54px; }
+  .hero .count{ flex:none; padding:5px 13px; border-radius:15px; background:#FFFFFF; font-size:15px; line-height:20px; }
   .channels{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
   .channel{
     display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px 0 11px; border-radius:12px;
@@ -422,10 +420,6 @@
     .hero h2{ font-size:62px; line-height:57px; }
     .hero h2.long{ font-size:50px; line-height:47px; }
     .hero .comp, .hero .when{ font-size:17px; }
-    .hero .low{ padding-right:210px; }
-    .hero .count{ right:28px; bottom:24px; font-size:17px; line-height:20px; }
-    .hero .count b{ font-size:176px; line-height:138px; }
-    .hero .count.hour b{ font-size:96px; line-height:82px; }
     .recaps{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); margin:0; padding:0; overflow:visible; }
     .recap{ width:auto; }
     .recap:nth-child(n+10){ display:none; }
@@ -465,9 +459,6 @@
     .cell .tags > span{ font-size:13px; }
     .hero h2{ font-size:44px; line-height:41px; }
     .hero h2.long{ font-size:36px; line-height:34px; }
-    .hero .low{ padding-right:130px; }
-    .hero .count b{ font-size:120px; line-height:96px; }
-    .hero .count.hour b{ font-size:66px; line-height:58px; }
   }
 </style>
 </head><body>
@@ -1134,14 +1125,12 @@
   }
 
   function heroCard(e){
-    var n = daysUntil(e), channels = channelsOf(e), count;
-    if(e.status==="live") count = '<div class="count hour"><b>Direct</b></div>';
-    else if(n===0) count = '<div class="count hour"><b>'+(hasTime(e) ? e.time : "Jour J")+'</b>'+todayWord(e)+'</div>';
-    else count = '<div class="count"><b>'+n+'</b>'+(n>1 ? "jours" : "jour")+'</div>';
+    var n = daysUntil(e), channels = channelsOf(e), s = sportOf(e.sport); // pastille à la couleur du sport, ou en noir si elle est trop claire
+    var count = e.status==="live" ? "En direct" : n===0 ? cap(todayWord(e)) : n===1 ? "Demain" : "Dans "+n+" jours";
     return '<section class="hero" '+paint(e.sport)+'><button class="open" data-open="'+e.id+'" aria-label="Voir la fiche : '+esc(oneLine(e))+'"></button>'+
-      '<div class="comp">'+compLabel(e)+'</div><h2'+longClass(e)+'>'+splitTitle(e).lines.map(function(l){ return '<span>'+esc(l)+'</span>'; }).join("")+'</h2>'+
+      '<div class="comp"><span>'+compLabel(e)+'</span><span class="count" style="color:'+(s.ink==="#FFFFFF" ? s.color : s.ink)+'">'+count+'</span></div><h2'+longClass(e)+'>'+splitTitle(e).lines.map(function(l){ return '<span>'+esc(l)+'</span>'; }).join("")+'</h2>'+
       '<div class="low"><div class="when">'+whenText(e, longDate)+'</div>'+
-      (channels.list.length ? '<div class="channels">'+channelLink(channels.list[0], "channel", "")+'</div>' : '')+'</div>'+count+'</section>';
+      (channels.list.length ? '<div class="channels">'+channelLink(channels.list[0], "channel", "")+'</div>' : '')+'</div></section>';
   }
 
   function recapCard(e){
