@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-handjo28-h-f@matchenda
+DTSTAMP:20280727T200000Z
+DTSTART:20280727T200000Z
+DTEND:20280727T220000Z
+SUMMARY:JO 2028 — Handball hommes\, finale
+LOCATION:Long Beach Arena\, Long Beach (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-handjo28-h-f
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Handball hommes\, finale
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

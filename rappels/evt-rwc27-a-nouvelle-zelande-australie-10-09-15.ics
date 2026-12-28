@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-a-nouvelle-zelande-australie-10-09@matchenda
+DTSTAMP:20271009T061000Z
+DTSTART:20271009T061000Z
+DTEND:20271009T081000Z
+SUMMARY:Nouvelle-Zélande – Australie (Coupe du monde 2027\, poule A)
+LOCATION:Stadium Australia\, Sydney\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-a-nouvelle-zelan
+ de-australie-10-09
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Nouvelle-Zélande – Australie (Coupe du monde 2027\, poule A)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

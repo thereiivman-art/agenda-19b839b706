@@ -37,7 +37,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           enregistre() {
+            python3 maj/rappels.py
             git add events.json maj/rapport.json 2>/dev/null || git add events.json
+            git add rappels
             if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
             git commit -m "Met à jour le calendrier (automatique)"
             git pull --rebase && git push

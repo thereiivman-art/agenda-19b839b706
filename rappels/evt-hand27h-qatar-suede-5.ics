@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-qatar-suede@matchenda
+DTSTAMP:20270116T170000Z
+DTSTART:20270116T170000Z
+DTEND:20270116T190000Z
+SUMMARY:Qatar – Suède (Mondial hommes\, groupe E)
+LOCATION:Wunderino Arena\, Kiel\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-qatar-suede
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Qatar – Suède (Mondial hommes\, groupe E)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

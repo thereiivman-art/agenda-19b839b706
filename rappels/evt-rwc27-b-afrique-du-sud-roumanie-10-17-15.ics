@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-b-afrique-du-sud-roumanie-10-17@matchenda
+DTSTAMP:20271017T111500Z
+DTSTART:20271017T111500Z
+DTEND:20271017T131500Z
+SUMMARY:Afrique du Sud – Roumanie (Coupe du monde 2027\, poule B)
+LOCATION:Perth Stadium\, Perth\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-b-afrique-du-sud
+ -roumanie-10-17
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Afrique du Sud – Roumanie (Coupe du monde 2027\, poule B)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

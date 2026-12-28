@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-chc-r3-per-uls@matchenda
+DTSTAMP:20270110T130000Z
+DTSTART:20270110T130000Z
+DTEND:20270110T150000Z
+SUMMARY:USA Perpignan – Ulster (Challenge Cup\, J3)
+LOCATION:Stade Aimé-Giral\, Perpignan
+URL:https://thereiivman-art.github.io/matchenda/#evt-chc-r3-per-uls
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:USA Perpignan – Ulster (Challenge Cup\, J3)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

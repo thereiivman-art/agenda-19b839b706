@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-d-ecosse-portugal-10-17@matchenda
+DTSTAMP:20271017T061500Z
+DTSTART:20271017T061500Z
+DTEND:20271017T081500Z
+SUMMARY:Écosse – Portugal (Coupe du monde 2027\, poule D)
+LOCATION:Brisbane Stadium\, Brisbane\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-d-ecosse-portuga
+ l-10-17
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Écosse – Portugal (Coupe du monde 2027\, poule D)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

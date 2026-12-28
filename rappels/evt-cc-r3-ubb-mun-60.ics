@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r3-ubb-mun@matchenda
+DTSTAMP:20270110T151500Z
+DTSTART:20270110T151500Z
+DTEND:20270110T171500Z
+SUMMARY:Union Bordeaux-Bègles – Munster (Champions Cup\, J3 — champion
+ s en titre)
+LOCATION:Stade Chaban-Delmas\, Bordeaux
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r3-ubb-mun
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Union Bordeaux-Bègles – Munster (Champions Cup\, J3 — cham
+ pions en titre)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

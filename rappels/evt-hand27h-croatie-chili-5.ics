@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-croatie-chili@matchenda
+DTSTAMP:20270114T193000Z
+DTSTART:20270114T193000Z
+DTEND:20270114T213000Z
+SUMMARY:Croatie – Chili (Mondial hommes\, groupe C)
+LOCATION:SAP Garden\, Munich\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-croatie-chili
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Croatie – Chili (Mondial hommes\, groupe C)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

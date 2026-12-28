@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-inter-milan-liverpool@matchenda
+DTSTAMP:20270119T200000Z
+DTSTART:20270119T200000Z
+DTEND:20270119T220000Z
+SUMMARY:Inter Milan – Liverpool
+LOCATION:San Siro\, Milan
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-inter-milan-li
+ verpool
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Inter Milan – Liverpool
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-qeuro28-fra-11@matchenda
+DTSTAMP:20271112T194500Z
+DTSTART:20271112T194500Z
+DTEND:20271112T214500Z
+SUMMARY:France – Irlande (qualif. Euro 2028\, si l'Espagne élimine la Fr
+ ance en Ligue des Nations)
+LOCATION:France\, stade à confirmer
+URL:https://thereiivman-art.github.io/matchenda/#evt-qeuro28-fra-11
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:France – Irlande (qualif. Euro 2028\, si l'Espagne élimine l
+ a France en Ligue des Nations)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

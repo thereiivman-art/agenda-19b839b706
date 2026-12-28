@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-handjo28-f-q@matchenda
+DTSTAMP:20280724T160000Z
+DTSTART:20280724T160000Z
+DTEND:20280724T180000Z
+SUMMARY:JO 2028 — Handball femmes\, quarts de finale (début des matchs)
+LOCATION:Long Beach Arena\, Long Beach (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-handjo28-f-q
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Handball femmes\, quarts de finale (début des matc
+ hs)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

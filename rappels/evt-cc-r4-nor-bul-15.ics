@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r4-nor-bul@matchenda
+DTSTAMP:20270115T200000Z
+DTSTART:20270115T200000Z
+DTEND:20270115T220000Z
+SUMMARY:Northampton Saints – Bulls (Champions Cup\, J4)
+LOCATION:Franklin's Gardens\, Northampton\, Angleterre
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r4-nor-bul
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Northampton Saints – Bulls (Champions Cup\, J4)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r4-pau-sal@matchenda
+DTSTAMP:20270116T130000Z
+DTSTART:20270116T130000Z
+DTEND:20270116T150000Z
+SUMMARY:Section Paloise – Sale Sharks (Champions Cup\, J4)
+LOCATION:Stade du Hameau\, Pau
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r4-pau-sal
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Section Paloise – Sale Sharks (Champions Cup\, J4)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

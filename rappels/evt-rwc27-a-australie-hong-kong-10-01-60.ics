@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-a-australie-hong-kong-10-01@matchenda
+DTSTAMP:20271001T104500Z
+DTSTART:20271001T104500Z
+DTEND:20271001T124500Z
+SUMMARY:Australie – Hong Kong (Coupe du monde 2027\, poule A)
+LOCATION:Perth Stadium\, Perth\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-a-australie-hong
+ -kong-10-01
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Australie – Hong Kong (Coupe du monde 2027\, poule A)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

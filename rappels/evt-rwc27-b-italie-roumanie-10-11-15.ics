@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-b-italie-roumanie-10-11@matchenda
+DTSTAMP:20271011T084500Z
+DTSTART:20271011T084500Z
+DTEND:20271011T104500Z
+SUMMARY:Italie – Roumanie (Coupe du monde 2027\, poule B)
+LOCATION:Sydney Football Stadium\, Sydney\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-b-italie-roumani
+ e-10-11
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Italie – Roumanie (Coupe du monde 2027\, poule B)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

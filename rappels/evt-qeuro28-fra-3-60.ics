@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-qeuro28-fra-3@matchenda
+DTSTAMP:20271001T184500Z
+DTSTART:20271001T184500Z
+DTEND:20271001T204500Z
+SUMMARY:France – Pologne (qualif. Euro 2028\, si la France élimine l'Esp
+ agne en Ligue des Nations)
+LOCATION:France\, stade à confirmer
+URL:https://thereiivman-art.github.io/matchenda/#evt-qeuro28-fra-3
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:France – Pologne (qualif. Euro 2028\, si la France élimine l
+ 'Espagne en Ligue des Nations)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-japon-islande@matchenda
+DTSTAMP:20270117T193000Z
+DTSTART:20270117T193000Z
+DTEND:20270117T213000Z
+SUMMARY:Japon – Islande (Mondial hommes\, groupe H)
+LOCATION:GETEC Arena\, Magdebourg\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-japon-islande
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japon – Islande (Mondial hommes\, groupe H)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-8-1er-poule-e-2e-poule-d-10-23@matchenda
+DTSTAMP:20271023T081500Z
+DTSTART:20271023T081500Z
+DTEND:20271023T101500Z
+SUMMARY:1er poule E – 2e poule D (Coupe du monde 2027\, 8e de finale)
+LOCATION:Docklands Stadium\, Melbourne\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-8-1er-poule-e-2e
+ -poule-d-10-23
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1er poule E – 2e poule D (Coupe du monde 2027\, 8e de finale)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

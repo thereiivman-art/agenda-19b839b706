@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-argentine-france@matchenda
+DTSTAMP:20270118T193000Z
+DTSTART:20270118T193000Z
+DTEND:20270118T213000Z
+SUMMARY:Argentine – France (Mondial hommes\, groupe D \; horaire suscepti
+ ble de glisser de 30 min)
+LOCATION:Porsche-Arena\, Stuttgart\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-argentine-fran
+ ce
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Argentine – France (Mondial hommes\, groupe D \; horaire susc
+ eptible de glisser de 30 min)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

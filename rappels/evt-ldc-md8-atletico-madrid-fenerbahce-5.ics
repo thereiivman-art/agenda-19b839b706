@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md8-atletico-madrid-fenerbahce@matchenda
+DTSTAMP:20270127T200000Z
+DTSTART:20270127T200000Z
+DTEND:20270127T220000Z
+SUMMARY:Atlético Madrid – Fenerbahçe
+LOCATION:Estadio Metropolitano\, Madrid
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md8-atletico-madri
+ d-fenerbahce
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Atlético Madrid – Fenerbahçe
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-handjo28-h-s@matchenda
+DTSTAMP:20280725T163000Z
+DTSTART:20280725T163000Z
+DTEND:20280725T183000Z
+SUMMARY:JO 2028 — Handball hommes\, demi-finales (début des matchs)
+LOCATION:Long Beach Arena\, Long Beach (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-handjo28-h-s
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Handball hommes\, demi-finales (début des matchs)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

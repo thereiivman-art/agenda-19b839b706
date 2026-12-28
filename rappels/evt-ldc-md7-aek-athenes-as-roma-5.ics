@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-aek-athenes-as-roma@matchenda
+DTSTAMP:20270119T200000Z
+DTSTART:20270119T200000Z
+DTEND:20270119T220000Z
+SUMMARY:AEK Athènes – AS Roma
+LOCATION:Athènes\, Grèce
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-aek-athenes-as
+ -roma
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:AEK Athènes – AS Roma
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

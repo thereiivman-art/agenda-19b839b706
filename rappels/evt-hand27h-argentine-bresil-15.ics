@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-argentine-bresil@matchenda
+DTSTAMP:20270114T170000Z
+DTSTART:20270114T170000Z
+DTEND:20270114T190000Z
+SUMMARY:Argentine – Brésil (Mondial hommes\, groupe D \; horaire suscept
+ ible de glisser de 30 min)
+LOCATION:Porsche-Arena\, Stuttgart\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-argentine-bres
+ il
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Argentine – Brésil (Mondial hommes\, groupe D \; horaire sus
+ ceptible de glisser de 30 min)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

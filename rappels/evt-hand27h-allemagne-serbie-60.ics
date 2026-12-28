@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-allemagne-serbie@matchenda
+DTSTAMP:20270117T193000Z
+DTSTART:20270117T193000Z
+DTEND:20270117T213000Z
+SUMMARY:Allemagne – Serbie (Mondial hommes\, groupe A)
+LOCATION:SAP Garden\, Munich\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-allemagne-serb
+ ie
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Allemagne – Serbie (Mondial hommes\, groupe A)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

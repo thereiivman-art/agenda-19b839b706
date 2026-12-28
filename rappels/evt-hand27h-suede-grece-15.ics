@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-suede-grece@matchenda
+DTSTAMP:20270114T170000Z
+DTSTART:20270114T170000Z
+DTEND:20270114T190000Z
+SUMMARY:Suède – Grèce (Mondial hommes\, groupe E)
+LOCATION:Wunderino Arena\, Kiel\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-suede-grece
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Suède – Grèce (Mondial hommes\, groupe E)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

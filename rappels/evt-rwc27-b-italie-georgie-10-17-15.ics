@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-b-italie-georgie-10-17@matchenda
+DTSTAMP:20271017T011500Z
+DTSTART:20271017T011500Z
+DTEND:20271017T031500Z
+SUMMARY:Italie – Géorgie (Coupe du monde 2027\, poule B)
+LOCATION:Newcastle Stadium\, Newcastle\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-b-italie-georgie
+ -10-17
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Italie – Géorgie (Coupe du monde 2027\, poule B)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-irl-eng@matchenda
+DTSTAMP:20270205T201000Z
+DTSTART:20270205T201000Z
+DTEND:20270205T221000Z
+SUMMARY:Irlande – Angleterre (6 Nations\, J1)
+LOCATION:Aviva Stadium\, Dublin
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-irl-eng
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Irlande – Angleterre (6 Nations\, J1)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

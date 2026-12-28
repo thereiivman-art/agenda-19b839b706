@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-eng-sco@matchenda
+DTSTAMP:20270313T164000Z
+DTSTART:20270313T164000Z
+DTEND:20270313T184000Z
+SUMMARY:Angleterre – Écosse (6 Nations\, J5)
+LOCATION:Allianz Stadium\, Twickenham
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-eng-sco
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Angleterre – Écosse (6 Nations\, J5)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

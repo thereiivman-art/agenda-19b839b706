@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-trc27-4@matchenda
+DTSTAMP:20270717T071000Z
+DTSTART:20270717T071000Z
+DTEND:20270717T091000Z
+SUMMARY:Nouvelle-Zélande – Afrique du Sud (Rugby Championship)
+LOCATION:One New Zealand Stadium\, Christchurch\, Nouvelle-Zélande
+URL:https://thereiivman-art.github.io/matchenda/#evt-trc27-4
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Nouvelle-Zélande – Afrique du Sud (Rugby Championship)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

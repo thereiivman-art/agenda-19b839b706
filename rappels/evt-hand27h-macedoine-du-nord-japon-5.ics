@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-macedoine-du-nord-japon@matchenda
+DTSTAMP:20270115T170000Z
+DTSTART:20270115T170000Z
+DTEND:20270115T190000Z
+SUMMARY:Macédoine du Nord – Japon (Mondial hommes\, groupe H)
+LOCATION:GETEC Arena\, Magdebourg\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-macedoine-du-n
+ ord-japon
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Macédoine du Nord – Japon (Mondial hommes\, groupe H)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

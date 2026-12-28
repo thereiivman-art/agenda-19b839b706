@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-ita-wal@matchenda
+DTSTAMP:20270313T141000Z
+DTSTART:20270313T141000Z
+DTEND:20270313T161000Z
+SUMMARY:Italie – Pays de Galles (6 Nations\, J5)
+LOCATION:Stadio Olimpico\, Rome
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-ita-wal
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Italie – Pays de Galles (6 Nations\, J5)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

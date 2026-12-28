@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-trc27-7@matchenda
+DTSTAMP:20270807T071000Z
+DTSTART:20270807T071000Z
+DTEND:20270807T091000Z
+SUMMARY:Nouvelle-Zélande – Australie (Rugby Championship)
+LOCATION:Eden Park\, Auckland\, Nouvelle-Zélande
+URL:https://thereiivman-art.github.io/matchenda/#evt-trc27-7
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Nouvelle-Zélande – Australie (Rugby Championship)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

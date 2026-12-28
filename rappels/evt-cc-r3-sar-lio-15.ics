@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-cc-r3-sar-lio@matchenda
+DTSTAMP:20270110T151500Z
+DTSTART:20270110T151500Z
+DTEND:20270110T171500Z
+SUMMARY:Saracens – Lions (Champions Cup\, J3)
+LOCATION:StoneX Stadium\, Londres\, Angleterre
+URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r3-sar-lio
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Saracens – Lions (Champions Cup\, J3)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

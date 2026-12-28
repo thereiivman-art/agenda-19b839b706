@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-f-angleterre-zimbabwe-10-08@matchenda
+DTSTAMP:20271008T094500Z
+DTSTART:20271008T094500Z
+DTEND:20271008T114500Z
+SUMMARY:Angleterre – Zimbabwe (Coupe du monde 2027\, poule F)
+LOCATION:Adelaide Oval\, Adélaïde\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-f-angleterre-zim
+ babwe-10-08
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Angleterre – Zimbabwe (Coupe du monde 2027\, poule F)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

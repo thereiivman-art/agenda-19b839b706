@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-d-irlande-ecosse-10-10@matchenda
+DTSTAMP:20271010T094500Z
+DTSTART:20271010T094500Z
+DTEND:20271010T114500Z
+SUMMARY:Irlande – Écosse (Coupe du monde 2027\, poule D)
+LOCATION:Perth Stadium\, Perth\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-d-irlande-ecosse
+ -10-10
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Irlande – Écosse (Coupe du monde 2027\, poule D)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

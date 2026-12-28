@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-wal-eng@matchenda
+DTSTAMP:20270306T164000Z
+DTSTART:20270306T164000Z
+DTEND:20270306T184000Z
+SUMMARY:Pays de Galles – Angleterre (6 Nations\, J4)
+LOCATION:Principality Stadium\, Cardiff
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-wal-eng
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Pays de Galles – Angleterre (6 Nations\, J4)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

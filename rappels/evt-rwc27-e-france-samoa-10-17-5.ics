@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-e-france-samoa-10-17@matchenda
+DTSTAMP:20271017T084500Z
+DTSTART:20271017T084500Z
+DTEND:20271017T104500Z
+SUMMARY:France – Samoa (Coupe du monde 2027\, poule E)
+LOCATION:Sydney Football Stadium\, Sydney\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-e-france-samoa-1
+ 0-17
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:France – Samoa (Coupe du monde 2027\, poule E)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

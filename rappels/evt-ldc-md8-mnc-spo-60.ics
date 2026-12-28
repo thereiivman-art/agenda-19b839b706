@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md8-mnc-spo@matchenda
+DTSTAMP:20270127T200000Z
+DTSTART:20270127T200000Z
+DTEND:20270127T220000Z
+SUMMARY:Manchester City – Sporting CP
+LOCATION:Etihad Stadium\, Manchester
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md8-mnc-spo
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Manchester City – Sporting CP
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

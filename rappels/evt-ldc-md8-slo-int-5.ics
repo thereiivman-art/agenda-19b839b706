@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md8-slo-int@matchenda
+DTSTAMP:20270127T200000Z
+DTSTART:20270127T200000Z
+DTEND:20270127T220000Z
+SUMMARY:Slovan Bratislava – Inter Milan
+LOCATION:Štadión Tehelné pole\, Bratislava\, Slovaquie
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md8-slo-int
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Slovan Bratislava – Inter Milan
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

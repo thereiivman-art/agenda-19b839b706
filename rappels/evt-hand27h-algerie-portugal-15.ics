@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-algerie-portugal@matchenda
+DTSTAMP:20270116T170000Z
+DTSTART:20270116T170000Z
+DTEND:20270116T190000Z
+SUMMARY:Algérie – Portugal (Mondial hommes\, groupe F)
+LOCATION:GETEC Arena\, Magdebourg\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-algerie-portug
+ al
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Algérie – Portugal (Mondial hommes\, groupe F)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

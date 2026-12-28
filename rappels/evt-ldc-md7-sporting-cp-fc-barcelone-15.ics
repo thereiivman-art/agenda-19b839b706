@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-sporting-cp-fc-barcelone@matchenda
+DTSTAMP:20270120T200000Z
+DTSTART:20270120T200000Z
+DTEND:20270120T220000Z
+SUMMARY:Sporting CP – FC Barcelone
+LOCATION:Estádio José Alvalade\, Lisbonne
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-sporting-cp-fc
+ -barcelone
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Sporting CP – FC Barcelone
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

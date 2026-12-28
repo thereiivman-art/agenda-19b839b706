@@ -375,6 +375,19 @@
   }
   .watch-note{ font-size:12px; font-weight:600; color:var(--muted); }
 
+  .ec-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; margin:8px 0 -8px 0; }
+  .action-btn{
+    display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0;
+    border:none; background:none; color:var(--ink-soft); font-size:13px; font-weight:700; cursor:pointer;
+  }
+  .action-btn svg{ width:18px; height:18px; flex:none; }
+  .remind-choices{ flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:10px; }
+  .remind-choices a{
+    display:inline-flex; align-items:center; min-height:44px; padding:0 14px; border-radius:10px;
+    background:var(--line-soft); color:var(--ink); font-size:13px; font-weight:700; text-decoration:none;
+  }
+  .remind-choices a:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
   /* ---------- Week view ---------- */
   .week-grid{
     display:grid; grid-template-columns:1fr; gap:10px; margin-top:14px;
@@ -838,6 +851,7 @@
       state.events = data.events.map(function(e){ return normalizeEvent(e.id, e); });
       updateSyncStatus();
       render();
+      openSharedEvent();
     }).catch(function(err){
       console.error("events.json", err);
       if(dataMode!=="live"){ dataMode = "fallback"; updateSyncStatus(); }
@@ -1005,6 +1019,94 @@
     card.querySelector("[data-reveal]").focus({preventScroll:true});
   });
 
+  // Début de l'évènement ; les heures d'events.json sont celles de Paris.
+  function startsLater(e){
+    if(e.status!=="upcoming" || !/^\d\d:\d\d$/.test(e.time)) return false;
+    var paris = new Date().toLocaleString("sv-SE", {timeZone:"Europe/Paris"}); // "2027-01-02 21:00:00"
+    return e.date+" "+e.time > paris.slice(0,16);
+  }
+
+  function broadcastOf(e){
+    var source = e.watch ? e : compOf(e.sport, e.competition);
+    var labels = (source.watch || []).map(function(id){ return BROADCASTERS[id]; }).filter(Boolean).map(function(b){ return b.label; });
+    return labels.length ? labels.join(" et ")+(source.watchUnsure ? " (à confirmer)" : "") : "";
+  }
+
+  // Message pour les amis. Jamais le score, pour ne rien gâcher.
+  function shareText(e){
+    var title = e.title.replace(/\s*\([^()]*(\([^()]*\)[^()]*)*\)\s*$/, "").replace(/\s*[—,;] horaires? [^—;]*$/, "");
+    var comp = compOf(e.sport, e.competition).label.replace(/ \(.*/, ""), day = fmtDayTitle(new Date(e.date+"T00:00:00")).toLowerCase();
+    var text = title + (title.indexOf(comp)<0 ? " ("+comp+")" : "") + ", " + day;
+    text += /^\d\d:\d\d$/.test(e.time) ? " à "+e.time.replace(":", "h").replace("h00", "h") : ", horaire à confirmer";
+    var channel = broadcastOf(e);
+    if(e.status!=="finished" && channel) text += " sur "+channel;
+    return text;
+  }
+
+  // Rappels, en minutes avant le début ; les mêmes que DELAIS dans maj/rappels.py.
+  var RAPPELS = [[5,"5 min avant"],[15,"15 min avant"],[60,"1 h avant"]];
+
+  function actionButtons(e){
+    var html = '<div class="ec-actions"><button class="action-btn" data-share="'+e.id+'">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg><span aria-live="polite">Partager</span></button>';
+    if(startsLater(e)){
+      html += '<button class="action-btn" data-remind="'+e.id+'" aria-expanded="false">'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4"/></svg>Me rappeler</button>';
+    }
+    return html + '</div>';
+  }
+
+  document.addEventListener("click", function(ev){
+    var btn = ev.target.closest("[data-share]");
+    if(!btn) return;
+    var e = state.events.find(function(x){ return x.id===btn.getAttribute("data-share"); });
+    var data = {text:shareText(e), url:location.origin+location.pathname+"#"+e.id};
+    if(navigator.share){
+      navigator.share(data).catch(function(err){ if(err.name!=="AbortError") console.error("partage", err); });
+      return;
+    }
+    var label = btn.querySelector("span");
+    navigator.clipboard.writeText(data.text+"\n"+data.url).then(function(){
+      label.textContent = "Message copié";
+    }, function(){ label.textContent = "Copie impossible"; }).then(function(){
+      setTimeout(function(){ label.textContent = "Partager"; }, 2500);
+    });
+  });
+
+  // Les fichiers sont écrits par maj/rappels.py. Lien simple, sans target ni
+  // download : c'est ainsi que l'iPhone propose « Ajouter au calendrier ».
+  document.addEventListener("click", function(ev){
+    var btn = ev.target.closest("[data-remind]");
+    if(!btn) return;
+    var row = btn.closest(".ec-actions"), open = row.querySelector(".remind-choices");
+    btn.setAttribute("aria-expanded", String(!open));
+    if(open){ open.remove(); return; }
+    var id = btn.getAttribute("data-remind"), box = document.createElement("div");
+    box.className = "remind-choices";
+    row.appendChild(box);
+    fetch("rappels/"+id+"-"+RAPPELS[0][0]+".ics", {method:"HEAD", cache:"no-cache"}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      box.innerHTML = RAPPELS.map(function(d){ return '<a href="rappels/'+id+'-'+d[0]+'.ics">'+d[1]+'</a>'; }).join("")+
+        '<span class="watch-note">L\'alerte s\'ajoute au calendrier de votre téléphone.</span>';
+    }).catch(function(){
+      box.innerHTML = '<span class="watch-note">Rappel indisponible pour le moment. Vérifiez votre connexion ou réessayez demain.</span>';
+    });
+  });
+
+  // Lien partagé (#identifiant) : ouvre le jour de l'évènement et le montre.
+  function openSharedEvent(){
+    var id = decodeURIComponent(location.hash.slice(1));
+    var e = id && state.events.find(function(x){ return x.id===id; });
+    if(!e) return;
+    history.replaceState(null, "", location.pathname);
+    state.view = "day";
+    state.dayOffset = Math.round((new Date(e.date+"T00:00:00")-TODAY)/86400000);
+    prefs.quickSport = "all";
+    render();
+    var card = document.querySelector('[data-share="'+e.id+'"]');
+    if(card) card.closest(".event-card").scrollIntoView({block:"center"});
+  }
+
   function eventCard(e){
     var s = sportOf(e.sport), c = compOf(e.sport, e.competition);
     var isImp = e.important;
@@ -1020,6 +1122,7 @@
     html += resultLine(e);
     html += watchLinks(e, c);
     html += recapLink(e);
+    html += actionButtons(e);
     html += '</div>';
     return html;
   }
@@ -1391,6 +1494,8 @@
       if(liveEls.length) liveEls[0].scrollIntoView({behavior:"smooth", block:"center"});
     }, 30);
   });
+
+  window.addEventListener("hashchange", openSharedEvent);
 
   // Pincement dans Safari iOS (évènement propre à Safari)
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); }, {passive:false});

@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-a-nouvelle-zelande-hong-kong-10-15@matchenda
+DTSTAMP:20271015T061500Z
+DTSTART:20271015T061500Z
+DTEND:20271015T081500Z
+SUMMARY:Nouvelle-Zélande – Hong Kong (Coupe du monde 2027\, poule A)
+LOCATION:Docklands Stadium\, Melbourne\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-a-nouvelle-zelan
+ de-hong-kong-10-15
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Nouvelle-Zélande – Hong Kong (Coupe du monde 2027\, poule A)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

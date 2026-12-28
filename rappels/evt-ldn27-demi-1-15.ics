@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldn27-demi-1@matchenda
+DTSTAMP:20270609T190000Z
+DTSTART:20270609T190000Z
+DTEND:20270609T210000Z
+SUMMARY:Ligue des Nations — Demi-finale 1
+LOCATION:Angleterre si elle se qualifie\, sinon France ou Espagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldn27-demi-1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Ligue des Nations — Demi-finale 1
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

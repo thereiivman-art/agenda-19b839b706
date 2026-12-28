@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-handjo28-16@matchenda
+DTSTAMP:20280716T160000Z
+DTSTART:20280716T160000Z
+DTEND:20280716T180000Z
+SUMMARY:JO 2028 — Handball\, tour préliminaire (hommes et femmes un jour
+  sur deux \; début des matchs)
+LOCATION:Long Beach Arena\, Long Beach (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-handjo28-16
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Handball\, tour préliminaire (hommes et femmes un 
+ jour sur deux \; début des matchs)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

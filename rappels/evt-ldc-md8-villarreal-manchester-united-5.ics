@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md8-villarreal-manchester-united@matchenda
+DTSTAMP:20270127T200000Z
+DTSTART:20270127T200000Z
+DTEND:20270127T220000Z
+SUMMARY:Villarreal – Manchester United
+LOCATION:Estadio de la Cerámica\, Villarreal
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md8-villarreal-man
+ chester-united
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Villarreal – Manchester United
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-6n27-fra-wal@matchenda
+DTSTAMP:20270206T164000Z
+DTSTART:20270206T164000Z
+DTEND:20270206T184000Z
+SUMMARY:France – Pays de Galles (6 Nations\, J1)
+LOCATION:Stade de France\, Saint-Denis
+URL:https://thereiivman-art.github.io/matchenda/#evt-6n27-fra-wal
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:France – Pays de Galles (6 Nations\, J1)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

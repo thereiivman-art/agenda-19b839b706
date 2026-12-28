@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-c-espagne-canada-10-16@matchenda
+DTSTAMP:20271016T101500Z
+DTSTART:20271016T101500Z
+DTEND:20271016T121500Z
+SUMMARY:Espagne – Canada (Coupe du monde 2027\, poule C)
+LOCATION:North Queensland Stadium\, Townsville\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-c-espagne-canada
+ -10-16
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Espagne – Canada (Coupe du monde 2027\, poule C)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

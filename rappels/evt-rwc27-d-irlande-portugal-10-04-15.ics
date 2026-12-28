@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-d-irlande-portugal-10-04@matchenda
+DTSTAMP:20271004T061500Z
+DTSTART:20271004T061500Z
+DTEND:20271004T081500Z
+SUMMARY:Irlande – Portugal (Coupe du monde 2027\, poule D)
+LOCATION:Sydney Football Stadium\, Sydney\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-d-irlande-portug
+ al-10-04
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Irlande – Portugal (Coupe du monde 2027\, poule D)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

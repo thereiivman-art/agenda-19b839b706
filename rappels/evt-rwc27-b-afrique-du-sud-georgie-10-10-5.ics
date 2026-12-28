@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-b-afrique-du-sud-georgie-10-10@matchenda
+DTSTAMP:20271010T064500Z
+DTSTART:20271010T064500Z
+DTEND:20271010T084500Z
+SUMMARY:Afrique du Sud – Géorgie (Coupe du monde 2027\, poule B)
+LOCATION:Brisbane Stadium\, Brisbane\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-b-afrique-du-sud
+ -georgie-10-10
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Afrique du Sud – Géorgie (Coupe du monde 2027\, poule B)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

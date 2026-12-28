@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-jo28-r7-h-p2@matchenda
+DTSTAMP:20280716T230000Z
+DTSTART:20280716T230000Z
+DTEND:20280717T010000Z
+SUMMARY:JO 2028 — Rugby à 7 hommes\, poules\, 2e session
+LOCATION:Dignity Health Sports Park\, Carson (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-jo28-r7-h-p2
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Rugby à 7 hommes\, poules\, 2e session
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

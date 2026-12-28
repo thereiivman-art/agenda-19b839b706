@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md8-liverpool-rc-lens@matchenda
+DTSTAMP:20270127T200000Z
+DTSTART:20270127T200000Z
+DTEND:20270127T220000Z
+SUMMARY:Liverpool – RC Lens
+LOCATION:Anfield\, Liverpool
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md8-liverpool-rc-l
+ ens
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Liverpool – RC Lens
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

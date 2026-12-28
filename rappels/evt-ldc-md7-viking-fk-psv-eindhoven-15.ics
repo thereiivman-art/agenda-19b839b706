@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-viking-fk-psv-eindhoven@matchenda
+DTSTAMP:20270120T200000Z
+DTSTART:20270120T200000Z
+DTEND:20270120T220000Z
+SUMMARY:Viking FK – PSV Eindhoven
+LOCATION:Stavanger\, Norvège
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-viking-fk-psv-
+ eindhoven
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Viking FK – PSV Eindhoven
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

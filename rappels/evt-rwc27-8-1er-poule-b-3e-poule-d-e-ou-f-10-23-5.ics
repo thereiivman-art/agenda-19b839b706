@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-8-1er-poule-b-3e-poule-d-e-ou-f-10-23@matchenda
+DTSTAMP:20271023T104500Z
+DTSTART:20271023T104500Z
+DTEND:20271023T124500Z
+SUMMARY:1er poule B – 3e poule D\, E ou F (Coupe du monde 2027\, 8e de fi
+ nale)
+LOCATION:Perth Stadium\, Perth\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-8-1er-poule-b-3e
+ -poule-d-e-ou-f-10-23
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:1er poule B – 3e poule D\, E ou F (Coupe du monde 2027\, 8e d
+ e finale)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

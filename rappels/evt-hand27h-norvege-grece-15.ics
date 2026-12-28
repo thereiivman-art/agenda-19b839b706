@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-norvege-grece@matchenda
+DTSTAMP:20270116T193000Z
+DTSTART:20270116T193000Z
+DTEND:20270116T213000Z
+SUMMARY:Norvège – Grèce (Mondial hommes\, groupe E)
+LOCATION:Wunderino Arena\, Kiel\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-norvege-grece
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Norvège – Grèce (Mondial hommes\, groupe E)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

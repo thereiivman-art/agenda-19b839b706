@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-ldc-md7-bod-glimt-atletico-madrid@matchenda
+DTSTAMP:20270119T174500Z
+DTSTART:20270119T174500Z
+DTEND:20270119T194500Z
+SUMMARY:Bodø/Glimt – Atlético Madrid
+LOCATION:Aspmyra Stadion\, Bodø\, Norvège
+URL:https://thereiivman-art.github.io/matchenda/#evt-ldc-md7-bod-glimt-atle
+ tico-madrid
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Bodø/Glimt – Atlético Madrid
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

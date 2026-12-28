@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-b-afrique-du-sud-italie-10-03@matchenda
+DTSTAMP:20271003T034500Z
+DTSTART:20271003T034500Z
+DTEND:20271003T054500Z
+SUMMARY:Afrique du Sud – Italie (Coupe du monde 2027\, poule B)
+LOCATION:Adelaide Oval\, Adélaïde\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-b-afrique-du-sud
+ -italie-10-03
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Afrique du Sud – Italie (Coupe du monde 2027\, poule B)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

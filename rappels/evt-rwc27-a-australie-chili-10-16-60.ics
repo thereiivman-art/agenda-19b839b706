@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-rwc27-a-australie-chili-10-16@matchenda
+DTSTAMP:20271016T051000Z
+DTSTART:20271016T051000Z
+DTEND:20271016T071000Z
+SUMMARY:Australie – Chili (Coupe du monde 2027\, poule A)
+LOCATION:Brisbane Stadium\, Brisbane\, Australie
+URL:https://thereiivman-art.github.io/matchenda/#evt-rwc27-a-australie-chil
+ i-10-16
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Australie – Chili (Coupe du monde 2027\, poule A)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

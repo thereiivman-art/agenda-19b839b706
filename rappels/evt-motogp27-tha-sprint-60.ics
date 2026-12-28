@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-motogp27-tha-sprint@matchenda
+DTSTAMP:20270306T090000Z
+DTSTART:20270306T090000Z
+DTEND:20270306T110000Z
+SUMMARY:MotoGP — Course sprint\, GP : Thaïlande
+LOCATION:Chang International Circuit\, Buriram\, Thaïlande
+URL:https://thereiivman-art.github.io/matchenda/#evt-motogp27-tha-sprint
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:MotoGP — Course sprint\, GP : Thaïlande
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

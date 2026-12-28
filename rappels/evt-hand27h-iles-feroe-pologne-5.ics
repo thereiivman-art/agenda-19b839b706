@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-hand27h-iles-feroe-pologne@matchenda
+DTSTAMP:20270116T193000Z
+DTSTART:20270116T193000Z
+DTEND:20270116T213000Z
+SUMMARY:Îles Féroé – Pologne (Mondial hommes\, groupe F)
+LOCATION:GETEC Arena\, Magdebourg\, Allemagne
+URL:https://thereiivman-art.github.io/matchenda/#evt-hand27h-iles-feroe-pol
+ ogne
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Îles Féroé – Pologne (Mondial hommes\, groupe F)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
