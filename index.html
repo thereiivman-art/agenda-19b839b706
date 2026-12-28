@@ -41,7 +41,7 @@
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Barlow:wght@500;600;700&display=swap">
 <style>
   :root{
     color-scheme:light;
@@ -49,616 +49,231 @@
     --surface:#FFFFFF;
     --ink:#14171C;
     --ink-soft:#4A4F58;
-    --muted:#646B77;
+    --muted:#5F6672;
     --line:#DCDFE4;
     --line-soft:#EAECEF;
-    --accent:#D7263D;
-    --accent-ink:#FFFFFF;
-    --accent-wash:#FBE7EA;
-    --live:#157A43;
-    --live-wash:#E4F5EB;
+    --accent:#D3202F;
     --gold:#8F5C0E;
-    --gold-wash:#FBF0DD;
-    --chip-moto:#D7263D;
-    --chip-rugby:#2F6F4E;
-    --chip-football:#2A5DAA;
-    --chip-boxe:#7B3F61;
-    --chip-mma:#C05A21;
-    --chip-esport:#6B4FD6;
-    --chip-handball:#0B7A85;
-    --shadow-sm:0 1px 2px rgba(20,23,28,0.06);
-    --shadow-md:0 8px 24px rgba(20,23,28,0.10);
-    --radius:14px;
-    --radius-sm:9px;
+    --star-off:#B4B9C2;
+    --shade:rgba(15,16,19,0.5);
+    /* Une couleur par sport, la même en clair et en sombre : le texte posé
+       dessus (voir ink dans SPORTS) y garde un contraste d'au moins 5 pour 1. */
+    --moto:#D3202F;
+    --rugby:#0B7A3E;
+    --esport:#6A3DE8;
+    --mma:#C2410C;
+    --boxe:#FFC21A;
+    --football:#1456D9;
+    --handball:#0A7688;
+    --title:'Barlow Condensed', 'Arial Narrow', sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
       color-scheme:dark;
-      --paper:#15171B;
-      --surface:#1D2025;
-      --ink:#F1F2F4;
-      --ink-soft:#C3C7CE;
-      --muted:#888E99;
-      --line:#33373F;
-      --line-soft:#282B31;
-      --accent:#FF4E64;
-      --accent-ink:#1A0508;
-      --accent-wash:#3A1620;
-      --live:#3CCB80;
-      --live-wash:#123023;
-      --gold:#E3A63E;
-      --gold-wash:#332508;
-      --chip-moto:#FF6B7D;
-      --chip-rugby:#57B98A;
-      --chip-football:#6E9EEA;
-      --chip-boxe:#C77FA8;
-      --chip-mma:#F0954D;
-      --chip-esport:#A995F5;
-      --chip-handball:#4FC3CE;
-      --shadow-sm:0 1px 2px rgba(0,0,0,0.3);
-      --shadow-md:0 8px 28px rgba(0,0,0,0.45);
+      --paper:#15171B; --surface:#1D2025; --ink:#F1F2F4; --ink-soft:#C3C7CE; --muted:#9BA1AC;
+      --line:#3A3F48; --line-soft:#2B2F36; --accent:#FF5A6E; --gold:#E3A63E; --star-off:#555B66; --shade:rgba(0,0,0,0.65);
     }
   }
   :root[data-theme="dark"]{
     color-scheme:dark;
-    --paper:#15171B;
-    --surface:#1D2025;
-    --ink:#F1F2F4;
-    --ink-soft:#C3C7CE;
-    --muted:#888E99;
-    --line:#33373F;
-    --line-soft:#282B31;
-    --accent:#FF4E64;
-    --accent-ink:#1A0508;
-    --accent-wash:#3A1620;
-    --live:#3CCB80;
-    --live-wash:#123023;
-    --gold:#E3A63E;
-    --gold-wash:#332508;
-    --chip-moto:#FF6B7D;
-    --chip-rugby:#57B98A;
-    --chip-football:#6E9EEA;
-    --chip-boxe:#C77FA8;
-    --chip-mma:#F0954D;
-    --chip-esport:#A995F5;
-    --chip-handball:#4FC3CE;
-    --shadow-sm:0 1px 2px rgba(0,0,0,0.3);
-    --shadow-md:0 8px 28px rgba(0,0,0,0.45);
+    --paper:#15171B; --surface:#1D2025; --ink:#F1F2F4; --ink-soft:#C3C7CE; --muted:#9BA1AC;
+    --line:#3A3F48; --line-soft:#2B2F36; --accent:#FF5A6E; --gold:#E3A63E; --star-off:#555B66; --shade:rgba(0,0,0,0.65);
   }
 
-  *{box-sizing:border-box;}
+  *{ box-sizing:border-box; }
+  :root{ padding-bottom:0; }
   /* Pas de zoom, comme dans une appli. Safari iOS ignore user-scalable=no dans un
      onglet : touch-action (défilement seul) et gesturestart, plus bas, le remplacent. */
   html, body{ touch-action:pan-x pan-y; }
   body{
-    margin:0;
-    background:var(--paper);
-    color:var(--ink);
-    font-family:'Public Sans', system-ui, -apple-system, sans-serif;
+    background:var(--paper); color:var(--ink);
+    font:500 15px/1.3 'Barlow', system-ui, -apple-system, sans-serif;
+    font-variant-numeric:tabular-nums;
     -webkit-font-smoothing:antialiased;
   }
-  .num, .tnum{ font-variant-numeric: tabular-nums; }
-  ::selection{ background:var(--accent-wash); color:var(--ink); }
+  body.locked{ overflow:hidden; }
+  h1,h2,h3,p{ margin:0; }
+  a{ color:inherit; text-decoration:none; }
+  button{ font:inherit; color:inherit; background:none; border:none; padding:0; cursor:pointer; text-align:inherit; }
+  button:focus-visible, a:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  svg{ flex:none; }
+  .ic{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .ic.full{ fill:currentColor; stroke:none; }
+  .ic.s{ width:15px; height:15px; }
 
-  h1,h2,h3,h4{
-    font-family:'Big Shoulders Display', 'Arial Narrow', sans-serif;
-    text-wrap:balance;
-    margin:0;
-    letter-spacing:0.01em;
-  }
-  .mono{ font-family:'JetBrains Mono', ui-monospace, monospace; }
-
-  a{ color:inherit; }
-  button{ font-family:inherit; }
-
-  /* ---------- Shell ---------- */
-  #app{
-    max-width:960px;
-    margin:0 auto;
-    min-height:100vh;
-    background:var(--paper);
-    display:flex;
-    flex-direction:column;
-  }
+  #app{ max-width:760px; margin:0 auto; min-height:100vh; padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px)); }
 
   /* iOS 26+ floute le haut de l'écran sauf si une barre collée en haut, opaque
      et pleine largeur, couvre la zone de l'heure : garder ce fond opaque, sans
      backdrop-filter, et ne pas remettre "black-translucent" dans le <head>. */
   .topbar{
-    position:sticky; top:0; z-index:30;
-    background-color:var(--paper);
-    border-bottom:1px solid var(--line);
-    padding:calc(14px + env(safe-area-inset-top, 0px)) 16px 0 16px;
+    position:sticky; top:0; z-index:30; background-color:var(--paper);
+    padding:calc(8px + env(safe-area-inset-top, 0px)) 8px 0 16px;
+    display:flex; align-items:center; min-height:calc(56px + env(safe-area-inset-top, 0px));
   }
-  .topbar-row{
-    display:flex; align-items:center; justify-content:space-between;
-    gap:12px;
-    margin-bottom:12px;
+  .topbar h1{ flex:1; font:italic 800 32px/44px var(--title); }
+  .topbar .back{ display:inline-flex; align-items:center; min-height:44px; margin-left:-6px; padding-right:12px; font-weight:700; }
+  .round-btn{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; }
+  .round-btn:disabled{ opacity:.3; cursor:default; }
+  .link-btn{ min-height:44px; padding:0 8px; font-size:14px; font-weight:700; color:var(--accent); }
+  main{ padding:4px 16px 0; }
+
+  .tabbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40; background:var(--surface); border-top:1px solid var(--line);
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); display:flex; justify-content:center;
   }
-  .brand{
-    display:flex; align-items:baseline; gap:8px;
+  .tabbar button{
+    flex:1; max-width:220px; min-height:50px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    font-size:12px; font-weight:700; color:var(--muted);
   }
-  .brand .mark{
-    width:11px;height:11px;border-radius:3px;
-    background:var(--accent);
-    display:inline-block;
-    transform:translateY(-1px);
-  }
-  .brand h1{
-    font-size:22px; font-weight:800; letter-spacing:0.01em;
-  }
-  .brand .sub{
-    font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;
-    font-weight:600;
-  }
-  .icon-btn{
-    display:flex; align-items:center; justify-content:center;
-    width:38px;height:38px;border-radius:10px;
-    background:var(--surface); border:1px solid var(--line);
-    cursor:pointer; color:var(--ink-soft);
-    transition:border-color .15s, color .15s, transform .1s;
-  }
-  .icon-btn:hover{ color:var(--ink); border-color:var(--accent); }
-  .icon-btn:active{ transform:scale(0.94); }
-  .icon-btn svg{ width:18px; height:18px; }
-  .icon-btn.has-dot{ position:relative; }
-  .icon-btn.has-dot::after{
-    content:""; position:absolute; top:6px; right:6px;
-    width:7px;height:7px;border-radius:50%;
-    background:var(--accent); border:2px solid var(--paper);
+  .tabbar button[aria-current="page"]{ color:var(--accent); }
+  .tabbar .ic{ width:23px; height:23px; }
+
+  .section{ margin:24px 0 9px; font-size:17px; font-weight:700; }
+  .section small{ font-size:inherit; font-weight:500; color:var(--muted); }
+  .chips{ display:flex; gap:8px; overflow-x:auto; margin:0 -16px; padding:4px 16px 12px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar, .recaps::-webkit-scrollbar{ display:none; }
+  .chips button{ flex:none; min-height:44px; padding:0 15px; border-radius:22px; font-size:15px; font-weight:700; background:var(--surface); }
+  .notice{ padding:16px; border-radius:14px; background:var(--surface); color:var(--ink-soft); }
+
+  /* ---------- Match à la une ---------- */
+  .hero{ position:relative; min-height:224px; border-radius:18px; padding:18px; display:flex; flex-direction:column; }
+  .hero .open{ position:absolute; inset:0; border-radius:18px; }
+  .hero > *:not(.open){ position:relative; pointer-events:none; }
+  .hero a, .hero .act{ pointer-events:auto !important; }
+  .hero .comp{ font-size:14px; font-weight:700; }
+  .hero h2, .sheet-head h2{ font:italic 800 41px/38px var(--title); margin:10px 0 8px; overflow-wrap:break-word; }
+  .hero h2.long, .sheet-head h2.long{ font-size:34px; line-height:33px; }
+  .hero h2 span, .sheet-head h2 span{ display:block; }
+  .hero .low{ padding-right:112px; margin-top:auto; }
+  .hero .when{ font-size:15px; font-weight:600; }
+  .hero .count{ position:absolute !important; right:16px; bottom:14px; text-align:right; font-size:14px; font-weight:700; line-height:16px; }
+  .hero .count b{ display:block; font:italic 800 108px/86px var(--title); padding-right:3px; }
+  .hero .count.hour b{ font-size:62px; line-height:54px; }
+  .channels{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .channel{
+    display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px 0 11px; border-radius:12px;
+    background:#FFFFFF; color:#14171C; font-size:15px; font-weight:700;
   }
 
-  .tabs{
-    display:flex; gap:4px; padding-bottom:0;
-  }
-  .tab{
-    flex:1;
-    text-align:center;
-    padding:10px 8px 12px 8px;
-    font-size:13px; font-weight:700;
-    text-transform:uppercase; letter-spacing:0.06em;
-    color:var(--muted);
-    background:none; border:none;
-    border-bottom:3px solid transparent;
-    cursor:pointer;
-    transition:color .15s;
-  }
-  .tab.active{ color:var(--ink); border-bottom-color:var(--accent); }
-  .tab:focus-visible, .icon-btn:focus-visible, button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  /* ---------- À rattraper ---------- */
+  .recaps{ display:flex; gap:10px; overflow-x:auto; margin:0 -16px; padding:0 16px; scrollbar-width:none; }
+  .recap{ flex:none; width:232px; border-radius:14px; background:var(--surface); overflow:hidden; display:flex; flex-direction:column; }
+  .recap .top{ padding:6px 12px; font-size:13px; font-weight:700; }
+  .recap .names{ display:block; width:100%; flex:1; padding:10px 12px 0; font-weight:700; }
+  .recap .bar{ display:flex; align-items:center; justify-content:space-between; padding:0 12px 2px; font-size:14px; font-weight:700; }
+  .recap .bar > *{ min-height:44px; display:inline-flex; align-items:center; gap:5px; }
+  .recap .bar button:last-child{ color:var(--ink-soft); margin-left:auto; }
+  .duel{ display:flex; justify-content:space-between; gap:10px; }
+  .free-result{ display:block; margin-top:4px; font-weight:600; color:var(--ink-soft); }
 
-  .quickfilters{
-    display:flex; gap:6px; overflow-x:auto; padding:12px 16px 14px 16px;
-    scrollbar-width:none;
+  /* ---------- Listes ---------- */
+  .rows{ display:flex; flex-direction:column; gap:8px; }
+  .row{ display:flex; align-items:stretch; width:100%; min-height:66px; border-radius:14px; background:var(--surface); overflow:hidden; }
+  .row .tile{
+    flex:none; width:70px; padding:6px 2px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    font-size:12px; font-weight:700; line-height:14px;
   }
-  .quickfilters::-webkit-scrollbar{ display:none; }
-  .sync-status{
-    display:flex; align-items:center; gap:6px;
-    padding:0 16px 10px 16px; margin-top:-6px;
-    font-size:11px; font-weight:600; color:var(--muted);
-  }
-  .sync-status .sdot{ width:6px;height:6px;border-radius:50%; background:var(--muted); flex:none; }
-  .sync-status.live .sdot{ background:var(--live); box-shadow:0 0 0 3px var(--live-wash); }
-  .sync-status.offline .sdot{ background:var(--gold); box-shadow:0 0 0 3px var(--gold-wash); }
-  .qf-chip{
-    flex:none;
-    display:flex; align-items:center; gap:6px;
-    padding:7px 12px; border-radius:999px;
-    background:var(--surface); border:1px solid var(--line);
-    font-size:12.5px; font-weight:600; color:var(--ink-soft);
-    cursor:pointer; white-space:nowrap;
-    transition:all .15s;
-  }
-  .qf-chip .dot{ width:8px;height:8px;border-radius:50%; }
-  .qf-chip.active{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
-  .qf-chip.active .dot{ box-shadow:0 0 0 2px rgba(255,255,255,0.35); }
+  .row .tile b{ font:italic 800 27px/27px var(--title); }
+  .row .tile b.big{ font-size:33px; line-height:30px; }
+  .row .what{ flex:1; min-width:0; padding:9px 12px; display:flex; flex-direction:column; justify-content:center; }
+  .row .comp{ font-size:13px; font-weight:600; color:var(--muted); }
+  .row .name{ font-weight:700; font-size:16px; }
+  .row .when{ font-size:14px; color:var(--ink-soft); }
+  .row .star{ align-self:center; padding-right:12px; color:var(--gold); display:flex; }
+  .wide-btn{ width:100%; min-height:48px; margin-top:10px; border-radius:14px; background:var(--surface); font-weight:700; text-align:center; }
 
-  main{ flex:1; padding:4px 16px 100px 16px; }
+  /* ---------- Page d'un sport ---------- */
+  .sport-head{ margin:-5px -16px 10px; padding:5px 16px 18px; }
+  .sport-head h2{ font:italic 800 62px/58px var(--title); }
+  .sport-head p{ margin-top:6px; font-weight:700; }
+  .switcher{ display:flex; gap:4px; padding:4px; margin:4px 0 12px; border-radius:12px; background:var(--line-soft); }
+  .switcher button{ flex:1; min-height:44px; border-radius:9px; font-weight:700; text-align:center; color:var(--ink-soft); }
+  .switcher button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
 
-  .section-label{
-    display:flex; align-items:baseline; justify-content:space-between;
-    margin:22px 0 10px 0;
+  /* ---------- Calendrier ---------- */
+  .dow, .grid{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; }
+  .dow{ padding:2px 0 5px; font-size:12px; font-weight:600; color:var(--muted); text-align:center; }
+  .cell{
+    height:46px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    font-size:17px; font-weight:700; line-height:18px; color:var(--muted);
   }
-  .section-label h2{
-    font-size:17px; font-weight:700; color:var(--ink);
-    text-transform:uppercase; letter-spacing:0.03em;
-  }
-  .section-label .count{ font-size:12px; color:var(--muted); font-weight:600; }
+  .cell.none{ font-weight:500; }
+  .cell.today{ box-shadow:inset 0 0 0 2px var(--ink); }
+  .cell[aria-pressed="true"]{ box-shadow:0 0 0 2px var(--paper), 0 0 0 5px var(--ink); }
+  .cell .dots{ display:flex; gap:3px; height:5px; }
+  .cell .dots i{ width:5px; height:5px; border-radius:50%; background:currentColor; }
 
-  /* ---------- Day view ---------- */
-  .daytitle{
-    padding:14px 0 2px 0;
-  }
-  .daytitle .big{
-    font-size:34px; font-weight:800; line-height:1;
-  }
-  .daytitle .date-sub{
-    color:var(--muted); font-size:13px; font-weight:600; margin-top:4px;
-  }
-
-  .empty-state{
-    margin-top:40px; padding:36px 20px; text-align:center;
-    background:var(--surface); border:1px dashed var(--line); border-radius:var(--radius);
-    color:var(--muted); font-size:14px;
-  }
-  .empty-state strong{ display:block; color:var(--ink-soft); font-size:15px; margin-bottom:4px; font-weight:700;}
-
-  .timeline{
-    display:flex; flex-direction:column;
-  }
-  .tl-row{
-    display:grid;
-    grid-template-columns:52px 1fr;
-    gap:12px;
-    position:relative;
-  }
-  .tl-time-col{
-    display:flex; flex-direction:column; align-items:flex-end;
-    padding-top:14px;
-  }
-  .tl-time{ font-size:13px; font-weight:700; color:var(--ink-soft); }
-  .tl-time.live{ color:var(--live); }
-  .tl-spine{
-    position:relative;
-  }
-  .tl-spine::before{
-    content:"";
-    position:absolute; left:-30px; top:0; bottom:0; width:1px;
-    background:var(--line);
-  }
-  .tl-dot{
-    position:absolute; left:-34.5px; top:22px;
-    width:9px;height:9px;border-radius:50%;
-    background:var(--surface); border:2px solid var(--line);
-  }
-  .tl-row.is-live .tl-dot{ background:var(--live); border-color:var(--live); box-shadow:0 0 0 4px var(--live-wash); }
-  .tl-row.is-finished .tl-dot{ background:var(--line); border-color:var(--line); }
-  .tl-row.is-important .tl-dot{ border-color:var(--gold); }
-
-  .event-card{
-    background:var(--surface);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    padding:13px 14px;
-    margin:0 0 12px 0;
-    box-shadow:var(--shadow-sm);
-    cursor:default;
-  }
-  .event-card.important{ border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset, var(--shadow-sm); }
-  .ec-top{
-    display:flex; align-items:center; gap:8px; margin-bottom:6px;
-  }
-  .sport-chip{
-    display:inline-flex; align-items:center; gap:5px;
-    font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;
-    padding:3px 7px 3px 6px; border-radius:6px;
-    color:var(--ink-soft); background:var(--line-soft);
-  }
-  .sport-chip .dot{ width:7px;height:7px;border-radius:50%; flex:none; }
-  .comp-name{ font-size:11.5px; color:var(--muted); font-weight:600; }
-  .star{ margin-left:auto; color:var(--gold); flex:none; display:flex; }
-  .star svg{ width:15px;height:15px; }
-  .status-badge{
-    font-size:10px; font-weight:800; letter-spacing:0.04em; text-transform:uppercase;
-    padding:3px 7px; border-radius:6px; flex:none;
-    display:flex; align-items:center; gap:4px;
-  }
-  .status-badge.live{ background:var(--live-wash); color:var(--live); }
-  .status-badge.upcoming{ background:var(--line-soft); color:var(--ink-soft); }
-  .status-badge.finished{ background:var(--line-soft); color:var(--muted); }
-  .live-pulse{ width:6px;height:6px;border-radius:50%; background:var(--live); animation:pulse 1.6s ease-in-out infinite; }
-  @media (prefers-reduced-motion: reduce){ .live-pulse{ animation:none; } }
-  @keyframes pulse{ 0%,100%{ opacity:1; transform:scale(1);} 50%{ opacity:.45; transform:scale(0.75);} }
-
-  .ec-title{ font-size:15.5px; font-weight:700; line-height:1.3; margin-bottom:2px; }
-  .ec-venue{ font-size:12px; color:var(--muted); }
-  .ec-result{
-    margin-top:8px; padding-top:8px; border-top:1px solid var(--line-soft);
-    font-size:14px; font-weight:700; font-family:'JetBrains Mono', monospace;
-    color:var(--ink);
-  }
-  .ec-result .rlabel{ font-family:'Public Sans',sans-serif; font-weight:600; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-right:6px;}
-
-  .ec-watch{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; }
-  .watch-btn{
-    display:inline-flex; align-items:center; gap:6px;
-    min-height:44px; padding:0 14px 0 10px; border-radius:10px;
-    background:var(--ink); color:var(--paper);
-    font-size:13px; font-weight:700; text-decoration:none;
-  }
-  .watch-btn svg{ width:18px; height:18px; flex:none; }
-  .watch-btn:active{ opacity:.8; }
-  .watch-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-  .watch-btn.recap{ background:var(--surface); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); }
-  .reveal-btn{
-    min-height:44px; margin:-12px 0; padding:0 8px 0 0; border:none; background:none; cursor:pointer;
-    font-size:13px; font-weight:700; color:var(--ink-soft); text-decoration:underline; text-underline-offset:3px;
-  }
-  .watch-note{ font-size:12px; font-weight:600; color:var(--muted); }
-
-  .ec-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; margin:8px 0 -8px 0; }
-  .action-btn{
-    display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0;
-    border:none; background:none; color:var(--ink-soft); font-size:13px; font-weight:700; cursor:pointer;
-  }
-  .action-btn svg{ width:18px; height:18px; flex:none; }
-  .remind-choices{ flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:10px; }
-  .remind-choices a{
-    display:inline-flex; align-items:center; min-height:44px; padding:0 14px; border-radius:10px;
-    background:var(--line-soft); color:var(--ink); font-size:13px; font-weight:700; text-decoration:none;
-  }
-  .remind-choices a:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-
-  /* ---------- Week view ---------- */
-  .week-grid{
-    display:grid; grid-template-columns:1fr; gap:10px; margin-top:14px;
-  }
-  .week-day{
-    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-    padding:13px 14px; cursor:pointer; box-shadow:var(--shadow-sm);
-    transition:border-color .15s, transform .1s;
-  }
-  .week-day:hover{ border-color:var(--accent); }
-  .week-day:active{ transform:scale(0.99); }
-  .week-day.today{ border-color:var(--ink); box-shadow:0 0 0 1px var(--ink) inset, var(--shadow-sm); }
-  .wd-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:9px; }
-  .wd-date{ display:flex; align-items:baseline; gap:8px; }
-  .wd-dow{ font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); letter-spacing:.05em; }
-  .wd-num{ font-size:19px; font-weight:800; }
-  .wd-badge-today{ font-size:10px; font-weight:800; text-transform:uppercase; color:var(--accent); background:var(--accent-wash); padding:2px 7px; border-radius:6px; }
-  .wd-count{ font-size:12px; color:var(--muted); font-weight:600; }
-  .wd-important{ color:var(--gold); font-weight:700; }
-  .wd-sports{ display:flex; flex-wrap:wrap; gap:6px; }
-  .wd-sport-pill{
-    display:flex; align-items:center; gap:5px;
-    font-size:11px; font-weight:700; color:var(--ink-soft);
-    background:var(--line-soft); padding:3px 8px 3px 6px; border-radius:999px;
-  }
-  .wd-sport-pill .dot{ width:6px;height:6px;border-radius:50%; }
-  .wd-empty{ font-size:12.5px; color:var(--muted); font-style:italic; }
-
-  /* ---------- Month view ---------- */
-  .month-head{
-    display:flex; align-items:center; justify-content:space-between; margin:14px 0 10px 0;
-  }
-  .month-head h2{ font-size:20px; font-weight:800; text-transform:capitalize; }
-  .month-nav{ display:flex; gap:6px; }
-  .dow-row{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin-bottom:5px; }
-  .dow-row div{ text-align:center; font-size:10.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
-  .month-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
-  .month-cell{
-    aspect-ratio:1/1.06;
-    background:var(--surface); border:1px solid var(--line); border-radius:10px;
-    padding:6px 5px; cursor:pointer; display:flex; flex-direction:column;
-    transition:border-color .15s, transform .1s;
-    min-width:0;
-  }
-  .month-cell:hover{ border-color:var(--accent); }
-  .month-cell:active{ transform:scale(0.96); }
-  .month-cell.outside{ opacity:0.35; }
-  .month-cell.today{ border-color:var(--ink); box-shadow:0 0 0 1px var(--ink) inset; }
-  .month-cell.empty-day{ cursor:default; }
-  .mc-num{ font-size:13px; font-weight:700; }
-  .mc-important-mark{ color:var(--gold); }
-  .mc-dots{ display:flex; flex-wrap:wrap; gap:2.5px; margin-top:auto; }
-  .mc-dots .dot{ width:6px;height:6px;border-radius:50%; }
-  .mc-more{ font-size:9px; color:var(--muted); font-weight:700; }
-  .mc-featured{ font-size:9px; color:var(--ink-soft); line-height:1.15; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
-
-  .legend{
-    display:flex; flex-wrap:wrap; gap:10px 14px; margin-top:18px; padding:12px 14px;
-    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-sm);
-  }
-  .legend-item{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-soft); font-weight:600; }
-  .legend-item .dot{ width:8px;height:8px;border-radius:50%; }
-
-  .disclaimer{
-    text-align:center; font-size:11px; color:var(--muted); margin:26px 0 6px 0;
-  }
-
-  /* ---------- Overlay / drawer (filters) ---------- */
+  /* ---------- Fiche du match ---------- */
   .overlay{
-    position:fixed; inset:0; background:rgba(15,16,19,0.45);
-    display:flex; justify-content:flex-end;
-    z-index:100; opacity:0; visibility:hidden; pointer-events:none;
-    transition:opacity .2s, visibility .2s;
+    position:fixed; inset:0; z-index:60; background:var(--shade); display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; visibility:hidden; transition:opacity .2s, visibility .2s;
   }
-  .overlay.open{ opacity:1; visibility:visible; pointer-events:auto; }
-  .drawer{
-    width:min(400px, 92vw); height:100%; background:var(--paper);
-    box-shadow:var(--shadow-md);
-    display:flex; flex-direction:column;
-    transform:translateX(16px); transition:transform .2s;
+  .overlay.open{ opacity:1; visibility:visible; }
+  .sheet{
+    width:100%; max-width:560px; max-height:calc(100% - env(safe-area-inset-top, 0px) - 24px); overflow-y:auto; overscroll-behavior:contain;
+    background:var(--paper); border-radius:22px 22px 0 0; transform:translateY(24px); transition:transform .2s;
   }
-  .overlay.open .drawer{ transform:translateX(0); }
-  .drawer-head{
-    display:flex; align-items:center; justify-content:space-between;
-    padding:calc(18px + env(safe-area-inset-top, 0px)) 18px 14px 18px; border-bottom:1px solid var(--line);
+  .overlay.open .sheet{ transform:none; }
+  @media (min-width:640px){ .overlay{ align-items:center; } .sheet{ border-radius:22px; } }
+  @media (prefers-reduced-motion: reduce){ .overlay, .sheet{ transition:none; } }
+  .sheet-head{ padding:8px 16px 20px; }
+  .sheet-head .line{ display:flex; align-items:center; justify-content:space-between; font-weight:700; }
+  .sheet-head h2 .duel{ display:flex; }
+  .sheet-head p{ font-weight:600; }
+  .sheet-body{ padding:16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:12px; }
+  .main-btn{
+    min-height:52px; width:100%; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:7px;
+    background:var(--ink); color:var(--paper); font-size:16px; font-weight:700;
   }
-  .drawer-head h3{ font-size:19px; font-weight:800; }
-  .drawer-body{ flex:1; overflow-y:auto; padding:14px 18px 24px 18px; }
+  .main-btn.soft{ background:var(--surface); color:var(--ink); }
+  .box{ padding:14px; border-radius:14px; background:var(--surface); }
+  .box .t{ display:flex; align-items:center; gap:8px; font-weight:700; }
+  .box .note, .note{ font-size:14px; color:var(--ink-soft); }
+  .delays{ display:flex; gap:8px; margin:12px 0 10px; }
+  .delays a{ flex:1; min-height:46px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--line-soft); font-weight:700; }
 
-  .settings-title{
-    display:flex; align-items:center; justify-content:space-between; gap:10px;
-    min-height:32px; margin:0 0 10px 0;
-  }
-  .settings-title h4{ font-size:16px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
-  .setting-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
-  .setting-row .sname{ font-size:14px; font-weight:600; }
-  .setting-row .shint{ font-size:12px; color:var(--muted); margin-top:2px; }
-  .theme-picker{
-    display:flex; gap:4px; padding:4px; margin-bottom:22px;
-    background:var(--line-soft); border:1px solid var(--line); border-radius:12px;
-  }
-  .theme-picker button{
-    flex:1; min-height:36px; border:none; border-radius:8px; background:none;
-    font-size:13px; font-weight:700; color:var(--ink-soft); cursor:pointer;
-  }
-  .theme-picker button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
-  .text-btn{
-    min-height:32px; padding:0 12px; border-radius:999px;
-    border:1px solid var(--line); background:var(--surface);
-    font-size:12.5px; font-weight:700; color:var(--ink); cursor:pointer;
-  }
-  .text-btn[aria-pressed="true"]{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
-  .order-btns{ display:flex; gap:6px; flex:none; }
-  .order-btn{
-    width:38px; height:38px; border-radius:10px; padding:0;
-    display:flex; align-items:center; justify-content:center;
-    background:var(--paper); border:1px solid var(--line); color:var(--ink); cursor:pointer;
-  }
-  .order-btn svg{ width:18px; height:18px; }
-  .order-btn:disabled{ opacity:.3; cursor:default; }
-  .expand-btn{
-    background:none; border:none; padding:10px 4px; cursor:pointer;
-    font-size:11.5px; font-weight:700; color:var(--muted); white-space:nowrap;
-  }
-
-  .sport-group{
-    border:1px solid var(--line); border-radius:var(--radius); margin-bottom:12px;
-    background:var(--surface); overflow:hidden;
-  }
-  .sport-group-head{
-    display:flex; align-items:center; gap:10px; padding:13px 14px;
-  }
-  .sport-group-head .dot{ width:10px;height:10px;border-radius:3px; flex:none; }
-  .sport-group-head .sname{ font-size:15px; font-weight:700; flex:1; }
-  .sport-group-head .scount{ font-size:11px; color:var(--muted); font-weight:600; }
-
-  .switch{
-    position:relative; width:38px; height:22px; border-radius:999px;
-    background:var(--line); border:none; cursor:pointer; flex:none;
-    transition:background .15s;
-  }
-  .switch::after{
-    content:""; position:absolute; top:2px; left:2px; width:18px;height:18px;border-radius:50%;
-    background:var(--surface); box-shadow:0 1px 2px rgba(0,0,0,0.25);
-    transition:transform .15s;
-  }
-  .switch.on{ background:var(--accent); }
-  .switch.on::after{ transform:translateX(16px); }
-
-  .comp-list{ border-top:1px solid var(--line-soft); }
-  .comp-row{
-    display:flex; align-items:center; gap:10px;
-    padding:10px 14px 10px 34px;
-    border-bottom:1px solid var(--line-soft);
-  }
-  .comp-row:last-child{ border-bottom:none; }
-  .comp-row .cname{ font-size:13.5px; font-weight:600; color:var(--ink-soft); flex:1; }
-  .comp-row.dim .cname{ color:var(--muted); }
-  .fav-btn{
-    background:none; border:none; cursor:pointer; padding:4px; color:var(--line);
-    display:flex; flex:none;
-  }
-  .fav-btn svg{ width:17px;height:17px; }
-  .fav-btn.on{ color:var(--gold); }
-  .switch.small{ width:32px; height:19px; }
-  .switch.small::after{ width:15px;height:15px; }
-  .switch.small.on::after{ transform:translateX(13px); }
-
-  .drawer-foot{
-    padding:12px 18px calc(18px + env(safe-area-inset-bottom, 0px)) 18px; border-top:1px solid var(--line);
-    display:flex; gap:10px;
-  }
-  .btn{
-    flex:1; padding:11px; border-radius:10px; border:1px solid var(--line);
-    background:var(--surface); font-weight:700; font-size:13.5px; cursor:pointer; color:var(--ink);
-  }
-  .btn.primary{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
-  .btn:hover{ border-color:var(--accent); }
-  .btn.primary:hover{ opacity:0.9; border-color:var(--ink); }
-
-  /* ---------- Day detail modal (from week/month) ---------- */
-  .modal-overlay{
-    position:fixed; inset:0; background:rgba(15,16,19,0.45);
-    display:flex; align-items:flex-end; justify-content:center;
-    z-index:110; opacity:0; visibility:hidden; pointer-events:none;
-    transition:opacity .2s, visibility .2s;
-  }
-  .modal-overlay.open{ opacity:1; visibility:visible; pointer-events:auto; }
-  @media (min-width:640px){ .modal-overlay{ align-items:center; } }
-  .modal{
-    width:100%; max-width:520px; max-height:82vh;
-    background:var(--paper); border-radius:20px 20px 0 0;
-    display:flex; flex-direction:column;
-    transform:translateY(24px); transition:transform .2s;
-    box-shadow:var(--shadow-md);
-  }
-  @media (min-width:640px){ .modal{ border-radius:18px; max-height:78vh; } }
-  .modal-overlay.open .modal{ transform:translateY(0); }
-  .modal-head{
-    display:flex; align-items:center; justify-content:space-between;
-    padding:18px 18px 12px 18px; border-bottom:1px solid var(--line);
-  }
-  .modal-head h3{ font-size:19px; font-weight:800; }
-  .modal-body{ flex:1; overflow-y:auto; padding:14px 18px 24px 18px; }
-
-  @media (min-width:720px){
-    main{ padding-left:28px; padding-right:28px; }
-    .topbar{ padding-left:28px; padding-right:28px; }
-    .week-grid{ grid-template-columns:repeat(2,1fr); }
-    .month-cell{ aspect-ratio:1/0.92; }
-  }
+  /* ---------- Réglages ---------- */
+  .panel{ border-radius:14px; background:var(--surface); }
+  .setting{ display:flex; align-items:center; gap:12px; min-height:60px; padding:8px 14px; }
+  .setting > div{ flex:1; }
+  .setting + .setting, .sport-item + .sport-item{ border-top:1px solid var(--line-soft); }
+  .setting b{ font-weight:700; }
+  .themes{ display:flex; flex:none !important; }
+  .themes button{ min-height:44px; padding:0 11px; border-radius:10px; font-weight:700; }
+  .themes button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+  .switch{ flex:none; width:50px; height:44px; display:flex; align-items:center; }
+  .switch i{ width:50px; height:30px; border-radius:15px; padding:3px; background:#8A909B; transition:background .15s; }
+  .switch i::after{ content:""; display:block; width:24px; height:24px; border-radius:50%; background:#FFFFFF; transition:transform .15s; }
+  .switch[aria-checked="true"] i{ background:var(--rugby); }
+  .switch[aria-checked="true"] i::after{ transform:translateX(20px); }
+  .item-line{ display:flex; align-items:center; gap:4px; min-height:54px; padding-right:14px; }
+  .grip{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:var(--muted); touch-action:none; cursor:grab; }
+  .item-line .label{ flex:1; min-height:44px; display:flex; align-items:center; gap:9px; font-size:16px; font-weight:700; }
+  .item-line .label i{ width:14px; height:14px; border-radius:4px; }
+  .item-line .label small{ font-size:14px; font-weight:500; color:var(--muted); }
+  .comps{ padding:0 0 6px 26px; }
+  .comps .item-line{ min-height:46px; border-top:1px solid var(--line-soft); font-weight:600; color:var(--ink-soft); }
+  .comps .item-line > span{ flex:1; }
+  .fav{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:var(--star-off); }
+  .fav[aria-pressed="true"]{ color:var(--gold); }
+  .dragging{ position:relative; z-index:2; background:var(--surface); border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .foot{ margin-top:16px; font-size:14px; color:var(--muted); }
 </style>
 </head><body>
 
 <div id="app">
-  <div class="topbar">
-    <div class="topbar-row">
-      <div class="brand">
-        <span class="mark"></span>
-        <div>
-          <h1>Matchenda</h1>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button class="icon-btn" id="btnLive" title="Voir les directs">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a9 9 0 0 0 0 11.4M17.7 6.3a9 9 0 0 1 0 11.4"/></svg>
-        </button>
-        <button class="icon-btn" id="btnFilters" title="Réglages" aria-label="Réglages">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2" fill="currentColor" stroke="none"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="tabs" id="tabs">
-      <button class="tab" data-view="day">Aujourd'hui</button>
-      <button class="tab" data-view="week">Semaine</button>
-      <button class="tab" data-view="month">Mois</button>
-    </div>
-    <div class="quickfilters" id="quickfilters"></div>
-    <div class="sync-status" id="syncStatus"></div>
-  </div>
-
+  <header class="topbar" id="topbar"></header>
   <main id="main"></main>
 </div>
 
-<div class="overlay" id="filterOverlay">
-  <div class="drawer">
-    <div class="drawer-head">
-      <h3>Réglages</h3>
-      <button class="icon-btn" id="closeDrawer">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
-      </button>
-    </div>
-    <div class="drawer-body" id="drawerBody"></div>
-    <div class="drawer-foot">
-      <button class="btn" id="btnResetFilters">Réinitialiser</button>
-      <button class="btn primary" id="btnApplyFilters">Fermer</button>
-    </div>
-  </div>
-</div>
+<nav class="tabbar" id="tabbar" aria-label="Navigation">
+  <button data-go="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>À la une</button>
+  <button data-go="calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendrier</button>
+  <button data-go="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>Réglages</button>
+</nav>
 
-<div class="modal-overlay" id="dayModalOverlay">
-  <div class="modal">
-    <div class="modal-head">
-      <h3 id="dayModalTitle">Jour</h3>
-      <button class="icon-btn" id="closeDayModal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
-      </button>
-    </div>
-    <div class="modal-body" id="dayModalBody"></div>
-  </div>
-</div>
+<div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
 <script>
 (function(){
@@ -694,7 +309,7 @@
   // pour les prochaines dates. Sans watch : diffuseur inconnu. Un évènement de
   // events.json peut remplacer les deux avec ses propres "watch" et "watchUnsure".
   var SPORTS = [
-    { id:"moto", label:"Moto", emoji:"🏍️", color:"var(--chip-moto)",
+    { id:"moto", label:"Moto", color:"var(--moto)", ink:"#FFFFFF",
       competitions:[
         {id:"motogp", label:"MotoGP", watch:["canal"]},
         {id:"fsbk", label:"FSBK", watch:["ffmoto"], watchUnsure:true},
@@ -703,7 +318,7 @@
         {id:"wsbk", label:"WorldSBK", watch:["eurosport"], watchUnsure:true},
         {id:"mxgp", label:"MXGP", watch:["eurosport"]}
       ]},
-    { id:"rugby", label:"Rugby", emoji:"🏉", color:"var(--chip-rugby)",
+    { id:"rugby", label:"Rugby", color:"var(--rugby)", ink:"#FFFFFF",
       competitions:[
         {id:"cdm-rugby", label:"Coupe du Monde", watch:["tf1"]},
         {id:"nations", label:"Nations Championship", watch:["tf1"]},
@@ -715,7 +330,7 @@
         {id:"champcup", label:"Champions Cup", watch:["bein"]},
         {id:"challengecup", label:"Challenge Cup", watch:["bein"]}
       ]},
-    { id:"football", label:"Football", emoji:"⚽", color:"var(--chip-football)",
+    { id:"football", label:"Football", color:"var(--football)", ink:"#FFFFFF",
       competitions:[
         {id:"cdm-foot", label:"Coupe du Monde", watch:["bein"]},
         {id:"euro", label:"Euro", watch:["bein"]},
@@ -724,7 +339,7 @@
         {id:"can", label:"CAN", watch:["bein"]},
         {id:"coupes-nationales", label:"Finales des coupes nationales"}
       ]},
-    { id:"boxe", label:"Boxe", emoji:"🥊", color:"var(--chip-boxe)",
+    { id:"boxe", label:"Boxe", color:"var(--boxe)", ink:"#14171C",
       competitions:[
         {id:"wbc", label:"WBC"},
         {id:"wba", label:"WBA"},
@@ -732,13 +347,13 @@
         {id:"wbo", label:"WBO"},
         {id:"card-boxe", label:"Grandes soirées"}
       ]},
-    { id:"mma", label:"MMA", emoji:"🥋", color:"var(--chip-mma)",
+    { id:"mma", label:"MMA", color:"var(--mma)", ink:"#FFFFFF",
       competitions:[
         {id:"ufc", label:"UFC", watch:["rmcsport"]},
         {id:"pfl", label:"PFL", watch:["rmcsport"]},
         {id:"one", label:"ONE Championship", watch:["rmcsport"]}
       ]},
-    { id:"esport", label:"Esport LoL", emoji:"🎮", color:"var(--chip-esport)",
+    { id:"esport", label:"Esport LoL", color:"var(--esport)", ink:"#FFFFFF",
       competitions:[
         {id:"worlds", label:"Worlds", watch:["otp"]},
         {id:"lec", label:"LEC (Europe)", watch:["otp"], watchUnsure:true},
@@ -746,7 +361,7 @@
         {id:"lpl", label:"LPL (Chine)", watch:["lolesports"]},
         {id:"lcs", label:"LCS (Amériques)", watch:["lolesports"]}
       ]},
-    { id:"handball", label:"Handball", emoji:"🤾", color:"var(--chip-handball)",
+    { id:"handball", label:"Handball", color:"var(--handball)", ink:"#FFFFFF",
       competitions:[
         {id:"mondial-hand", label:"Coupe du Monde H/F", watch:["bein"]},
         {id:"euro-hand", label:"Euro H/F"},
@@ -786,16 +401,14 @@
     });
   }
 
-  var NOW = new Date();
-  var TODAY = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate()); // date du jour réelle, recalculée à chaque chargement
+  function startOfToday(){ var now = new Date(); return new Date(now.getFullYear(), now.getMonth(), now.getDate()); }
+  var TODAY = startOfToday(); // recalculé à chaque retour sur l'appli, qui peut rester ouverte plusieurs jours
   function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
   function addDays(d,n){ var r = new Date(d); r.setDate(r.getDate()+n); return r; }
 
-  function fmtUpdatedDate(iso8601){
-    try{
-      var d = new Date(iso8601);
-      return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
-    }catch(e){ return ""; }
+  function fmtUpdated(iso8601){
+    var d = new Date(iso8601);
+    return dayNumber(d)+" "+MONTHS[d.getMonth()]+" à "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
   }
 
   function normalizeEvent(id, data){
@@ -836,11 +449,12 @@
       return r.json();
     }).then(function(data){
       recaps = data;
-      render();
+      refresh();
     }).catch(function(err){ console.error("resumes.json", err); });
   }
 
   function loadEvents(){
+    TODAY = startOfToday();
     loadRecaps();
     fetch("events.json", {cache:"no-cache"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
@@ -849,33 +463,12 @@
       dataMode = "live";
       metaInfo = {updatedAt:data.updatedAt};
       state.events = data.events.map(function(e){ return normalizeEvent(e.id, e); });
-      updateSyncStatus();
-      render();
+      refresh();
       openSharedEvent();
     }).catch(function(err){
       console.error("events.json", err);
-      if(dataMode!=="live"){ dataMode = "fallback"; updateSyncStatus(); }
+      if(dataMode!=="live"){ dataMode = "fallback"; refresh(); }
     });
-  }
-
-  function updateSyncStatus(){
-    var el = document.getElementById("syncStatus");
-    if(!el) return;
-    if(dataMode==="live"){
-      el.className = "sync-status live";
-      var when = "";
-      if(metaInfo && metaInfo.updatedAt){
-        var d = new Date(metaInfo.updatedAt);
-        when = " · maj " + String(d.getDate()).padStart(2,"0") + "/" + String(d.getMonth()+1).padStart(2,"0") + " " + String(d.getHours()).padStart(2,"0") + "h" + String(d.getMinutes()).padStart(2,"0");
-      }
-      el.innerHTML = '<span class="sdot"></span>Données' + when;
-    } else if(dataMode==="fallback"){
-      el.className = "sync-status offline";
-      el.innerHTML = '<span class="sdot"></span>Impossible de charger les événements — vérifie ta connexion';
-    } else {
-      el.className = "sync-status";
-      el.innerHTML = '<span class="sdot"></span>Connexion à la base…';
-    }
   }
 
   /* =========================================================
@@ -897,7 +490,7 @@
                                      (s.id==="mma" && c.id==="ufc");
       });
     });
-    return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps, quickSport:"all",
+    return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps,
              sportOrder:[], compOrder:{}, hideScores:true };
   }
 
@@ -911,7 +504,6 @@
         enabledSports: Object.assign({}, d.enabledSports, parsed.enabledSports||{}),
         enabledComps: Object.assign({}, d.enabledComps, parsed.enabledComps||{}),
         favComps: Object.assign({}, d.favComps, parsed.favComps||{}),
-        quickSport: parsed.quickSport || "all",
         sportOrder: parsed.sportOrder || [],
         compOrder: parsed.compOrder || {},
         hideScores: parsed.hideScores !== false
@@ -925,141 +517,332 @@
 
   var prefs = loadPrefs();
   var state = {
-    view: "day",
+    view: "home",        // "home", "sport", "calendar" ou "settings"
     events: [],
-    dayOffset: 0,      // pour la vue jour (0 = aujourd'hui)
-    weekOffset: 0,      // en semaines
-    monthCursor: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1)
+    heroSport: null,     // sport choisi pour l'encadré ; null = le prochain temps fort
+    sport: null,         // page d'un sport
+    sportPast: false,
+    sportLimit: 30,
+    month: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
+    day: iso(TODAY),
+    openSport: null,     // réglages : sport dont on voit les compétitions
+    confirmReset: false
   };
 
   function compKey(sportId, compId){ return sportId+"::"+compId; }
 
-  function isEventVisible(e){
-    if(!prefs.enabledSports[e.sport]) return false;
-    if(!prefs.enabledComps[compKey(e.sport, e.competition)]) return false;
-    if(prefs.quickSport !== "all" && prefs.quickSport !== e.sport) return false;
-    return true;
-  }
-
-  function eventsForDate(dateStr){
-    // par heure ; à la même heure, dans l'ordre de préférence
-    return sortByPreference(state.events.filter(function(e){ return e.date===dateStr && isEventVisible(e); }))
-      .sort(function(a,b){ return a.time.localeCompare(b.time); });
-  }
-
-  function allEventsForDate(dateStr){
-    // pour compter par sport, indépendant du filtre quick (mais respecte sport/comp actifs)
-    return sortByPreference(state.events.filter(function(e){
-      return e.date===dateStr && prefs.enabledSports[e.sport] && prefs.enabledComps[compKey(e.sport,e.competition)];
-    }));
-  }
-
   /* =========================================================
-     RENDU
+     AFFICHAGE
   ========================================================= */
 
   var DOW_LONG = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
-  var DOW_SHORT = ["dim","lun","mar","mer","jeu","ven","sam"];
+  var DOW_SHORT = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
   var MONTHS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  var MONTHS_SHORT = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 
-  function fmtDayTitle(d){
-    return DOW_LONG[d.getDay()].charAt(0).toUpperCase()+DOW_LONG[d.getDay()].slice(1)+" "+d.getDate()+" "+MONTHS[d.getMonth()];
-  }
-  function sameDate(a,b){ return iso(a)===iso(b); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+  function dayOf(e){ return new Date(e.date+"T00:00:00"); }
+  function dayNumber(d){ return d.getDate()===1 ? "1er" : d.getDate(); }
+  function longDate(d){ return DOW_LONG[d.getDay()]+" "+dayNumber(d)+" "+MONTHS[d.getMonth()]; }
+  function shortDate(d){ return DOW_SHORT[d.getDay()]+" "+dayNumber(d)+" "+MONTHS_SHORT[d.getMonth()]; }
+  function hasTime(e){ return /^\d\d:\d\d$/.test(e.time); }
+  function daysUntil(e){ return Math.round((dayOf(e)-TODAY)/86400000); }
+  function plural(n, word){ return n+" "+word+(n>1?"s":""); }
 
-  function starIcon(){
-    return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.86 6.26 6.84.69-5.17 4.62 1.5 6.74L12 17.4l-6.03 3.51 1.5-6.74L2.3 9.55l6.84-.69L12 2.6z"/></svg>';
-  }
+  function icon(path, cls){ return '<svg class="ic '+(cls||"")+'" viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>'; }
+  var PLAY = '<path d="M8 5.5v13l10.5-6.5z"/>';
+  var STAR = '<path d="M12 2.6l2.86 6.26 6.84.69-5.17 4.62 1.5 6.74L12 17.4l-6.03 3.51 1.5-6.74L2.3 9.55l6.84-.69z"/>';
+  var EYE = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  var EYE_OFF = '<path d="M4 4l16 16M9.9 5.2A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.4 7.4A16.6 16.6 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.3-1"/>';
+  var LEFT = '<path d="M15 6l-6 6 6 6"/>', RIGHT = '<path d="M9 6l6 6-6 6"/>', CLOSE = '<path d="M6 6l12 12M6 18L18 6"/>';
+  var BELL = '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4"/>';
+  var SHARE = '<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/>';
+  var GRIP = '<path d="M5 9h14M5 15h14"/>';
 
-  function statusBadge(e){
-    if(e.status==="live") return '<span class="status-badge live"><span class="live-pulse"></span>'+(e.liveMinute?e.liveMinute:'Direct')+'</span>';
-    if(e.status==="finished") return '<span class="status-badge finished">Terminé</span>';
-    return '<span class="status-badge upcoming">À venir</span>';
-  }
+  function paint(sportId){ var s = sportOf(sportId); return 'style="background:'+s.color+';color:'+s.ink+'"'; }
 
-  // Boutons vers le diffuseur, tant que l'évènement n'est pas terminé.
-  function watchLinks(e, comp){
-    if(e.status==="finished") return "";
-    var source = e.watch ? e : comp;
-    var channels = (source.watch || []).map(function(id){ return BROADCASTERS[id]; }).filter(Boolean);
-    if(!channels.length) return '<div class="ec-watch"><span class="watch-note">Diffuseur en France pas encore connu</span></div>';
-    var html = '<div class="ec-watch">';
-    channels.forEach(function(b){
-      html += '<a class="watch-btn" href="'+b.url+'" target="_blank" rel="noopener" aria-label="Regarder sur '+b.label+'">';
-      html += '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>'+b.label+'</a>';
-    });
-    if(source.watchUnsure) html += '<span class="watch-note">à confirmer</span>';
-    return html + '</div>';
+  /* Découpe un titre d'events.json : les deux adversaires (ou le nom et l'étape),
+     sans les précisions entre parenthèses ni « horaire à confirmer ».
+     "LEC Hiver 2027 — Fnatic – SK Gaming" donne ["Fnatic", "SK Gaming"]. */
+  function splitTitle(e){
+    var parens = /\s*\([^()]*(\([^()]*\)[^()]*)*\)\s*$/;
+    var text = e.title.replace(parens, "").replace(/\s*[—,;] (horaires?|affiches) [^—;]*$/, "").replace(/ ; .*$/, "").replace(parens, "");
+    var parts = text.split(" — "), main = parts.pop(), prefix = parts.join(" — ");
+    var duel = main.split(/ – | vs\. /);
+    if(duel.length===2){
+      var stage = duel[0].split(" : ");
+      duel[0] = stage.pop();
+      return {lines:duel, duel:true, stage:stage.join(" : ")};
+    }
+    var gp = main.match(/^(.*), (GP .*)$/);
+    if(gp) return {lines:[gp[2].replace(" : ", " "), gp[1]], duel:false, stage:""};
+    if(compLabel(e).indexOf(prefix)===0) prefix = ""; // "MotoGP — Course" : la compétition est déjà affichée
+    return {lines:prefix ? [prefix, main] : [main], duel:false, stage:""};
   }
-
-  // Bouton vers le résumé vidéo d'un évènement terminé.
-  function recapLink(e){
-    var recap = e.status==="finished" && recaps[e.id];
-    if(!recap) return "";
-    return '<div class="ec-watch"><a class="watch-btn recap" href="'+recap.url+'" target="_blank" rel="noopener" aria-label="Voir le résumé vidéo sur '+recap.source+'">'+
-      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Voir le résumé</a>'+
-      '<span class="watch-note">'+recap.source+'</span></div>';
+  function oneLine(e){ var t = splitTitle(e); return t.lines.join(t.duel ? " – " : ", "); }
+  function noteOf(e){
+    if(e.title.indexOf(") ; ")>0) return e.title; // plusieurs combats à l'affiche
+    var m = e.title.match(/\(([^()]*(\([^()]*\)[^()]*)*)\)\s*$/); return m ? cap(m[1]) : "";
   }
-
-  // Score d'un match terminé : masqué par défaut, le bouton l'affiche ou le remasque.
-  var revealed = {};
-  function resultLine(e){
-    if(!e.result) return "";
-    var hideable = e.status==="finished" && prefs.hideScores, shown = !hideable || revealed[e.id];
-    return '<div class="ec-result"><span class="rlabel">'+(e.status==="live"?"Score":"Résultat")+'</span>'+
-      (shown ? e.result+' ' : '')+
-      (hideable ? '<button class="reveal-btn" data-reveal="'+e.id+'" aria-label="'+(shown?"Masquer":"Afficher")+' le résultat">'+(shown?"Masquer":"Afficher")+'</button>' : '')+'</div>';
-  }
-  document.addEventListener("click", function(ev){
-    var btn = ev.target.closest("[data-reveal]");
-    if(!btn) return;
-    var id = btn.getAttribute("data-reveal"), card = btn.closest(".event-card");
-    revealed[id] = !revealed[id];
-    btn.closest(".ec-result").outerHTML = resultLine(state.events.find(function(e){ return e.id===id; }));
-    card.querySelector("[data-reveal]").focus({preventScroll:true});
-  });
+  function compLabel(e){ return compOf(e.sport, e.competition).label; }
 
   // Début de l'évènement ; les heures d'events.json sont celles de Paris.
-  function startsLater(e){
-    if(e.status!=="upcoming" || !/^\d\d:\d\d$/.test(e.time)) return false;
-    var paris = new Date().toLocaleString("sv-SE", {timeZone:"Europe/Paris"}); // "2027-01-02 21:00:00"
-    return e.date+" "+e.time > paris.slice(0,16);
+  function parisNow(){ return new Date().toLocaleString("sv-SE", {timeZone:"Europe/Paris"}).slice(0,16); } // "2027-01-02 21:00"
+  function startsLater(e){ return e.status==="upcoming" && hasTime(e) && e.date+" "+e.time > parisNow(); }
+  // À venir, ou sans horaire connu mais pas encore passé.
+  function isNext(e){ return e.status==="upcoming" && (hasTime(e) ? startsLater(e) : e.date>=iso(TODAY)); }
+
+  function isEnabled(e){ return prefs.enabledSports[e.sport] && prefs.enabledComps[compKey(e.sport, e.competition)]; }
+  function isFav(e){ return !!prefs.favComps[compKey(e.sport, e.competition)]; }
+  // Par date et heure ; à la même heure, favoris puis ordre de préférence.
+  function chronological(events){
+    return sortByPreference(events).sort(function(a,b){
+      return a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || isFav(b)-isFav(a);
+    });
+  }
+  function eventsForDate(dateStr){
+    return chronological(state.events.filter(function(e){ return e.date===dateStr && isEnabled(e); }));
+  }
+  function enabledSports(){ return orderedSports().filter(function(s){ return prefs.enabledSports[s.id]; }); }
+
+  /* ---------- Morceaux communs ---------- */
+
+  function channelsOf(e){
+    var source = e.watch ? e : compOf(e.sport, e.competition);
+    return {
+      list:(source.watch || []).map(function(id){ return BROADCASTERS[id]; }).filter(Boolean),
+      unsure:source.watchUnsure
+    };
+  }
+  function channelLink(b, cls, text){
+    return '<a class="'+cls+'" href="'+b.url+'" target="_blank" rel="noopener" aria-label="Regarder sur '+b.label+'">'+icon(PLAY,"full")+text+b.label+'</a>';
   }
 
-  function broadcastOf(e){
-    var source = e.watch ? e : compOf(e.sport, e.competition);
-    var labels = (source.watch || []).map(function(id){ return BROADCASTERS[id]; }).filter(Boolean).map(function(b){ return b.label; });
-    return labels.length ? labels.join(" et ")+(source.watchUnsure ? " (à confirmer)" : "") : "";
+  // Score d'un match terminé : masqué par défaut, le même bouton l'affiche puis le remasque.
+  var revealed = {};
+  function canHide(e){ return !!e.result && e.status==="finished" && prefs.hideScores; }
+  function scoreShown(e){ return !!e.result && (!canHide(e) || !!revealed[e.id]); }
+  // Les adversaires l'un sous l'autre, avec le score en face s'il est affiché.
+  function duelLines(e){
+    var t = splitTitle(e), shown = scoreShown(e), score = shown && t.duel && e.result.match(/^(\d+) – (\d+)$/);
+    var html = t.lines.map(function(line, i){
+      return '<span class="duel"><span>'+esc(line)+'</span>'+(score ? '<span>'+score[i+1]+'</span>' : '')+'</span>';
+    }).join("");
+    return {html:html, result:shown && !score ? e.result : ""};
   }
+  function longClass(e){ return splitTitle(e).lines.some(function(l){ return l.length>19; }) ? ' class="long"' : ''; }
+
+  function chips(selected, attr){
+    return '<div class="chips">'+enabledSports().map(function(s){
+      var on = s.id===selected;
+      return '<button '+attr+'="'+s.id+'" aria-pressed="'+on+'"'+(on ? ' '+paint(s.id) : '')+'>'+s.label+'</button>';
+    }).join("")+'</div>';
+  }
+
+  // Ligne : une tuile à la couleur du sport (heure, ou jours restants), puis le match.
+  function row(e, tile, when, attr){
+    return '<button class="row" '+(attr || 'data-open="'+e.id+'"')+'><span class="tile" '+paint(e.sport)+'>'+tile+'</span>'+
+      '<span class="what"><span class="comp">'+compLabel(e)+'</span><span class="name">'+esc(oneLine(e))+'</span>'+
+      (when ? '<span class="when">'+when+'</span>' : '')+'</span>'+
+      (e.important ? '<span class="star" role="img" aria-label="À ne pas manquer">'+icon(STAR,"full s")+'</span>' : '')+'</button>';
+  }
+  function timeTile(e){
+    if(e.status==="live") return '<b>'+esc(e.liveMinute || "Direct")+'</b>en direct';
+    if(e.status==="finished") return (hasTime(e) ? '<b>'+e.time+'</b>' : '')+'terminé';
+    return hasTime(e) ? '<b>'+e.time+'</b>' : 'heure à confirmer';
+  }
+  function daysTile(e){
+    var n = daysUntil(e);
+    if(n===0) return hasTime(e) ? '<b>'+e.time+'</b>aujourd\'hui' : 'aujourd\'hui';
+    return '<b class="big">'+n+'</b>'+(n>1 ? "jours" : "jour");
+  }
+  function whenText(e, date){ return cap(date)+(hasTime(e) ? " à "+e.time : ", horaire à confirmer"); }
+
+  /* ---------- À la une ---------- */
+
+  function headline(sportId){
+    var next = chronological(state.events.filter(function(e){
+      return isEnabled(e) && (e.status==="live" || isNext(e)) && (!sportId || e.sport===sportId);
+    }));
+    return next.find(function(e){ return e.important; }) || next[0];
+  }
+
+  function heroCard(e){
+    var n = daysUntil(e), channels = channelsOf(e), count;
+    if(e.status==="live") count = '<div class="count hour"><b>Direct</b></div>';
+    else if(n===0) count = '<div class="count hour"><b>'+(hasTime(e) ? e.time : "Jour J")+'</b>aujourd\'hui</div>';
+    else count = '<div class="count"><b>'+n+'</b>'+(n>1 ? "jours" : "jour")+'</div>';
+    return '<section class="hero" '+paint(e.sport)+'><button class="open" data-open="'+e.id+'" aria-label="Voir la fiche : '+esc(oneLine(e))+'"></button>'+
+      '<div class="comp">'+compLabel(e)+'</div><h2'+longClass(e)+'>'+splitTitle(e).lines.map(function(l){ return '<span>'+esc(l)+'</span>'; }).join("")+'</h2>'+
+      '<div class="low"><div class="when">'+whenText(e, longDate(dayOf(e)))+'</div>'+
+      (channels.list.length ? '<div class="channels">'+channelLink(channels.list[0], "channel", "")+'</div>' : '')+'</div>'+count+'</section>';
+  }
+
+  function recapCard(e){
+    var recap = recaps[e.id], d = duelLines(e), n = -daysUntil(e);
+    var day = n===0 ? "aujourd'hui" : n===1 ? "hier" : DOW_LONG[dayOf(e).getDay()];
+    return '<div class="recap"><div class="top" '+paint(e.sport)+'>'+compLabel(e)+', '+day+'</div>'+
+      '<button class="names" data-open="'+e.id+'">'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+
+      '<div class="bar">'+(recap ? '<a href="'+recap.url+'" target="_blank" rel="noopener" aria-label="Voir le résumé vidéo sur '+esc(recap.source)+'">'+icon(PLAY,"full s")+'Résumé</a>' : '')+
+      (canHide(e) ? '<button data-reveal="'+e.id+'">'+(revealed[e.id] ? "Masquer" : "Score")+'</button>' : '')+'</div></div>';
+  }
+
+  function renderHome(){
+    if(dataMode==="loading") return '<p class="notice">Chargement des évènements…</p>';
+    if(dataMode==="fallback") return '<p class="notice">Impossible de charger les évènements. Vérifiez votre connexion, puis rouvrez l\'appli.</p>';
+    if(!enabledSports().length) return '<p class="notice">Aucun sport n\'est activé. Choisissez les vôtres dans les réglages.</p>';
+
+    if(state.heroSport && !prefs.enabledSports[state.heroSport]) state.heroSport = null;
+    var top = headline(state.heroSport), today = iso(TODAY), html = "";
+    html += chips(state.heroSport || (top && top.sport), "data-hero");
+    html += top ? heroCard(top) : '<p class="notice">Aucune date connue pour ce sport.</p>';
+
+    [[0,"Aujourd'hui",6],[1,"Demain",3]].forEach(function(d){
+      var date = addDays(TODAY, d[0]), events = eventsForDate(iso(date));
+      if(!events.length) return;
+      // Jour chargé : les plus importants seulement, la suite est dans le calendrier.
+      var weight = function(e){ return (e.status==="live" ? 8 : 0)+(e.status==="finished" ? 0 : 4)+(e.important ? 2 : 0)+(isFav(e) ? 1 : 0); };
+      var kept = sortByPreference(events.slice()).sort(function(a,b){ return weight(b)-weight(a); }).slice(0, d[2]);
+      html += '<h2 class="section">'+d[1]+' <small>'+longDate(date)+'</small></h2><div class="rows">'+
+        events.filter(function(e){ return kept.indexOf(e)>=0; }).map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
+      if(events.length>kept.length) html += '<button class="wide-btn" data-see-day="'+iso(date)+'">Voir les '+events.length+' évènements</button>';
+    });
+
+    var since = iso(addDays(TODAY, -3));
+    var past = chronological(state.events.filter(function(e){
+      return isEnabled(e) && e.status==="finished" && e.date>=since && e.date<=today && (e.result || recaps[e.id]);
+    })).reverse();
+    // Les vidéos d'abord : c'est ce qui se rattrape.
+    past = past.filter(function(e){ return recaps[e.id]; }).concat(past.filter(function(e){ return !recaps[e.id]; })).slice(0, 15);
+    if(past.length) html += '<h2 class="section">À rattraper</h2><div class="recaps">'+past.map(recapCard).join("")+'</div>';
+
+    html += '<h2 class="section">Prochain rendez-vous</h2><div class="rows">';
+    enabledSports().forEach(function(s){
+      var next = chronological(state.events.filter(function(e){ return e.sport===s.id && isEnabled(e) && isNext(e); }));
+      var e = next.find(isFav) || next[0];
+      if(e) html += row(e, daysTile(e), whenText(e, shortDate(dayOf(e))), 'data-sport="'+s.id+'"');
+    });
+    return html+'</div>';
+  }
+
+  /* ---------- Page d'un sport ---------- */
+
+  function renderSport(){
+    var s = sportOf(state.sport), top = headline(s.id), past = state.sportPast;
+    var events = chronological(state.events.filter(function(e){ return e.sport===s.id && isEnabled(e) && (past ? e.status==="finished" : e.status==="live" || isNext(e)); }));
+    if(past) events.reverse();
+    var html = '<div class="sport-head" '+paint(s.id)+'><h2>'+s.label+'</h2><p>'+
+      (top ? esc(oneLine(top))+'<br>'+(top.status==="live" ? "en direct" : daysUntil(top)>0 ? "dans "+plural(daysUntil(top), "jour") : "aujourd'hui") : "Aucune date connue")+'</p></div>';
+    html += chips(s.id, "data-sport");
+    html += '<div class="switcher"><button data-past="0" aria-pressed="'+!past+'">À venir</button><button data-past="1" aria-pressed="'+past+'">Résultats</button></div>';
+    if(!events.length) html += '<p class="notice">'+(past ? "Aucun résultat pour le moment." : "Aucune date connue.")+'</p>';
+    html += '<div class="rows">'+events.slice(0, state.sportLimit).map(function(e){
+      var d = dayOf(e);
+      return row(e, DOW_SHORT[d.getDay()]+'<b>'+d.getDate()+'</b>'+MONTHS_SHORT[d.getMonth()], past ? "" : hasTime(e) ? e.time : "horaire à confirmer");
+    }).join("")+'</div>';
+    if(events.length>state.sportLimit) html += '<button class="wide-btn" id="more">Voir la suite</button>';
+    return html;
+  }
+
+  /* ---------- Calendrier ---------- */
+
+  function renderCalendar(){
+    var first = state.month, y = first.getFullYear(), m = first.getMonth();
+    var lead = (first.getDay()+6)%7, length = new Date(y, m+1, 0).getDate(); // lundi = 0
+    var html = '<div class="dow"><span>lun.</span><span>mar.</span><span>mer.</span><span>jeu.</span><span>ven.</span><span>sam.</span><span>dim.</span></div><div class="grid">';
+    for(var i=0;i<lead;i++) html += '<span></span>';
+    for(var n=1;n<=length;n++){
+      var d = new Date(y, m, n), key = iso(d), events = sortByPreference(eventsForDate(key)), sports = [];
+      events.forEach(function(e){ if(sports.indexOf(e.sport)<0) sports.push(e.sport); });
+      html += '<button class="cell'+(events.length ? "" : " none")+(key===iso(TODAY) ? " today" : "")+'" data-day="'+key+'" aria-pressed="'+(key===state.day)+'"'+
+        (sports.length ? ' '+paint(sports[0]) : '')+' aria-label="'+longDate(d)+', '+(events.length ? plural(events.length, "évènement") : "rien de suivi")+'">'+n+
+        '<span class="dots">'+sports.slice(1,5).map(function(){ return '<i></i>'; }).join("")+'</span></button>';
+    }
+    html += '</div>';
+    var day = new Date(state.day+"T00:00:00"), list = eventsForDate(state.day);
+    html += '<h2 class="section">'+cap(longDate(day))+' <small>'+(list.length ? plural(list.length, "évènement") : "rien de suivi")+'</small></h2>';
+    return html+'<div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
+  }
+  function showMonth(date){
+    state.month = new Date(date.getFullYear(), date.getMonth(), 1);
+    var prefix = iso(state.month).slice(0,8), today = iso(TODAY);
+    // Le jour choisi : aujourd'hui s'il est dans ce mois, sinon le premier jour avec un évènement.
+    var days = state.events.filter(function(e){ return isEnabled(e) && e.date.indexOf(prefix)===0; }).map(function(e){ return e.date; }).sort();
+    state.day = today.indexOf(prefix)===0 ? today : days[0] || iso(state.month);
+  }
+
+  /* ---------- Fiche du match ---------- */
 
   // Message pour les amis. Jamais le score, pour ne rien gâcher.
   function shareText(e){
-    var title = e.title.replace(/\s*\([^()]*(\([^()]*\)[^()]*)*\)\s*$/, "").replace(/\s*[—,;] horaires? [^—;]*$/, "");
-    var comp = compOf(e.sport, e.competition).label.replace(/ \(.*/, ""), day = fmtDayTitle(new Date(e.date+"T00:00:00")).toLowerCase();
-    var text = title + (title.indexOf(comp)<0 ? " ("+comp+")" : "") + ", " + day;
-    text += /^\d\d:\d\d$/.test(e.time) ? " à "+e.time.replace(":", "h").replace("h00", "h") : ", horaire à confirmer";
-    var channel = broadcastOf(e);
-    if(e.status!=="finished" && channel) text += " sur "+channel;
+    var comp = compLabel(e).replace(/ \(.*/, ""), title = oneLine(e), channels = channelsOf(e);
+    var text = title+(title.indexOf(comp)<0 ? " ("+comp+")" : "")+", "+longDate(dayOf(e));
+    text += hasTime(e) ? " à "+e.time.replace(":", "h").replace("h00", "h") : ", horaire à confirmer";
+    if(e.status!=="finished" && channels.list.length)
+      text += " sur "+channels.list.map(function(b){ return b.label; }).join(" et ")+(channels.unsure ? " (à confirmer)" : "");
     return text;
   }
 
   // Rappels, en minutes avant le début ; les mêmes que DELAIS dans maj/rappels.py.
-  var RAPPELS = [[5,"5 min avant"],[15,"15 min avant"],[60,"1 h avant"]];
+  var RAPPELS = [[5,"5 min"],[15,"15 min"],[60,"1 h"]];
 
-  function actionButtons(e){
-    var html = '<div class="ec-actions"><button class="action-btn" data-share="'+e.id+'">'+
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg><span aria-live="polite">Partager</span></button>';
-    if(startsLater(e)){
-      html += '<button class="action-btn" data-remind="'+e.id+'" aria-expanded="false">'+
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4"/></svg>Me rappeler</button>';
+  function sheetHtml(e){
+    var d = duelLines(e), t = splitTitle(e), channels = channelsOf(e), recap = e.status==="finished" && recaps[e.id], note = noteOf(e);
+    var html = '<div class="sheet-head" '+paint(e.sport)+'><div class="line"><span>'+compLabel(e)+(t.stage ? ", "+esc(t.stage) : "")+'</span>'+
+      '<button class="round-btn" id="closeSheet" aria-label="Fermer">'+icon(CLOSE)+'</button></div>'+
+      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(d.result ? esc(d.result)+'<br>' : '')+whenText(e, longDate(dayOf(e)))+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
+    if(canHide(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(revealed[e.id] ? icon(EYE_OFF)+"Masquer le score" : icon(EYE)+"Afficher le score")+'</button>';
+    if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+'Voir le résumé</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le score dans le titre.</p>';
+    if(e.status!=="finished"){
+      html += channels.list.map(function(b){ return channelLink(b, "main-btn", "Regarder sur "); }).join("");
+      if(!channels.list.length) html += '<p class="note">Diffuseur en France pas encore connu.</p>';
+      else if(channels.unsure) html += '<p class="note">Diffuseur à confirmer.</p>';
     }
-    return html + '</div>';
+    if(startsLater(e)) html += '<div class="box"><div class="t">'+icon(BELL)+'Me rappeler avant le début</div><div id="reminder"></div></div>';
+    html += '<button class="main-btn soft" data-share="'+e.id+'">'+icon(SHARE)+'<span aria-live="polite">Partager</span></button>';
+    if(note) html += '<p class="note">'+esc(note)+'.</p>';
+    return html+'</div>';
   }
 
-  document.addEventListener("click", function(ev){
-    var btn = ev.target.closest("[data-share]");
-    if(!btn) return;
-    var e = state.events.find(function(x){ return x.id===btn.getAttribute("data-share"); });
+  var sheetEvent = null, sheetOpener = null;
+  function openSheet(id){
+    var e = eventById(id);
+    if(!e) return;
+    sheetOpener = document.activeElement;
+    sheetEvent = id;
+    var sheet = document.getElementById("sheet");
+    sheet.innerHTML = sheetHtml(e);
+    sheet.setAttribute("aria-label", oneLine(e));
+    sheet.scrollTop = 0;
+    document.getElementById("overlay").classList.add("open");
+    document.body.classList.add("locked");
+    sheet.focus({preventScroll:true});
+    if(startsLater(e)) showReminders(e);
+  }
+  function closeSheet(){
+    if(!sheetEvent) return;
+    sheetEvent = null;
+    document.getElementById("overlay").classList.remove("open");
+    document.body.classList.remove("locked");
+    if(sheetOpener && sheetOpener.isConnected) sheetOpener.focus({preventScroll:true});
+  }
+
+  // Les fichiers sont écrits par maj/rappels.py. Lien simple, sans target ni
+  // download : c'est ainsi que l'iPhone propose « Ajouter au calendrier ».
+  function showReminders(e){
+    var box = document.getElementById("reminder");
+    fetch("rappels/"+e.id+"-"+RAPPELS[0][0]+".ics", {method:"HEAD", cache:"no-cache"}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      box.innerHTML = '<div class="delays">'+RAPPELS.map(function(d){ return '<a href="rappels/'+e.id+'-'+d[0]+'.ics" aria-label="'+d[1]+' avant">'+d[1]+'</a>'; }).join("")+'</div>'+
+        '<p class="note">L\'alerte s\'ajoute au calendrier de votre téléphone et sonne même appli fermée.</p>';
+    }).catch(function(){
+      box.innerHTML = '<p class="note">Rappel indisponible pour le moment. Vérifiez votre connexion ou réessayez demain.</p>';
+    });
+  }
+
+  function share(btn){
+    var e = eventById(btn.getAttribute("data-share"));
     var data = {text:shareText(e), url:location.origin+location.pathname+"#"+e.id};
     if(navigator.share){
       navigator.share(data).catch(function(err){ if(err.name!=="AbortError") console.error("partage", err); });
@@ -1071,428 +854,193 @@
     }, function(){ label.textContent = "Copie impossible"; }).then(function(){
       setTimeout(function(){ label.textContent = "Partager"; }, 2500);
     });
-  });
+  }
 
-  // Les fichiers sont écrits par maj/rappels.py. Lien simple, sans target ni
-  // download : c'est ainsi que l'iPhone propose « Ajouter au calendrier ».
-  document.addEventListener("click", function(ev){
-    var btn = ev.target.closest("[data-remind]");
-    if(!btn) return;
-    var row = btn.closest(".ec-actions"), open = row.querySelector(".remind-choices");
-    btn.setAttribute("aria-expanded", String(!open));
-    if(open){ open.remove(); return; }
-    var id = btn.getAttribute("data-remind"), box = document.createElement("div");
-    box.className = "remind-choices";
-    row.appendChild(box);
-    fetch("rappels/"+id+"-"+RAPPELS[0][0]+".ics", {method:"HEAD", cache:"no-cache"}).then(function(r){
-      if(!r.ok) throw new Error("HTTP "+r.status);
-      box.innerHTML = RAPPELS.map(function(d){ return '<a href="rappels/'+id+'-'+d[0]+'.ics">'+d[1]+'</a>'; }).join("")+
-        '<span class="watch-note">L\'alerte s\'ajoute au calendrier de votre téléphone.</span>';
-    }).catch(function(){
-      box.innerHTML = '<span class="watch-note">Rappel indisponible pour le moment. Vérifiez votre connexion ou réessayez demain.</span>';
-    });
-  });
-
-  // Lien partagé (#identifiant) : ouvre le jour de l'évènement et le montre.
+  // Lien partagé (#identifiant) : ouvre la fiche de l'évènement.
   function openSharedEvent(){
     var id = decodeURIComponent(location.hash.slice(1));
-    var e = id && state.events.find(function(x){ return x.id===id; });
-    if(!e) return;
+    if(!id || !eventById(id)) return;
     history.replaceState(null, "", location.pathname);
-    state.view = "day";
-    state.dayOffset = Math.round((new Date(e.date+"T00:00:00")-TODAY)/86400000);
-    prefs.quickSport = "all";
+    openSheet(id);
+  }
+
+  /* ---------- Réglages ---------- */
+
+  function switchButton(attr, on, label){
+    return '<button class="switch" role="switch" '+attr+' aria-checked="'+!!on+'" aria-label="'+label+'"><i></i></button>';
+  }
+  function gripButton(label){ return '<button class="grip" data-grip aria-label="Déplacer '+label+' (flèches haut et bas)">'+icon(GRIP)+'</button>'; }
+
+  function renderSettings(){
+    var html = '<div class="panel"><div class="setting"><div><b>Masquer les scores</b><p class="note">Un toucher les affiche, un autre les remasque.</p></div>'+
+      switchButton('id="hideScores"', prefs.hideScores, "Masquer les scores")+'</div>';
+    html += '<div class="setting"><div><b>Thème</b></div><div class="themes" role="group" aria-label="Thème">'+[["auto","Auto"],["light","Clair"],["dark","Sombre"]].map(function(t){
+      return '<button data-theme-choice="'+t[0]+'" aria-pressed="'+(window.matchendaTheme.get()===t[0])+'">'+t[1]+'</button>';
+    }).join("")+'</div></div></div>';
+    html += '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre. Touchez un sport pour choisir ses compétitions. L\'étoile met une compétition en premier dans « Prochain rendez-vous ».</p>';
+    html += '<div class="panel" data-list="sports">'+orderedSports().map(function(s){
+      var open = state.openSport===s.id;
+      var item = '<div class="sport-item" data-item="'+s.id+'"><div class="item-line">'+gripButton(s.label)+
+        '<button class="label" data-expand="'+s.id+'" aria-expanded="'+open+'"><i style="background:'+s.color+'"></i>'+s.label+'<small>'+s.competitions.length+' comp.</small></button>'+
+        switchButton('data-sport-switch="'+s.id+'"', prefs.enabledSports[s.id], s.label)+'</div>';
+      if(open) item += '<div class="comps" data-list="'+s.id+'">'+orderedComps(s).map(function(c){
+        var key = compKey(s.id, c.id), fav = !!prefs.favComps[key];
+        return '<div class="item-line" data-item="'+c.id+'">'+gripButton(c.label)+'<span>'+c.label+'</span>'+
+          '<button class="fav" data-fav="'+key+'" aria-pressed="'+fav+'" aria-label="Favori : '+c.label+'">'+icon(STAR,"full")+'</button>'+
+          switchButton('data-comp-switch="'+key+'"', prefs.enabledComps[key], c.label)+'</div>';
+      }).join("")+'</div>';
+      return item+'</div>';
+    }).join("")+'</div>';
+    html += '<button class="wide-btn" id="reset">'+(state.confirmReset ? "Toucher encore pour tout réinitialiser" : "Réinitialiser les réglages")+'</button>';
+    html += '<p class="foot">'+(metaInfo && metaInfo.updatedAt ? 'Calendrier mis à jour le '+fmtUpdated(metaInfo.updatedAt)+'. ' : '')+
+      'Heures de Paris. Sources : MotoGP, WorldSBK, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF.</p>';
+    return html;
+  }
+
+  function saveOrder(list, ids){
+    if(list==="sports") prefs.sportOrder = ids; else prefs.compOrder[list] = ids;
+    savePrefs();
+  }
+  function itemsOf(list){ return Array.prototype.filter.call(list.children, function(x){ return x.hasAttribute("data-item"); }); }
+  function idsOf(list){ return itemsOf(list).map(function(x){ return x.getAttribute("data-item"); }); }
+
+  // Glisser la poignée : la ligne suit le doigt et change de place quand elle dépasse le milieu
+  // de sa voisine. C'est la voisine qu'on déplace : sortir la ligne du document couperait le geste.
+  document.addEventListener("pointerdown", function(ev){
+    var grip = ev.target.closest("[data-grip]");
+    if(!grip || ev.button) return;
+    var item = grip.closest("[data-item]"), list = item.parentNode, startY = ev.clientY;
+    grip.setPointerCapture(ev.pointerId);
+    item.classList.add("dragging");
+    function move(e){
+      var y = e.clientY, before = item.previousElementSibling, after = item.nextElementSibling;
+      item.style.transform = "translateY("+(y-startY)+"px)";
+      var box = item.getBoundingClientRect(), top = item.offsetTop, other;
+      if(before && box.top < (other = before.getBoundingClientRect()).top + other.height/2) list.insertBefore(before, item.nextElementSibling);
+      else if(after && box.bottom > (other = after.getBoundingClientRect()).top + other.height/2) list.insertBefore(after, item);
+      else return;
+      startY += item.offsetTop-top; // la ligne a changé de place : elle reste sous le doigt
+      item.style.transform = "translateY("+(y-startY)+"px)";
+    }
+    function end(){
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", end);
+      grip.removeEventListener("pointercancel", end);
+      item.classList.remove("dragging");
+      item.style.transform = "";
+      saveOrder(list.getAttribute("data-list"), idsOf(list));
+    }
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
+  });
+
+  /* ---------- Navigation ---------- */
+
+  function eventById(id){ return state.events.find(function(e){ return e.id===id; }); }
+
+  function go(view){
+    state.view = view;
+    state.confirmReset = false;
     render();
-    var card = document.querySelector('[data-share="'+e.id+'"]');
-    if(card) card.closest(".event-card").scrollIntoView({block:"center"});
+    window.scrollTo(0, 0);
   }
 
-  function eventCard(e){
-    var s = sportOf(e.sport), c = compOf(e.sport, e.competition);
-    var isImp = e.important;
-    var html = '<div class="event-card'+(isImp?' important':'')+'">';
-    html += '<div class="ec-top">';
-    html += '<span class="sport-chip"><span class="dot" style="background:'+s.color+'"></span>'+s.emoji+' '+s.label+'</span>';
-    html += '<span class="comp-name">'+c.label+'</span>';
-    if(isImp) html += '<span class="star" title="Évènement important">'+starIcon()+'</span>';
-    html += '</div>';
-    html += '<div class="ec-title">'+e.title+'</div>';
-    html += '<div class="ec-venue">'+e.venue+'</div>';
-    html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">'+statusBadge(e)+'<span class="tnum mono" style="font-size:12px;color:var(--muted);font-weight:600;">'+e.time+'</span></div>';
-    html += resultLine(e);
-    html += watchLinks(e, c);
-    html += recapLink(e);
-    html += actionButtons(e);
-    html += '</div>';
-    return html;
-  }
+  function render(){
+    var bar = document.getElementById("topbar"), main = document.getElementById("main"), sport = state.view==="sport" && sportOf(state.sport);
+    bar.style.backgroundColor = sport ? sport.color : "";
+    bar.style.color = sport ? sport.ink : "";
+    if(sport) bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
+    else if(state.view==="calendar") bar.innerHTML = '<h1>'+cap(MONTHS[state.month.getMonth()])+' '+state.month.getFullYear()+'</h1>'+
+      '<button class="link-btn" id="today">Aujourd\'hui</button>'+
+      '<button class="round-btn" data-month="-1" aria-label="Mois précédent">'+icon(LEFT)+'</button><button class="round-btn" data-month="1" aria-label="Mois suivant">'+icon(RIGHT)+'</button>';
+    else bar.innerHTML = '<h1>'+(state.view==="settings" ? "Réglages" : "À la une")+'</h1>';
 
-  function renderQuickFilters(){
-    var el = document.getElementById("quickfilters");
-    var html = '<button class="qf-chip'+(prefs.quickSport==="all"?" active":"")+'" data-qf="all">Tous</button>';
-    orderedSports().forEach(function(s){
-      if(!prefs.enabledSports[s.id]) return;
-      html += '<button class="qf-chip'+(prefs.quickSport===s.id?" active":"")+'" data-qf="'+s.id+'"><span class="dot" style="background:'+s.color+'"></span>'+s.emoji+' '+s.label+'</button>';
-    });
-    el.innerHTML = html;
-    el.querySelectorAll(".qf-chip").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        prefs.quickSport = btn.getAttribute("data-qf");
-        savePrefs();
-        render();
-      });
+    main.innerHTML = sport ? renderSport() : state.view==="calendar" ? renderCalendar() : state.view==="settings" ? renderSettings() : renderHome();
+    var chosen = main.querySelector('.chips [aria-pressed="true"]');
+    if(chosen) chosen.parentNode.scrollLeft = chosen.offsetLeft-(chosen.parentNode.clientWidth-chosen.offsetWidth)/2;
+    document.querySelectorAll("#tabbar button").forEach(function(b){
+      if(b.getAttribute("data-go")===(sport ? "home" : state.view)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
   }
 
-  function renderDay(){
-    var d = addDays(TODAY, state.dayOffset);
-    var dateStr = iso(d);
-    var evts = eventsForDate(dateStr);
-    var live = evts.filter(function(e){return e.status==="live";});
-    var rest = evts.filter(function(e){return e.status!=="live";});
-
-    var html = '<div class="daytitle">';
-    html += '<div style="display:flex;align-items:center;gap:10px;">';
-    html += '<button class="icon-btn" id="dayPrev" style="width:32px;height:32px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>';
-    html += '<div style="flex:1;"><div class="big">'+ (state.dayOffset===0? "Aujourd'hui" : fmtDayTitle(d)) +'</div>';
-    html += '<div class="date-sub">'+(state.dayOffset===0? fmtDayTitle(d) : '')+(evts.length? (evts.length+' évènement'+(evts.length>1?'s':'')+' à suivre') : 'Aucun évènement suivi')+'</div></div>';
-    html += '<button class="icon-btn" id="dayNext" style="width:32px;height:32px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></button>';
-    html += '</div></div>';
-
-    if(evts.length===0){
-      html += '<div class="empty-state"><strong>Rien de suivi ce jour-là</strong>Ajustez vos filtres ou changez de sport pour voir d\'autres évènements.</div>';
-    } else {
-      html += '<div class="timeline">';
-      [].concat(live, rest).forEach(function(e){
-        var cls = "tl-row";
-        if(e.status==="live") cls += " is-live";
-        if(e.status==="finished") cls += " is-finished";
-        if(e.important) cls += " is-important";
-        html += '<div class="'+cls+'">';
-        html += '<div class="tl-time-col"><span class="tl-time'+(e.status==="live"?" live":"")+' tnum mono">'+e.time+'</span></div>';
-        html += '<div class="tl-spine"><span class="tl-dot"></span>'+eventCard(e)+'</div>';
-        html += '</div>';
-      });
-      html += '</div>';
-    }
-    document.getElementById("main").innerHTML = html;
-    document.getElementById("dayPrev").addEventListener("click", function(){ state.dayOffset--; render(); });
-    document.getElementById("dayNext").addEventListener("click", function(){ state.dayOffset++; render(); });
-  }
-
-  function renderWeek(){
-    var start = addDays(TODAY, state.weekOffset*7);
-    var html = '<div class="daytitle" style="padding-top:14px;">';
-    html += '<div style="display:flex;align-items:center;gap:10px;">';
-    html += '<button class="icon-btn" id="weekPrev" style="width:32px;height:32px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>';
-    html += '<div style="flex:1;"><div class="big" style="font-size:26px;">7 prochains jours</div><div class="date-sub">à partir du '+start.getDate()+' '+MONTHS[start.getMonth()]+'</div></div>';
-    html += '<button class="icon-btn" id="weekNext" style="width:32px;height:32px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></button>';
-    html += '</div></div>';
-
-    html += '<div class="week-grid">';
-    for(var i=0;i<7;i++){
-      var d = addDays(start, i);
-      var dateStr = iso(d);
-      var evts = allEventsForDate(dateStr).filter(function(e){ return prefs.quickSport==="all" || prefs.quickSport===e.sport; });
-      var isToday = sameDate(d, TODAY);
-      var important = evts.some(function(e){return e.important;});
-
-      var bySport = {};
-      evts.forEach(function(e){ bySport[e.sport] = (bySport[e.sport]||0)+1; });
-
-      html += '<div class="week-day'+(isToday?' today':'')+'" data-date="'+dateStr+'">';
-      html += '<div class="wd-head"><div class="wd-date"><span class="wd-dow">'+DOW_SHORT[d.getDay()]+'</span><span class="wd-num">'+d.getDate()+'</span></div>';
-      if(isToday) html += '<span class="wd-badge-today">Aujourd\'hui</span>';
-      else html += '<span class="wd-count'+(important?' wd-important':'')+'">'+(evts.length? evts.length+' évt.'+(important?' ★':'') : '')+'</span>';
-      html += '</div>';
-
-      if(evts.length===0){
-        html += '<div class="wd-empty">Rien de suivi</div>';
-      } else {
-        html += '<div class="wd-sports">';
-        Object.keys(bySport).forEach(function(sid){
-          var s = sportOf(sid);
-          html += '<span class="wd-sport-pill"><span class="dot" style="background:'+s.color+'"></span>'+s.emoji+' '+bySport[sid]+'</span>';
-        });
-        html += '</div>';
-      }
-      html += '</div>';
-    }
-    html += '</div>';
-
-    html += buildLegend();
-
-    document.getElementById("main").innerHTML = html;
-    document.getElementById("weekPrev").addEventListener("click", function(){ state.weekOffset--; render(); });
-    document.getElementById("weekNext").addEventListener("click", function(){ state.weekOffset++; render(); });
-    document.querySelectorAll(".week-day").forEach(function(el){
-      el.addEventListener("click", function(){ openDayModal(el.getAttribute("data-date")); });
-    });
-  }
-
-  function renderMonth(){
-    var cursor = state.monthCursor;
-    var year = cursor.getFullYear(), month = cursor.getMonth();
-    var firstOfMonth = new Date(year, month, 1);
-    var startWeekday = (firstOfMonth.getDay()+6)%7; // lundi=0
-    var gridStart = addDays(firstOfMonth, -startWeekday);
-
-    var html = '<div class="month-head"><h2>'+MONTHS[month]+' '+year+'</h2><div class="month-nav">';
-    html += '<button class="icon-btn" id="monthPrev" style="width:32px;height:32px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>';
-    html += '<button class="icon-btn" id="monthNext" style="width:32px;height:32px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></button>';
-    html += '</div></div>';
-
-    html += '<div class="dow-row"><div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div></div>';
-    html += '<div class="month-grid">';
-
-    for(var i=0;i<42;i++){
-      var d = addDays(gridStart, i);
-      if(i>=35 && d.getMonth()!==month) break; // ne pas afficher une 6e ligne inutile
-      var dateStr = iso(d);
-      var outside = d.getMonth()!==month;
-      var evts = allEventsForDate(dateStr).filter(function(e){ return prefs.quickSport==="all" || prefs.quickSport===e.sport; });
-      var isToday = sameDate(d, TODAY);
-      var important = evts.find(function(e){return e.important;});
-
-      var bySport = {};
-      evts.forEach(function(e){ bySport[e.sport]=true; });
-      var sportIds = Object.keys(bySport).slice(0,4);
-
-      html += '<div class="month-cell'+(outside?' outside':'')+(isToday?' today':'')+(evts.length===0?' empty-day':'')+'" data-date="'+dateStr+'">';
-      html += '<span class="mc-num tnum">'+d.getDate()+(important?' <span class="mc-important-mark">★</span>':'')+'</span>';
-      if(important){
-        html += '<span class="mc-featured">'+important.title+'</span>';
-      }
-      if(sportIds.length){
-        html += '<div class="mc-dots">';
-        sportIds.forEach(function(sid){ html += '<span class="dot" style="background:'+sportOf(sid).color+'"></span>'; });
-        if(evts.length>4) html += '<span class="mc-more">+'+(evts.length-sportIds.length)+'</span>';
-        html += '</div>';
-      }
-      html += '</div>';
-    }
-    html += '</div>';
-
-    html += buildLegend();
-
-    document.getElementById("main").innerHTML = html;
-    document.getElementById("monthPrev").addEventListener("click", function(){ state.monthCursor = new Date(year, month-1, 1); render(); });
-    document.getElementById("monthNext").addEventListener("click", function(){ state.monthCursor = new Date(year, month+1, 1); render(); });
-    document.querySelectorAll(".month-cell:not(.empty-day)").forEach(function(el){
-      el.addEventListener("click", function(){ openDayModal(el.getAttribute("data-date")); });
-    });
-  }
-
-  function buildLegend(){
-    var html = '<div class="legend">';
-    orderedSports().forEach(function(s){
-      if(!prefs.enabledSports[s.id]) return;
-      html += '<span class="legend-item"><span class="dot" style="background:'+s.color+'"></span>'+s.emoji+' '+s.label+'</span>';
-    });
-    html += '<span class="legend-item">★ <span style="color:var(--gold);font-weight:700;">Évènement important</span></span>';
-    html += '</div>';
-    var srcNote = "MotoGP, WorldSBK, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF";
-    html += '<div class="disclaimer">Sources officielles : ' + srcNote + '. ' + "Mis à jour le " + fmtUpdatedDate(metaInfo && metaInfo.updatedAt) + "." + '</div>';
-    return html;
-  }
-
-  function openDayModal(dateStr){
-    var d = new Date(dateStr+"T00:00:00");
-    var evts = eventsForDate(dateStr);
-    document.getElementById("dayModalTitle").textContent = fmtDayTitle(d);
-    var body = document.getElementById("dayModalBody");
-    if(evts.length===0){
-      body.innerHTML = '<div class="empty-state"><strong>Rien de suivi ce jour-là</strong>Ajustez vos filtres pour voir d\'autres évènements.</div>';
-    } else {
-      body.innerHTML = evts.map(function(e){
-        return '<div style="display:flex;gap:12px;margin-bottom:12px;"><span class="tl-time tnum mono" style="padding-top:14px;flex:none;width:42px;">'+e.time+'</span><div style="flex:1;">'+eventCard(e)+'</div></div>';
-      }).join("");
-    }
-    document.getElementById("dayModalOverlay").classList.add("open");
-  }
-  document.getElementById("closeDayModal").addEventListener("click", function(){
-    document.getElementById("dayModalOverlay").classList.remove("open");
-  });
-  document.getElementById("dayModalOverlay").addEventListener("click", function(e){
-    if(e.target===this) this.classList.remove("open");
-  });
-
-  /* ---------- Filtres (drawer) ---------- */
-
-  function switchIcon(on){ return '<button class="switch'+(on?" on":"")+'"></button>'; }
-
-  var reorderMode = false;
-  var expandedSport = null; // sport dont on range les compétitions
-
-  function orderButtons(attr, id, label, isFirst, isLast){
-    function btn(dir, points, text, disabled){
-      return '<button class="order-btn" '+attr+'="'+id+'" data-dir="'+dir+'" aria-label="'+text+' '+label+'"'+(disabled?' disabled':'')+'>'+
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="'+points+'"/></svg></button>';
-    }
-    return '<span class="order-btns">'+btn(-1, "6 15 12 9 18 15", "Monter", isFirst)+btn(1, "6 9 12 15 18 9", "Descendre", isLast)+'</span>';
-  }
-
-  // Renvoie la liste des identifiants après avoir décalé id d'un cran.
-  function movedIds(items, id, dir){
-    var ids = items.map(function(x){ return x.id; });
-    var from = ids.indexOf(id), to = from+dir;
-    if(to<0 || to>=ids.length) return ids;
-    ids.splice(to, 0, ids.splice(from, 1)[0]);
-    return ids;
-  }
-
-  function renderDrawer(){
-    var html = '<div class="settings-title"><h4>Thème</h4></div>';
-    html += '<div class="theme-picker" role="group" aria-label="Thème">';
-    [["auto","Automatique"],["light","Clair"],["dark","Sombre"]].forEach(function(t){
-      html += '<button data-theme-choice="'+t[0]+'" aria-pressed="'+(window.matchendaTheme.get()===t[0])+'">'+t[1]+'</button>';
-    });
-    html += '</div>';
-    html += '<div class="settings-title"><h4>Résultats</h4></div>';
-    html += '<div class="setting-row"><div><div class="sname" id="hideScoresLabel">Masquer les scores</div><div class="shint">Touchez « Afficher » sur un match pour voir le résultat</div></div>';
-    html += '<button class="switch'+(prefs.hideScores?" on":"")+'" id="btnHideScores" role="switch" aria-checked="'+prefs.hideScores+'" aria-labelledby="hideScoresLabel"></button></div>';
-    html += '<div class="settings-title"><h4>Mes sports</h4>';
-    html += '<button class="text-btn" id="btnReorder" aria-pressed="'+reorderMode+'">'+(reorderMode?"Terminé":"Changer l\'ordre")+'</button></div>';
-
-    orderedSports().forEach(function(s, si, sports){
-      var sportOn = prefs.enabledSports[s.id];
-      var expanded = expandedSport===s.id;
-      html += '<div class="sport-group">';
-      html += '<div class="sport-group-head" data-sport-toggle="'+s.id+'">';
-      html += '<span class="dot" style="background:'+s.color+'"></span>';
-      html += '<span class="sname">'+s.emoji+' '+s.label+'</span>';
-      if(reorderMode){
-        html += '<button class="expand-btn" data-expand="'+s.id+'" aria-expanded="'+expanded+'">'+s.competitions.length+' comp. '+(expanded?"▴":"▾")+'</button>';
-        html += orderButtons("data-move-sport", s.id, s.label, si===0, si===sports.length-1);
-      } else {
-        html += '<span class="scount">'+s.competitions.length+' comp.</span>';
-        html += '<button class="switch'+(sportOn?" on":"")+'" data-sport-switch="'+s.id+'"></button>';
-      }
-      html += '</div>';
-      if(!reorderMode || expanded){
-        html += '<div class="comp-list">';
-        orderedComps(s).forEach(function(c, ci, comps){
-          var key = compKey(s.id, c.id);
-          var on = prefs.enabledComps[key];
-          var fav = prefs.favComps[key];
-          html += '<div class="comp-row'+(sportOn?"":" dim")+'">';
-          html += '<span class="cname">'+c.label+'</span>';
-          if(reorderMode){
-            html += orderButtons("data-move-comp", key, c.label, ci===0, ci===comps.length-1);
-          } else {
-            html += '<button class="fav-btn'+(fav?" on":"")+'" data-fav="'+key+'" title="Favori">'+starIcon()+'</button>';
-            html += '<button class="switch small'+(on?" on":"")+'" data-comp-switch="'+key+'"></button>';
-          }
-          html += '</div>';
-        });
-        html += '</div>';
-      }
-      html += '</div>';
-    });
-    document.getElementById("drawerBody").innerHTML = html;
-
-    document.querySelectorAll("[data-theme-choice]").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        var choice = btn.getAttribute("data-theme-choice");
-        window.matchendaTheme.set(choice);
-        renderDrawer();
-        focusInDrawer('[data-theme-choice="'+choice+'"]');
-      });
-    });
-    document.getElementById("btnHideScores").addEventListener("click", function(){
-      prefs.hideScores = !prefs.hideScores;
-      revealed = {};
-      savePrefs(); renderDrawer();
-      focusInDrawer("#btnHideScores");
-    });
-    document.getElementById("btnReorder").addEventListener("click", function(){
-      reorderMode = !reorderMode;
-      expandedSport = null;
-      renderDrawer();
-      focusInDrawer("#btnReorder");
-    });
-    document.querySelectorAll("[data-expand]").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        var id = btn.getAttribute("data-expand");
-        expandedSport = expandedSport===id ? null : id;
-        renderDrawer();
-        focusInDrawer('[data-expand="'+id+'"]');
-      });
-    });
-    document.querySelectorAll("[data-move-sport]").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        var id = btn.getAttribute("data-move-sport"), dir = Number(btn.getAttribute("data-dir"));
-        prefs.sportOrder = movedIds(orderedSports(), id, dir);
-        savePrefs(); renderDrawer(); renderQuickFilters();
-        focusInDrawer('[data-move-sport="'+id+'"][data-dir="'+dir+'"]');
-      });
-    });
-    document.querySelectorAll("[data-move-comp]").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        var key = btn.getAttribute("data-move-comp"), dir = Number(btn.getAttribute("data-dir"));
-        var ids = key.split("::");
-        prefs.compOrder[ids[0]] = movedIds(orderedComps(sportOf(ids[0])), ids[1], dir);
-        savePrefs(); renderDrawer();
-        focusInDrawer('[data-move-comp="'+key+'"][data-dir="'+dir+'"]');
-      });
-    });
-    document.querySelectorAll("[data-sport-switch]").forEach(function(btn){
-      btn.addEventListener("click", function(ev){
-        ev.stopPropagation();
-        var id = btn.getAttribute("data-sport-switch");
-        prefs.enabledSports[id] = !prefs.enabledSports[id];
-        savePrefs(); renderDrawer(); renderQuickFilters();
-      });
-    });
-    document.querySelectorAll("[data-comp-switch]").forEach(function(btn){
-      btn.addEventListener("click", function(ev){
-        ev.stopPropagation();
-        var key = btn.getAttribute("data-comp-switch");
-        prefs.enabledComps[key] = !prefs.enabledComps[key];
-        savePrefs(); renderDrawer();
-      });
-    });
-    document.querySelectorAll("[data-fav]").forEach(function(btn){
-      btn.addEventListener("click", function(ev){
-        ev.stopPropagation();
-        var key = btn.getAttribute("data-fav");
-        prefs.favComps[key] = !prefs.favComps[key];
-        savePrefs(); renderDrawer();
-      });
-    });
-  }
-
-  // Le tiroir est redessiné à chaque action : on rend le focus au même bouton.
-  function focusInDrawer(selector){
-    var el = document.getElementById("drawerBody").querySelector(selector);
+  // La page est redessinée à chaque action : on rend le focus au même bouton, et sa position aux listes.
+  function refresh(selector){
+    var scrolled = document.querySelector(".recaps"), left = scrolled ? scrolled.scrollLeft : 0;
+    render();
+    scrolled = document.querySelector(".recaps");
+    if(scrolled) scrolled.scrollLeft = left;
+    var el = selector && document.querySelector(selector);
     if(el) el.focus({preventScroll:true});
   }
 
-  document.getElementById("btnFilters").addEventListener("click", function(){
-    reorderMode = false;
-    renderDrawer();
-    document.getElementById("filterOverlay").classList.add("open");
-  });
-  document.getElementById("closeDrawer").addEventListener("click", closeDrawer);
-  document.getElementById("btnApplyFilters").addEventListener("click", closeDrawer);
-  document.getElementById("filterOverlay").addEventListener("click", function(e){ if(e.target===this) closeDrawer(); });
-  function closeDrawer(){
-    document.getElementById("filterOverlay").classList.remove("open");
-    render();
-  }
-  document.getElementById("btnResetFilters").addEventListener("click", function(){
-    prefs = defaultPrefs();
-    savePrefs(); renderDrawer(); renderQuickFilters();
+  function toggle(map, key, attr){ map[key] = !map[key]; savePrefs(); refresh('['+attr+'="'+key+'"]'); }
+
+  document.addEventListener("click", function(ev){
+    if(ev.target.id==="overlay"){ closeSheet(); return; }
+    var btn = ev.target.closest("button");
+    if(!btn) return;
+    var v = function(name){ return btn.getAttribute(name); };
+    if(btn.id!=="reset") state.confirmReset = false;
+
+    if(btn.id==="closeSheet") closeSheet();
+    else if(v("data-share")) share(btn);
+    else if(v("data-reveal")){
+      var id = v("data-reveal"), inSheet = !!btn.closest("#sheet");
+      revealed[id] = !revealed[id];
+      refresh(inSheet ? null : '[data-reveal="'+id+'"]');
+      if(inSheet){
+        document.getElementById("sheet").innerHTML = sheetHtml(eventById(id));
+        document.querySelector("#sheet [data-reveal]").focus({preventScroll:true});
+      }
+    }
+    else if(v("data-open")) openSheet(v("data-open"));
+    else if(v("data-go")){
+      if(v("data-go")==="calendar") showMonth(TODAY);
+      go(v("data-go"));
+    }
+    else if(v("data-hero")){ state.heroSport = v("data-hero"); refresh('[data-hero="'+state.heroSport+'"]'); }
+    else if(v("data-sport")){ state.sport = v("data-sport"); state.sportPast = false; state.sportLimit = 30; go("sport"); }
+    else if(v("data-past")){ state.sportPast = v("data-past")==="1"; state.sportLimit = 30; refresh('[data-past="'+v("data-past")+'"]'); }
+    else if(btn.id==="more"){ state.sportLimit += 30; refresh(); }
+    else if(v("data-day")){ state.day = v("data-day"); refresh('[data-day="'+state.day+'"]'); }
+    else if(v("data-see-day")){
+      var seen = new Date(v("data-see-day")+"T00:00:00");
+      state.month = new Date(seen.getFullYear(), seen.getMonth(), 1);
+      state.day = v("data-see-day");
+      go("calendar");
+    }
+    else if(v("data-month")){ showMonth(new Date(state.month.getFullYear(), state.month.getMonth()+Number(v("data-month")), 1)); refresh('[data-month="'+v("data-month")+'"]'); }
+    else if(btn.id==="today"){ showMonth(TODAY); refresh("#today"); }
+    else if(btn.id==="hideScores"){ prefs.hideScores = !prefs.hideScores; revealed = {}; savePrefs(); refresh("#hideScores"); }
+    else if(v("data-theme-choice")){ window.matchendaTheme.set(v("data-theme-choice")); refresh('[data-theme-choice="'+v("data-theme-choice")+'"]'); }
+    else if(v("data-expand")){ state.openSport = state.openSport===v("data-expand") ? null : v("data-expand"); refresh('[data-expand="'+v("data-expand")+'"]'); }
+    else if(v("data-sport-switch")) toggle(prefs.enabledSports, v("data-sport-switch"), "data-sport-switch");
+    else if(v("data-comp-switch")) toggle(prefs.enabledComps, v("data-comp-switch"), "data-comp-switch");
+    else if(v("data-fav")) toggle(prefs.favComps, v("data-fav"), "data-fav");
+    else if(btn.id==="reset"){
+      if(state.confirmReset){ prefs = defaultPrefs(); savePrefs(); revealed = {}; }
+      state.confirmReset = !state.confirmReset;
+      refresh("#reset");
+    }
   });
 
-  document.getElementById("btnLive").addEventListener("click", function(){
-    state.view = "day"; state.dayOffset = 0;
-    prefs.quickSport = "all"; savePrefs();
-    render();
-    setTimeout(function(){
-      var liveEls = document.querySelectorAll(".tl-row.is-live");
-      if(liveEls.length) liveEls[0].scrollIntoView({behavior:"smooth", block:"center"});
-    }, 30);
+  document.addEventListener("keydown", function(ev){
+    if(ev.key==="Escape") closeSheet();
+    if(ev.key==="Tab" && sheetEvent){ // le focus reste dans la fiche
+      var all = document.querySelectorAll("#sheet button, #sheet a"), first = all[0], last = all[all.length-1], at = document.activeElement;
+      if(ev.shiftKey && (at===first || at.id==="sheet")){ last.focus(); ev.preventDefault(); }
+      else if(!ev.shiftKey && at===last){ first.focus(); ev.preventDefault(); }
+    }
+    var grip = ev.target.closest("[data-grip]");
+    if(grip && (ev.key==="ArrowUp" || ev.key==="ArrowDown")){
+      ev.preventDefault();
+      var item = grip.closest("[data-item]"), list = item.parentNode;
+      if(ev.key==="ArrowUp" && item.previousElementSibling) list.insertBefore(item, item.previousElementSibling);
+      if(ev.key==="ArrowDown" && item.nextElementSibling) list.insertBefore(item.nextElementSibling, item);
+      saveOrder(list.getAttribute("data-list"), idsOf(list));
+      grip.focus();
+    }
   });
 
   window.addEventListener("hashchange", openSharedEvent);
@@ -1500,26 +1048,6 @@
   // Pincement dans Safari iOS (évènement propre à Safari)
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); }, {passive:false});
 
-  /* ---------- Tabs ---------- */
-  document.getElementById("tabs").addEventListener("click", function(e){
-    var btn = e.target.closest(".tab");
-    if(!btn) return;
-    state.view = btn.getAttribute("data-view");
-    render();
-  });
-
-  function render(){
-    document.querySelectorAll(".tab").forEach(function(t){
-      t.classList.toggle("active", t.getAttribute("data-view")===state.view);
-    });
-    renderQuickFilters();
-    if(state.view==="day") renderDay();
-    else if(state.view==="week") renderWeek();
-    else renderMonth();
-  }
-
-  state.view = "day";
-  updateSyncStatus();
   render();
   startEventStream();
 
