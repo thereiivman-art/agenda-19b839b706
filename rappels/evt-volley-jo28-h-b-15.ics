@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-volley-jo28-h-b@matchenda
+DTSTAMP:20280729T033000Z
+DTSTART:20280729T033000Z
+DTEND:20280729T053000Z
+SUMMARY:JO 2028 — Volley hommes\, match pour le bronze
+LOCATION:Honda Center\, Anaheim (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-volley-jo28-h-b
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Volley hommes\, match pour le bronze
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

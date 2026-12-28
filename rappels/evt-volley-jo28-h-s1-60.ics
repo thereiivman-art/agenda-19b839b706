@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-volley-jo28-h-s1@matchenda
+DTSTAMP:20280726T180000Z
+DTSTART:20280726T180000Z
+DTEND:20280726T200000Z
+SUMMARY:JO 2028 — Volley hommes\, demi-finale (1/2)
+LOCATION:Honda Center\, Anaheim (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-volley-jo28-h-s1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Volley hommes\, demi-finale (1/2)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

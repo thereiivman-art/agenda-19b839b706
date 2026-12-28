@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-volley-jo28-f-q@matchenda
+DTSTAMP:20280725T160000Z
+DTSTART:20280725T160000Z
+DTEND:20280725T180000Z
+SUMMARY:JO 2028 — Volley femmes\, quarts de finale (début des matchs)
+LOCATION:Honda Center\, Anaheim (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-volley-jo28-f-q
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Volley femmes\, quarts de finale (début des matchs
+ )
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

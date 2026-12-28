@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-volley-jo28-21@matchenda
+DTSTAMP:20280721T160000Z
+DTSTART:20280721T160000Z
+DTEND:20280721T180000Z
+SUMMARY:JO 2028 — Volley\, poules\, hommes (début des matchs \; affiches
+  à confirmer)
+LOCATION:Honda Center\, Anaheim (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-volley-jo28-21
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Volley\, poules\, hommes (début des matchs \; affi
+ ches à confirmer)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

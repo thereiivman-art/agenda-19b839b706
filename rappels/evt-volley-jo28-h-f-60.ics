@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-volley-jo28-h-f@matchenda
+DTSTAMP:20280729T170000Z
+DTSTART:20280729T170000Z
+DTEND:20280729T190000Z
+SUMMARY:JO 2028 — Volley hommes\, finale
+LOCATION:Honda Center\, Anaheim (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-volley-jo28-h-f
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Volley hommes\, finale
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
