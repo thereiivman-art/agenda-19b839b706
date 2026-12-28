@@ -174,6 +174,39 @@ def lol(id, equipes, quand, statut="not_started", score=(0, 0), tournoi="Regular
             "results": [{"team_id": n, "score": s} for n, s in zip(equipes, score)]}
 
 
+class Ligue1(unittest.TestCase):
+    @staticmethod
+    def match(id, dom, ext, jour, etat="STATUS_SCHEDULED", fixe=True, score=("0", "0")):
+        return {"id": id, "date": jour, "status": {"type": {"name": etat, "completed": etat == "STATUS_FULL_TIME"}},
+                "competitions": [{"timeValid": fixe, "venue": {"fullName": "Stade", "address": {"city": "Ville"}}, "competitors": [
+                    {"homeAway": "away", "team": {"displayName": ext}, "score": score[1]},
+                    {"homeAway": "home", "team": {"displayName": dom}, "score": score[0]}]}]}
+
+    def test_horaire_provisoire_puis_fixe_puis_score(self):
+        evenements, lu = [], lambda: (evenements[0]["title"], evenements[0]["date"], evenements[0]["time"], evenements[0].get("result"))
+        maj.matchs_ligue1(evenements, [self.match("1", "Paris Saint-Germain", "Marseille", "2027-02-06T20:00Z", fixe=False)], [])
+        self.assertEqual(lu(), ("Paris Saint-Germain – Olympique de Marseille (jour et horaire à confirmer)", "2027-02-06", "--:--", None))
+        self.assertTrue(evenements[0]["important"])
+        maj.matchs_ligue1(evenements, [self.match("1", "Paris Saint-Germain", "Marseille", "2027-02-07T19:45Z")], [])
+        self.assertEqual(lu(), ("Paris Saint-Germain – Olympique de Marseille", "2027-02-07", "20:45", None))
+        maj.matchs_ligue1(evenements, [self.match("1", "Paris Saint-Germain", "Marseille", "2027-02-07T19:45Z", "STATUS_POSTPONED")], [])
+        self.assertEqual((lu()[2], evenements[0]["status"]), ("--:--", "upcoming"))
+        maj.matchs_ligue1(evenements, [self.match("1", "Paris Saint-Germain", "Marseille", "2027-02-10T20:00Z", "STATUS_FULL_TIME", score=("2", "1"))], [])
+        self.assertEqual(lu(), ("Paris Saint-Germain – Olympique de Marseille", "2027-02-10", "21:00", "2 – 1"))
+        self.assertEqual(len(evenements), 1)
+
+    def test_diffuseur_et_promu_inconnu(self):
+        evenements, ecarts = [], []
+        maj.matchs_ligue1(evenements, [self.match("2", "Lens", "Promu", "2027-08-20T18:45Z"), self.match("3", "Lens", "Nice", "2027-05-20T18:45Z")], ecarts)
+        self.assertEqual([(e["title"], e.get("watch")) for e in evenements], [("RC Lens – Promu", ["bein"]), ("RC Lens – OGC Nice", None)])
+        self.assertEqual(len(ecarts), 1)
+
+    def test_mois(self):
+        self.assertEqual(maj.mois_ligue1([], date(2026, 12, 28))[0], "202608")
+        mois = maj.mois_ligue1([{"competition": "ligue1"}], date(2027, 1, 3))
+        self.assertEqual((mois[0], mois[-1]), ("202612", "202711"))
+
+
 class Formule1(unittest.TestCase):
     @staticmethod
     def gp(nom, *seances):

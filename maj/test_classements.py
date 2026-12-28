@@ -120,6 +120,18 @@ class Pilotes(unittest.TestCase):
                                 {"Luca Lunetta": "IT", "Marc Marquez": "ES", "Maximo Quiles": "ES"}))
 
 
+class Ligue1(unittest.TestCase):
+    def test_paliers_d_apres_les_notes(self):
+        notes = ["Champions League", "Champions League", None, None, "Relegation"]
+        entrees = [{"team": {"displayName": nom}, "note": {"description": note} if note else None, "stats": [
+            {"name": n, "displayValue": v} for n, v in (("rank", str(i)), ("gamesPlayed", "1"), ("points", "3"), ("pointDifferential", "+1"))]}
+            for i, (nom, note) in enumerate(zip(["Lyon", "Marseille", "Lens", "Nice", "Brest"], notes), 1)]
+        donnees = {"children": [{"name": "French Ligue 1", "standings": {"season": 2026, "seasonDisplayName": "2026-27 French Ligue 1", "entries": entrees}}]}
+        t = c.table_espn(donnees, c.TABLES_ESPN["ligue1"], "football")
+        self.assertEqual(t["paliers"], [{"rang": 2, "texte": "Ligue des Champions"}, {"rang": 4, "texte": "Maintien"}, {"rang": 5, "texte": "Relégation"}])
+        self.assertEqual((t["saison"], t["groupes"][0]["lignes"][0]["nom"]), ("2026-27", "Olympique Lyonnais"))
+
+
 class Formule1(unittest.TestCase):
     @staticmethod
     def donnees(points):
