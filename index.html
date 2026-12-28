@@ -130,6 +130,7 @@
   .tabbar .ic{ width:23px; height:23px; }
 
   .section{ margin:24px 0 9px; font-size:17px; font-weight:700; }
+  .section .link-btn{ float:right; margin:-11px -8px -11px 0; }
   .section small{ font-size:inherit; font-weight:500; color:var(--muted); }
   .chips{ display:flex; gap:8px; overflow-x:auto; margin:0 -16px; padding:4px 16px 12px; scrollbar-width:none; }
   .chips::-webkit-scrollbar, .recaps::-webkit-scrollbar{ display:none; }
@@ -175,7 +176,7 @@
   .free-result{ display:block; margin-top:4px; font-weight:600; color:var(--ink-soft); }
 
   /* ---------- Listes ---------- */
-  .rows{ display:flex; flex-direction:column; gap:8px; }
+  .rows{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap:8px; }
   .row{ display:flex; align-items:stretch; width:100%; min-height:66px; border-radius:14px; background:var(--surface); overflow:hidden; }
   .row .tile{
     flex:none; width:70px; padding:6px 2px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
@@ -199,6 +200,15 @@
   .team small{ font-size:13px; font-weight:500; }
   .box .teams{ margin-top:12px; }
   .box .team[aria-pressed="false"]{ background:var(--line-soft); }
+  .team-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:8px; }
+  .team-grid .team{ width:100%; min-height:50px; padding:4px 10px; border-radius:12px; line-height:18px; }
+  .team-group h3{ font-size:16px; font-weight:700; }
+  .team-group h3 small{ font-size:inherit; font-weight:500; color:var(--muted); }
+  .team-group h3 button{ width:100%; min-height:50px; display:flex; align-items:center; gap:7px; }
+  .team-group h3 .ic{ margin-left:auto; transition:transform .15s; }
+  .team-group h3 [aria-expanded="true"] .ic{ transform:rotate(90deg); }
+  .team-group + .team-group{ border-top:1px solid var(--line); }
+  .team-group .team-grid{ padding-bottom:14px; }
   .search{ position:relative; margin-bottom:12px; }
   .search .ic{ position:absolute; left:13px; top:15px; color:var(--muted); pointer-events:none; }
   .search input{
@@ -286,6 +296,82 @@
   .fav[aria-pressed="true"]{ color:var(--gold); }
   .dragging{ position:relative; z-index:2; background:var(--surface); border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
   .foot{ margin-top:16px; font-size:14px; color:var(--muted); }
+
+  /* ---------- Souris ---------- */
+  @media (hover:hover){
+    .row:hover, .wide-btn:hover, .team:hover, .recap:hover{ box-shadow:0 0 0 2px var(--star-off); }
+    .cell:not([aria-pressed="true"]):hover{ box-shadow:0 0 0 2px var(--star-off); }
+  }
+
+  /* ---------- Grand écran (même seuil que `wide` dans le script) ---------- */
+  .side-only{ display:none !important; }
+  @media (min-width:1000px){
+    .side-only{ display:flex !important; }
+    .tabbar{
+      top:0; right:auto; width:232px; padding:calc(18px + env(safe-area-inset-top, 0px)) 12px 18px; border-top:none; border-right:1px solid var(--line);
+      flex-direction:column; justify-content:flex-start; gap:2px; overflow-y:auto;
+    }
+    .tabbar .brand{ font:italic 800 34px/40px var(--title); padding:0 12px 14px; }
+    .tabbar button{
+      flex:none; width:100%; max-width:none; min-height:46px; padding:0 12px; border-radius:12px; flex-direction:row; justify-content:flex-start; gap:12px;
+      font-size:16px; color:var(--ink-soft);
+    }
+    .tabbar button:hover{ background:var(--paper); }
+    .tabbar button[aria-current="page"]{ background:var(--ink); color:var(--paper); }
+    .side-sports{ flex-direction:column; gap:2px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+    .side-sports i{ width:16px; height:16px; margin:0 3px; border-radius:5px; }
+
+    #app{ max-width:1760px; margin:0 0 0 232px; padding-bottom:40px; }
+    .topbar{ padding-left:32px; padding-right:32px; padding-top:calc(20px + env(safe-area-inset-top, 0px)); min-height:calc(24px + env(safe-area-inset-top, 0px)); }
+    .topbar h1{ font-size:42px; line-height:48px; }
+    .topbar .round-btn:hover, .topbar .link-btn:hover{ background:var(--surface); border-radius:12px; }
+    main{ padding:12px 32px 0; }
+    .cols{ display:grid; grid-template-columns:minmax(0, 1fr) clamp(320px, 30%, 420px); gap:32px; align-items:start; }
+    .col-main > .section:first-child, .col-side > .section:first-child{ margin-top:0; }
+    .chips{ margin:0; padding:4px 0 16px; flex-wrap:wrap; }
+    .update{ left:264px; right:32px; bottom:24px; }
+
+    .hero{ min-height:290px; padding:26px 28px; }
+    .hero h2{ font-size:62px; line-height:57px; }
+    .hero h2.long{ font-size:50px; line-height:47px; }
+    .hero .comp, .hero .when{ font-size:17px; }
+    .hero .low{ padding-right:210px; }
+    .hero .count{ right:28px; bottom:24px; font-size:17px; line-height:20px; }
+    .hero .count b{ font-size:176px; line-height:138px; }
+    .hero .count.hour b{ font-size:96px; line-height:82px; }
+    .recaps{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); margin:0; padding:0; overflow:visible; }
+    .recap{ width:auto; }
+    .recap:nth-child(n+10){ display:none; }
+
+    .sport-head{ margin:0 0 24px; padding:22px 28px 24px; border-radius:18px; }
+    .teams + .cols{ margin-top:24px; }
+    .search{ max-width:760px; }
+    .search input{ height:56px; font-size:18px; }
+    .search .ic{ top:18px; }
+    .team-grid{ grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); }
+    .team-group + .team-group{ padding-top:16px; }
+    .team-group h3{ margin-bottom:10px; }
+
+    .dow{ font-size:14px; }
+    .cell{ height:auto; min-height:clamp(92px, calc((100vh - 190px) / 6), 150px); padding:6px 4px; align-items:stretch; justify-content:flex-start; gap:5px; background:var(--surface); color:var(--ink); font-size:16px; }
+    .cols:has(.grid){ grid-template-columns:minmax(0, 1fr) 330px; gap:24px; }
+    .cell.none{ background:none; color:var(--muted); }
+    .cell .tags{ display:flex; flex-direction:column; gap:3px; }
+    .cell .tags > span{ display:flex; justify-content:space-between; gap:3px; padding:0 5px; border-radius:5px; font:italic 800 14px/19px var(--title); }
+    .cell .tags > span > span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .cell .tags small{ font-size:12px; line-height:15px; font-weight:600; color:var(--muted); }
+    .overlay{ align-items:center; }
+    .sheet{ border-radius:22px; }
+  }
+  /* Petit ordinateur ou tablette couchée : la liste du jour passe sous le calendrier */
+  @media (min-width:1000px) and (max-width:1249px){
+    .cols:has(.grid){ grid-template-columns:minmax(0, 1fr); }
+    .hero h2{ font-size:44px; line-height:41px; }
+    .hero h2.long{ font-size:36px; line-height:34px; }
+    .hero .low{ padding-right:130px; }
+    .hero .count b{ font-size:120px; line-height:96px; }
+    .hero .count.hour b{ font-size:66px; line-height:58px; }
+  }
 </style>
 </head><body>
 
@@ -294,10 +380,15 @@
   <main id="main"></main>
 </div>
 
+<!-- En bas sur téléphone, colonne de gauche sur grand écran (side-only : là seulement) -->
 <nav class="tabbar" id="tabbar" aria-label="Navigation">
+  <div class="brand side-only">Matchenda</div>
   <button data-go="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>À la une</button>
   <button data-go="calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendrier</button>
+  <button class="side-only" data-go="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Recherche</button>
+  <button class="side-only" data-go="teams"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.7c0 6.1-8.5 11.2-8.5 11.2z"/></svg>Mes équipes</button>
   <button data-go="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>Réglages</button>
+  <div class="side-only side-sports" id="sideSports"></div>
 </nav>
 
 <button class="update" id="update" hidden>Nouvelle version prête. Toucher pour l'installer</button>
@@ -626,6 +717,8 @@
     onlyMine: false,     // ce soir : seulement mes chaînes
     query: "",           // recherche
     teamSport: "rugby",  // choix des équipes
+    teamComp: null,      // compétition dépliée ; null = la première, "" = aucune
+    teamQuery: "",
     sport: null,         // page d'un sport
     sportPast: false,
     sportLimit: 30,
@@ -756,6 +849,11 @@
   }
   function enabledSports(){ return orderedSports().filter(function(s){ return prefs.enabledSports[s.id]; }); }
 
+  // Grand écran : navigation à gauche et contenu sur deux colonnes (même seuil dans le style).
+  var wide = window.matchMedia("(min-width: 1000px)");
+  wide.addEventListener("change", function(){ refresh(); });
+  function cols(main, side){ return '<div class="cols"><div class="col-main">'+main+'</div>'+(side ? '<aside class="col-side">'+side+'</aside>' : '')+'</div>'; }
+
   /* ---------- Morceaux communs ---------- */
 
   function channelsOf(e){
@@ -861,14 +959,16 @@
     var tonight = state.heroSport==="tonight";
     html += chips(state.heroSport || (top && top.sport), "data-hero", '<button class="evening" data-hero="tonight" aria-pressed="'+tonight+'">Ce soir</button>');
     if(tonight) return html+renderTonight();
-    html += top ? heroCard(top) : '<p class="notice">Aucune date connue pour ce sport.</p>';
+    // Les blocs, rangés à la fin selon la largeur de l'écran.
+    var hero = "", teams = "", days = "", catchUp = "", upNext = "";
+    hero = top ? heroCard(top) : '<p class="notice">Aucune date connue pour ce sport.</p>';
 
     // Le prochain match de chaque équipe suivie, sauf celui déjà dans l'encadré.
     var coming = chronological(state.events.filter(function(e){ return isEnabled(e) && (e.status==="live" || isNext(e)); }));
     var mine = coming.filter(function(e){
       return e!==top && prefs.teams.some(function(k){ return e===coming.find(function(x){ return teamKeys(x).indexOf(k)>=0; }); });
     });
-    if(mine.length) html += '<h2 class="section">Mes équipes</h2><div class="rows">'+mine.map(function(e){ return row(e, daysTile(e), whenText(e, shortDate)); }).join("")+'</div>';
+    if(mine.length) teams = '<h2 class="section">Mes équipes <button class="link-btn" data-go="teams">Modifier</button></h2><div class="rows">'+mine.map(function(e){ return row(e, daysTile(e), whenText(e, shortDate)); }).join("")+'</div>';
 
     [[0,"Aujourd'hui",6],[1,"Demain",3]].forEach(function(d){
       var date = addDays(TODAY, d[0]), events = eventsForDate(iso(date));
@@ -876,9 +976,9 @@
       // Jour chargé : les plus importants seulement, la suite est dans le calendrier.
       var weight = function(e){ return (e.status==="live" ? 8 : 0)+(e.status==="finished" ? 0 : 4)+(isFollowed(e) ? 3 : 0)+(e.important ? 2 : 0)+(isFav(e) ? 1 : 0); };
       var kept = sortByPreference(events.slice()).sort(function(a,b){ return weight(b)-weight(a); }).slice(0, d[2]);
-      html += '<h2 class="section">'+d[1]+' <small>'+longDate(date)+'</small></h2><div class="rows">'+
+      days += '<h2 class="section">'+d[1]+' <small>'+longDate(date)+'</small></h2><div class="rows">'+
         events.filter(function(e){ return kept.indexOf(e)>=0; }).map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
-      if(events.length>kept.length) html += '<button class="wide-btn" data-see-day="'+iso(date)+'">Voir les '+events.length+' évènements</button>';
+      if(events.length>kept.length) days += '<button class="wide-btn" data-see-day="'+iso(date)+'">Voir les '+events.length+' évènements</button>';
     });
 
     var since = iso(addDays(TODAY, -3));
@@ -887,15 +987,16 @@
     })).reverse();
     // Les vidéos d'abord : c'est ce qui se rattrape.
     past = past.filter(function(e){ return recaps[e.id]; }).concat(past.filter(function(e){ return !recaps[e.id]; })).slice(0, 15);
-    if(past.length) html += '<h2 class="section">À rattraper</h2><div class="recaps">'+past.map(recapCard).join("")+'</div>';
+    if(past.length) catchUp = '<h2 class="section">À rattraper</h2><div class="recaps">'+past.map(recapCard).join("")+'</div>';
 
-    html += '<h2 class="section">Prochain rendez-vous</h2><div class="rows">';
+    upNext = '<h2 class="section">Prochain rendez-vous</h2><div class="rows">';
     enabledSports().forEach(function(s){
       var next = chronological(state.events.filter(function(e){ return e.sport===s.id && isEnabled(e) && isNext(e); }));
       var e = next.find(isFav) || next[0];
-      if(e) html += row(e, daysTile(e), whenText(e, shortDate), 'data-sport="'+s.id+'"');
+      if(e) upNext += row(e, daysTile(e), whenText(e, shortDate), 'data-sport="'+s.id+'"');
     });
-    return html+'</div>';
+    upNext += '</div>';
+    return html+(wide.matches ? cols(hero+days+catchUp, teams+upNext) : hero+teams+days+catchUp+upNext);
   }
 
   // Ce soir : à partir de 18 h, nuit comprise, et ce qui n'a pas encore d'horaire.
@@ -927,42 +1028,86 @@
       .concat(teamKeys(e).map(function(k){ return teamName(k)+" "+(NICKNAMES[teamName(k)] || ""); }), channelsOf(e).list.map(function(b){ return b.label; })).join(" "));
     return e.search;
   }
+  // Chaque mot tapé doit commencer un mot du texte.
+  function matches(words, text){ return words.every(function(w){ return text.indexOf(" "+w)>=0; }); }
+  function findTeams(words){ return allTeams().filter(function(k){ return matches(words, fold(teamName(k)+" "+(NICKNAMES[teamName(k)] || ""))); }); }
   function searchResults(){
     var words = fold(state.query).trim().split(" ");
-    // Chaque mot tapé doit commencer un mot de l'évènement.
-    function match(text){ return words.every(function(w){ return text.indexOf(" "+w)>=0; }); }
+    function match(text){ return matches(words, text); }
     if(!words[0]) return '<p class="notice">Une équipe, une compétition, une ville, une chaîne ou un mois.</p>'+
       (prefs.teams.length ? '<h2 class="section">Mes équipes</h2>'+teamList(prefs.teams.slice().sort(byName), true) : '');
-    var teams = allTeams().filter(function(k){ return match(fold(teamName(k)+" "+(NICKNAMES[teamName(k)] || ""))); }).slice(0, 8);
+    var teams = findTeams(words).slice(0, 8);
     var found = chronological(state.events.filter(function(e){ return match(searchable(e)); }));
     var next = found.filter(function(e){ return e.status==="live" || isNext(e); });
     var past = found.filter(function(e){ return e.status==="finished"; }).reverse();
     if(!found.length && !teams.length) return '<p class="notice">Rien trouvé pour « '+esc(state.query.trim())+' ».</p>';
+    var nextHtml = (next.length ? '<h2 class="section">À venir <small>'+next.length+'</small></h2><div class="rows">'+next.slice(0, state.sportLimit).map(function(e){ return dateRow(e); }).join("")+'</div>' : '')+
+      (next.length>state.sportLimit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '');
+    var pastHtml = (past.length ? '<h2 class="section">Résultats <small>'+past.length+'</small></h2><div class="rows">'+past.slice(0, 15).map(function(e){ return dateRow(e, true); }).join("")+'</div>' : '');
     return (teams.length ? '<h2 class="section">Suivre</h2>'+teamList(teams, true) : '')+
-      (next.length ? '<h2 class="section">À venir <small>'+next.length+'</small></h2><div class="rows">'+next.slice(0, state.sportLimit).map(function(e){ return dateRow(e); }).join("")+'</div>' : '')+
-      (next.length>state.sportLimit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '')+
-      (past.length ? '<h2 class="section">Résultats <small>'+past.length+'</small></h2><div class="rows">'+past.slice(0, 15).map(function(e){ return dateRow(e, true); }).join("")+'</div>' : '');
+      (wide.matches && next.length ? cols(nextHtml, pastHtml) : nextHtml+pastHtml);
   }
   function renderSearch(){
-    return '<div class="search">'+icon(SEARCH)+'<input id="query" type="search" placeholder="Toulouse, UFC, CANAL+…" aria-label="Rechercher" autocomplete="off" autocorrect="off" enterkeyhint="search" value="'+esc(state.query)+'"></div>'+
-      '<div id="results">'+searchResults()+'</div>';
+    return searchField("query", "Toulouse, UFC, CANAL+…", "Rechercher", state.query)+'<div id="results">'+searchResults()+'</div>';
   }
+  function searchField(id, hint, label, value){
+    return '<div class="search">'+icon(SEARCH)+'<input id="'+id+'" type="search" placeholder="'+hint+'" aria-label="'+label+'" autocomplete="off" autocorrect="off" enterkeyhint="search" value="'+esc(value)+'"></div>';
+  }
+  // Seuls les résultats sont redessinés, pas le champ : le clavier reste ouvert.
   document.addEventListener("input", function(ev){
-    if(ev.target.id!=="query") return;
-    state.query = ev.target.value;
-    state.sportLimit = 30;
-    document.getElementById("results").innerHTML = searchResults(); // sans toucher au champ, pour garder le clavier ouvert
+    if(ev.target.id==="query"){
+      state.query = ev.target.value;
+      state.sportLimit = 30;
+      document.getElementById("results").innerHTML = searchResults();
+    }
+    if(ev.target.id==="teamQuery"){
+      state.teamQuery = ev.target.value;
+      document.getElementById("teamResults").innerHTML = teamResults();
+    }
   });
 
   /* ---------- Choix des équipes ---------- */
 
   function teamList(keys, showSport){ return '<div class="teams">'+keys.map(function(k){ return teamButton(k, showSport); }).join("")+'</div>'; }
-  function renderTeams(){
-    var sports = orderedSports().filter(function(s){ return allTeams(s.id).length; });
-    return '<div class="chips">'+sports.map(function(s){
+  // Liste alphabétique en cases de même largeur, plus facile à parcourir.
+  function teamGrid(keys){ return '<div class="team-grid">'+keys.map(function(k){ return teamButton(k); }).join("")+'</div>'; }
+  // Équipes d'une compétition. En boxe et en MMA, seulement les combattants à venir.
+  function teamsIn(s, c){
+    var seen = {};
+    state.events.forEach(function(e){
+      if(e.sport!==s.id || e.competition!==c.id || ((s.id==="mma" || s.id==="boxe") && e.status==="finished")) return;
+      teamKeys(e).forEach(function(k){ seen[k] = true; });
+    });
+    return Object.keys(seen).sort(byName);
+  }
+  function teamResults(){
+    var words = fold(state.teamQuery).trim().split(" ");
+    if(words[0]){
+      var found = findTeams(words);
+      if(!found.length) return '<p class="notice">Aucune équipe trouvée pour « '+esc(state.teamQuery.trim())+' ».</p>';
+      return orderedSports().map(function(s){
+        var keys = found.filter(function(k){ return k.indexOf(s.id+"::")===0; });
+        return keys.length ? '<section data-group="'+s.id+'"><h2 class="section">'+s.label+'</h2>'+teamGrid(keys)+'</section>' : '';
+      }).join("");
+    }
+    var html = prefs.teams.length ? '<section data-group="followed"><h2 class="section">Suivies <small>'+prefs.teams.length+'</small></h2>'+teamList(prefs.teams.slice().sort(byName), true)+'</section>' : '';
+    html += '<h2 class="section">Toutes les équipes</h2><div class="chips">'+orderedSports().filter(function(s){ return allTeams(s.id).length; }).map(function(s){
       var on = s.id===state.teamSport;
       return '<button data-team-sport="'+s.id+'" aria-pressed="'+on+'"'+(on ? ' '+paint(s.id) : '')+'>'+s.label+'</button>';
-    }).join("")+'</div><p class="note" style="margin-bottom:12px">Touchez une équipe pour la suivre.</p>'+teamList(allTeams(state.teamSport));
+    }).join("")+'</div>';
+    var sport = sportOf(state.teamSport);
+    var groups = orderedComps(sport).map(function(c){ return {comp:c, keys:teamsIn(sport, c)}; }).filter(function(g){ return g.keys.length; });
+    var openId = state.teamComp===null && groups[0] ? groups[0].comp.id : state.teamComp;
+    return html+groups.map(function(g){
+      var open = wide.matches || g.comp.id===openId, count = '<small>'+g.keys.length+'</small>';
+      return '<section class="team-group" data-group="'+g.comp.id+'">'+
+        (wide.matches ? '<h3>'+g.comp.label+' '+count+'</h3>'
+          : '<h3><button data-team-comp="'+g.comp.id+'" aria-expanded="'+open+'">'+g.comp.label+' '+count+icon(RIGHT)+'</button></h3>')+
+        (open ? teamGrid(g.keys) : '')+'</section>';
+    }).join("");
+  }
+  function renderTeams(){
+    return searchField("teamQuery", "Chercher une équipe", "Chercher une équipe", state.teamQuery)+'<div id="teamResults">'+teamResults()+'</div>';
   }
 
   /* ---------- Page d'un sport ---------- */
@@ -975,18 +1120,23 @@
     return row(e, DOW_SHORT[d.getDay()]+'<b>'+d.getDate()+'</b>'+MONTHS_SHORT[d.getMonth()], when.join(", "));
   }
 
-  function renderSport(){
-    var s = sportOf(state.sport), top = headline(s.id), past = state.sportPast;
+  // Les matchs d'un sport, à venir ou passés.
+  function sportEvents(s, past){
     var events = chronological(state.events.filter(function(e){ return e.sport===s.id && isEnabled(e) && (past ? e.status==="finished" : e.status==="live" || isNext(e)); }));
     if(past) events.reverse();
+    return (events.length ? '' : '<p class="notice">'+(past ? "Aucun résultat pour le moment." : "Aucune date connue.")+'</p>')+
+      '<div class="rows">'+events.slice(0, state.sportLimit).map(function(e){ return dateRow(e, past); }).join("")+'</div>'+
+      (events.length>state.sportLimit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '');
+  }
+  function renderSport(){
+    var s = sportOf(state.sport), top = headline(s.id), past = state.sportPast;
     var html = '<div class="sport-head" '+paint(s.id)+'><h2>'+s.label+'</h2><p>'+
       (top ? esc(oneLine(top))+'<br>'+(top.status==="live" ? "en direct" : daysUntil(top)>0 ? "dans "+plural(daysUntil(top), "jour") : todayWord(top)) : "Aucune date connue")+'</p></div>';
+    // Grand écran : les deux listes côte à côte, et la colonne de gauche sert à changer de sport.
+    if(wide.matches) return html+cols('<h2 class="section">À venir</h2>'+sportEvents(s, false), '<h2 class="section">Résultats</h2>'+sportEvents(s, true));
     html += chips(s.id, "data-sport");
     html += '<div class="switcher"><button data-past="0" aria-pressed="'+!past+'">À venir</button><button data-past="1" aria-pressed="'+past+'">Résultats</button></div>';
-    if(!events.length) html += '<p class="notice">'+(past ? "Aucun résultat pour le moment." : "Aucune date connue.")+'</p>';
-    html += '<div class="rows">'+events.slice(0, state.sportLimit).map(function(e){ return dateRow(e, past); }).join("")+'</div>';
-    if(events.length>state.sportLimit) html += '<button class="wide-btn" id="more">Voir la suite</button>';
-    return html;
+    return html+cols(sportEvents(s, past));
   }
 
   /* ---------- Calendrier ---------- */
@@ -1000,13 +1150,26 @@
       var d = new Date(y, m, n), key = iso(d), events = sortByPreference(eventsForDate(key)), sports = [];
       events.forEach(function(e){ if(sports.indexOf(e.sport)<0) sports.push(e.sport); });
       html += '<button class="cell'+(events.length ? "" : " none")+(key===iso(TODAY) ? " today" : "")+'" data-day="'+key+'" aria-pressed="'+(key===state.day)+'"'+
-        (sports.length ? ' '+paint(sports[0]) : '')+' aria-label="'+longDate(d)+', '+(events.length ? plural(events.length, "évènement") : "rien de suivi")+'">'+n+
-        '<span class="dots">'+sports.slice(1,5).map(function(){ return '<i></i>'; }).join("")+'</span></button>';
+        (sports.length && !wide.matches ? ' '+paint(sports[0]) : '')+' aria-label="'+longDate(d)+', '+(events.length ? plural(events.length, "évènement") : "rien de suivi")+'">'+n+
+        (wide.matches ? dayTags(events) : '<span class="dots">'+sports.slice(1,5).map(function(){ return '<i></i>'; }).join("")+'</span>')+'</button>';
     }
     html += '</div>';
     var day = new Date(state.day+"T00:00:00"), list = eventsForDate(state.day);
-    html += '<h2 class="section">'+cap(longDate(day))+' <small>'+(list.length ? plural(list.length, "évènement") : "rien de suivi")+'</small></h2>';
-    return html+'<div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
+    var dayHtml = '<h2 class="section">'+cap(longDate(day))+' <small>'+(list.length ? plural(list.length, "évènement") : "rien de suivi")+'</small></h2>';
+    dayHtml += '<div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
+    return wide.matches ? cols(html, dayHtml) : html+dayHtml;
+  }
+  // Grand écran : les compétitions du jour, avec le nombre d'évènements s'il y en a plusieurs.
+  function dayTags(events){
+    var comps = [];
+    events.forEach(function(e){
+      var c = comps.find(function(x){ return x.sport===e.sport && x.label===compLabel(e); });
+      if(c) c.n++; else comps.push({sport:e.sport, label:compLabel(e), n:1});
+    });
+    var shown = comps.length>4 ? 3 : 4;
+    return '<span class="tags">'+comps.slice(0, shown).map(function(c){
+      return '<span '+paint(c.sport)+' title="'+c.label+'"><span>'+c.label.replace(/ (\(.*|H\/F)/, "").replace("des Champions", "des Ch.")+'</span>'+(c.n>1 ? '<b>'+c.n+'</b>' : '')+'</span>';
+    }).join("")+(comps.length>shown ? '<small>et '+plural(comps.length-shown, "autre")+'</small>' : '')+'</span>';
   }
   function showMonth(date){
     state.month = new Date(date.getFullYear(), date.getMonth(), 1);
@@ -1129,8 +1292,8 @@
     html += '<h2 class="section">Mes chaînes</h2><p class="note" style="margin-bottom:10px">Cochez vos abonnements pour repérer ce que vous pouvez regarder. Les chaînes gratuites sont déjà comptées.</p><div class="panel">'+PAID.map(function(id){
       return '<div class="setting slim"><div><b>'+BROADCASTERS[id].label+'</b></div>'+switchButton('data-channel="'+id+'"', prefs.channels.indexOf(id)>=0, BROADCASTERS[id].label)+'</div>';
     }).join("")+'</div>';
-    html += '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre. Touchez un sport pour choisir ses compétitions. L\'étoile met une compétition en premier dans « Prochain rendez-vous ».</p>';
-    html += '<div class="panel" data-list="sports">'+orderedSports().map(function(s){
+    var sports = '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre. Touchez un sport pour choisir ses compétitions. L\'étoile met une compétition en premier dans « Prochain rendez-vous ».</p>';
+    sports += '<div class="panel" data-list="sports">'+orderedSports().map(function(s){
       var open = state.openSport===s.id;
       var item = '<div class="sport-item" data-item="'+s.id+'"><div class="item-line">'+gripButton(s.label)+
         '<button class="label" data-expand="'+s.id+'" aria-expanded="'+open+'"><i style="background:'+s.color+'"></i>'+s.label+'<small>'+s.competitions.length+' comp.</small></button>'+
@@ -1143,11 +1306,11 @@
       }).join("")+'</div>';
       return item+'</div>';
     }).join("")+'</div>';
-    html += '<button class="wide-btn" id="reset">'+(state.confirmReset ? "Toucher encore pour tout réinitialiser" : "Réinitialiser les réglages")+'</button>';
-    html += '<button class="wide-btn" id="checkUpdate"><span aria-live="polite">Vérifier les mises à jour</span></button>';
-    html += '<p class="foot">L\'appli se met à jour toute seule. '+(metaInfo && metaInfo.updatedAt ? 'Calendrier mis à jour le '+fmtUpdated(metaInfo.updatedAt)+'. ' : '')+
+    var end = '<button class="wide-btn" id="reset">'+(state.confirmReset ? "Toucher encore pour tout réinitialiser" : "Réinitialiser les réglages")+'</button>';
+    end += '<button class="wide-btn" id="checkUpdate"><span aria-live="polite">Vérifier les mises à jour</span></button>';
+    end += '<p class="foot">L\'appli se met à jour toute seule. '+(metaInfo && metaInfo.updatedAt ? 'Calendrier mis à jour le '+fmtUpdated(metaInfo.updatedAt)+'. ' : '')+
       'Heures de Paris. Sources : MotoGP, WorldSBK, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF.</p>';
-    return html;
+    return wide.matches ? cols(sports+end, html) : html+sports+end;
   }
 
   function saveOrder(list, ids){
@@ -1201,9 +1364,11 @@
 
   function render(){
     var bar = document.getElementById("topbar"), main = document.getElementById("main"), sport = state.view==="sport" && sportOf(state.sport);
-    bar.style.backgroundColor = sport ? sport.color : "";
-    bar.style.color = sport ? sport.ink : "";
-    if(state.view==="search") bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
+    bar.style.backgroundColor = sport && !wide.matches ? sport.color : "";
+    bar.style.color = sport && !wide.matches ? sport.ink : "";
+    if(wide.matches && state.view!=="calendar") // pas de retour : la navigation est toujours visible à gauche
+      bar.innerHTML = sport ? '' : '<h1>'+{home:"À la une", settings:"Réglages", search:"Recherche", teams:"Mes équipes"}[state.view]+'</h1>';
+    else if(state.view==="search") bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="teams") bar.innerHTML = '<button class="back" data-go="settings">'+icon(LEFT)+'Réglages</button>';
     else if(sport) bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="calendar") bar.innerHTML = '<h1>'+cap(MONTHS[state.month.getMonth()])+' '+state.month.getFullYear()+'</h1>'+
@@ -1216,15 +1381,18 @@
       state.view==="search" ? renderSearch() : state.view==="teams" ? renderTeams() : renderHome();
     var chosen = main.querySelector('.chips [aria-pressed="true"]');
     if(chosen && chosen.offsetLeft+chosen.offsetWidth>chosen.parentNode.clientWidth) chosen.parentNode.scrollLeft = chosen.offsetLeft-(chosen.parentNode.clientWidth-chosen.offsetWidth)/2;
-    var tab = {sport:"home", search:"home", teams:"settings"}[state.view] || state.view;
-    document.querySelectorAll("#tabbar button").forEach(function(b){
+    var tab = (!wide.matches && {sport:"home", search:"home", teams:"settings"}[state.view]) || state.view;
+    document.getElementById("sideSports").innerHTML = enabledSports().map(function(s){
+      return '<button data-sport="'+s.id+'"'+(s===sport ? ' aria-current="page"' : '')+'><i style="background:'+s.color+'"></i>'+s.label+'</button>';
+    }).join("");
+    document.querySelectorAll("#tabbar [data-go]").forEach(function(b){
       if(b.getAttribute("data-go")===tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
   }
 
   // La page est redessinée à chaque action : on rend le focus au même bouton, et sa position aux listes.
   function refresh(selector){
-    if(!selector && document.activeElement && document.activeElement.id==="query") selector = "#query";
+    if(!selector && document.activeElement && /^(query|teamQuery)$/.test(document.activeElement.id)) selector = "#"+document.activeElement.id;
     var scrolled = document.querySelector(".recaps"), left = scrolled ? scrolled.scrollLeft : 0;
     render();
     scrolled = document.querySelector(".recaps");
@@ -1258,6 +1426,7 @@
       if(v("data-go")==="calendar") showMonth(TODAY);
       if(v("data-go")==="home") state.heroSport = null;
       if(v("data-go")==="search"){ state.query = ""; state.sportLimit = 30; }
+      if(v("data-go")==="teams") state.teamQuery = "";
       go(v("data-go"));
       if(state.view==="search") document.getElementById("query").focus();
     }
@@ -1269,9 +1438,19 @@
         refresh();
         btn.outerHTML = teamButton(key);
         document.querySelector("#sheet "+attr).focus({preventScroll:true});
-      } else refresh(attr);
+      } else {
+        // La liste des équipes suivies change de hauteur : l'équipe touchée reste sous le doigt.
+        var group = btn.closest("[data-group]"), place = (group ? '[data-group="'+group.getAttribute("data-group")+'"] ' : '')+attr, before = btn.getBoundingClientRect().top;
+        refresh(place);
+        var same = document.querySelector(place);
+        if(same) window.scrollBy(0, same.getBoundingClientRect().top-before);
+      }
     }
-    else if(v("data-team-sport")){ state.teamSport = v("data-team-sport"); refresh('[data-team-sport="'+state.teamSport+'"]'); }
+    else if(v("data-team-sport")){ state.teamSport = v("data-team-sport"); state.teamComp = null; refresh('[data-team-sport="'+state.teamSport+'"]'); }
+    else if(v("data-team-comp")){
+      state.teamComp = btn.getAttribute("aria-expanded")==="true" ? "" : v("data-team-comp");
+      refresh('[data-team-comp="'+v("data-team-comp")+'"]');
+    }
     else if(v("data-channel")){
       var owned = prefs.channels.indexOf(v("data-channel"));
       if(owned<0) prefs.channels.push(v("data-channel")); else prefs.channels.splice(owned, 1);
