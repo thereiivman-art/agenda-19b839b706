@@ -1,0 +1,148 @@
+"""Tests hors ligne : python3 -m unittest discover maj"""
+import unittest
+from datetime import date
+
+import maj
+
+
+def ev(id, comp, titre, jour, heure="--:--", sport="rugby", **autres):
+    return {"id": id, "sport": sport, "competition": comp, "title": titre, "venue": "Stade",
+            "date": jour, "time": heure, "status": "upcoming", "important": False, **autres}
+
+
+def brut(id, dom, ext, jour, heure="20:00:00", statut="NS", score=(None, None), **autres):
+    return {"idEvent": str(id), "strHomeTeam": dom, "strAwayTeam": ext, "dateEvent": jour, "strTime": heure,
+            "strStatus": statut, "intHomeScore": score[0], "intAwayScore": score[1], "strVenue": "Ground", **autres}
+
+
+def rugby(*bruts):
+    return [maj.match_tsdb(b, "rugby") for b in bruts]
+
+
+class Comparaison(unittest.TestCase):
+    def test_horaire_manquant_complete(self):
+        e = ev("a", "top14", "Racing 92 – LOU Rugby (J15 ; week-end des 23-24 janvier, jour et horaire à confirmer)",
+               "2027-01-23", watch=["canal"])
+        maj.compare([e], "top14", rugby(brut(1, "Racing Métro 92", "Lyon OU", "2027-01-24", "20:05:00")), [])
+        self.assertEqual((e["date"], e["time"], e["title"]), ("2027-01-24", "21:05", "Racing 92 – LOU Rugby (J15)"))
+        self.assertEqual(e["watch"], ["canal"])
+
+    def test_horaire_connu_jamais_remplace(self):
+        e, ecarts = ev("a", "top14", "Racing 92 – LOU Rugby", "2027-01-23", "21:00"), []
+        maj.compare([e], "top14", rugby(brut(1, "Racing Métro 92", "Lyon OU", "2027-01-23", "15:00:00")), ecarts)
+        self.assertEqual(e["time"], "21:00")
+        self.assertEqual(len(ecarts), 1)
+
+    def test_score(self):
+        e = ev("a", "top14", "Racing 92 – LOU Rugby", "2027-01-23", "21:00")
+        maj.compare([e], "top14", rugby(brut(1, "Racing Métro 92", "Lyon OU", "2027-01-23", statut="FT",
+                                             score=("20", "0"))), [])
+        self.assertEqual((e["status"], e["result"]), ("finished", "20 – 0"))
+
+    def test_resultat_existant_conserve(self):
+        e = ev("a", "top14", "Racing 92 – LOU Rugby", "2027-01-23", "21:00", status="finished", result="20 – 0 (bonus)")
+        maj.compare([e], "top14", rugby(brut(1, "Racing Métro 92", "Lyon OU", "2027-01-23", statut="FT",
+                                             score=("20", "3"))), [])
+        self.assertEqual(e["result"], "20 – 0 (bonus)")
+
+    def test_horaires_provisoires_ignores(self):
+        matchs = rugby(*[brut(i, "Racing Métro 92", "Lyon OU", "2027-01-23", "16:00:00") for i in range(6)],
+                       brut(7, "Vannes", "Lyon OU", "2027-01-23"))
+        maj.retire_horaires_provisoires(matchs)
+        self.assertEqual([m["heure"] for m in matchs], [None] * 6 + ["21:00"])
+
+    def test_heure_ete_et_minuit(self):
+        self.assertEqual(maj.heure_paris("2027-06-05T22:30:00"), ("2027-06-06", "00:30"))
+        self.assertEqual(maj.heure_paris("2027-03-06T16:00:00+0700"), ("2027-03-06", "10:00"))
+
+
+class PhasesFinales(unittest.TestCase):
+    config = maj.COMPETITIONS["champcup"]
+    demies = [brut(1, "Leinster", "Stade Toulousain", "2027-05-01", "14:00:00"),
+              brut(2, "Bath Rugby", "Bulls", "2027-05-02", "14:00:00")]
+
+    def provisoires(self):
+        return [ev("d1", "champcup", "Champions Cup — Demi-finales (programme à confirmer)", "2027-04-30"),
+                ev("d2", "champcup", "Champions Cup — Demi-finales (programme à confirmer)", "2027-05-01"),
+                ev("f", "champcup", "Champions Cup — Finale 2027", "2027-05-22")]
+
+    def test_affiches_remplacent_provisoires(self):
+        es = self.provisoires()
+        for _ in range(2):  # une deuxième exécution ne change rien
+            maj.ajoute_tour(es, "champcup", self.config, 150, rugby(*self.demies), [])
+        self.assertEqual([e["title"] for e in es],
+                         ["Champions Cup — Finale 2027", "Leinster – Stade Toulousain (Champions Cup, demi-finale)",
+                          "Bath Rugby – Bulls (Champions Cup, demi-finale)"])
+        self.assertEqual(es[1]["time"], "16:00")
+
+    def test_tour_incomplet_ou_inconnu_ignore(self):
+        for bruts in (self.demies[:1], [self.demies[0], brut(2, "Winner QF1", "Bulls", "2027-05-02")]):
+            es = self.provisoires()
+            maj.ajoute_tour(es, "champcup", self.config, 150, rugby(*bruts), [])
+            self.assertEqual(es, self.provisoires())
+
+    def test_finale(self):
+        es = self.provisoires()
+        maj.ajoute_tour(es, "champcup", self.config, 200, rugby(brut(3, "Leinster", "Bulls", "2027-05-22")), [])
+        self.assertEqual([e["id"] for e in es], ["d1", "d2", "evt-tsdb-3"])
+        self.assertTrue(es[2]["important"])
+
+    def test_aller_retour(self):
+        clubs = ["Arsenal", "Lille", "Lens", "Porto", "Liverpool", "Napoli", "Roma", "Como"]
+        bruts = []
+        for i in range(0, 8, 2):
+            bruts += [brut(i, clubs[i], clubs[i + 1], "2027-04-06"), brut(i + 1, clubs[i + 1], clubs[i], "2027-04-14")]
+        es = [ev(f"q{j}", "ldc", "Ligue des Champions — Quarts de finale (affiches et horaires à confirmer)", j,
+                 sport="football") for j in ("2027-04-06", "2027-04-07", "2027-04-13", "2027-04-14")]
+        matchs = [maj.match_tsdb(b, "football") for b in bruts]
+        maj.ajoute_tour(es, "ldc", maj.COMPETITIONS["ldc"], 125, matchs, [])
+        self.assertEqual(len(es), 8)
+        self.assertIn("Arsenal – Lille OSC (Ligue des Champions, quart de finale aller)", [e["title"] for e in es])
+        self.assertIn("Lille OSC – Arsenal (Ligue des Champions, quart de finale retour)", [e["title"] for e in es])
+
+    def test_tirs_au_but(self):
+        m, = rugby(brut(1, "Leinster", "Bulls", "2027-05-22", statut="AP", score=("1", "1"),
+                        intHomeScoreExtra="4", intAwayScoreExtra="3"))
+        self.assertEqual(m["score"], "1 – 1 (4-3 t.a.b.)")
+
+
+class MotoGP(unittest.TestCase):
+    def gp(self, seances):
+        return [{"kind": "GP", "name": "GRAND PRIX OF THAILAND ", "date_start": "2027-03-05T08:00:00+07:00",
+                 "date_end": "2027-03-07T18:00:00+07:00",
+                 "broadcasts": [{"shortname": c, "date_start": d, "category": {"acronym": "MGP"}} for c, d in seances]}]
+
+    def evenements(self):
+        return [ev("tha-sprint", "motogp", "MotoGP — Qualifications et sprint, GP : Thaïlande (horaires à confirmer)",
+                   "2027-03-06", sport="moto"),
+                ev("tha-course", "motogp", "MotoGP — Course, GP : Thaïlande (horaire à confirmer ; circuit à homologuer)",
+                   "2027-03-08", sport="moto")]
+
+    def test_seances_publiees(self):
+        es = self.evenements()
+        calendrier = self.gp([("Q2", "2027-03-06T12:25:00+0700"), ("SPR", "2027-03-06T16:00:00+0700"),
+                              ("RAC", "2027-03-07T15:00:00+0700")])
+        for _ in range(2):
+            maj.horaires_motogp(es, calendrier)
+        self.assertEqual([(e["id"], e["date"], e["time"], e["title"]) for e in es], [
+            ("tha-q", "2027-03-06", "06:25", "MotoGP — Qualifications, GP : Thaïlande"),
+            ("tha-sprint", "2027-03-06", "10:00", "MotoGP — Course sprint, GP : Thaïlande"),
+            ("tha-course", "2027-03-07", "09:00", "MotoGP — Course, GP : Thaïlande (circuit à homologuer)")])
+
+    def test_sans_seance_seule_la_date_suit(self):
+        es = self.evenements()
+        maj.horaires_motogp(es, self.gp([]))
+        self.assertEqual([(e["date"], e["time"]) for e in es], [("2027-03-06", "--:--"), ("2027-03-07", "--:--")])
+
+
+class Controles(unittest.TestCase):
+    def test_refuse_calendrier_abime(self):
+        bon = [ev(str(i), "top14", "x", "2027-01-01") for i in range(30)]
+        maj.verifie(bon, bon)
+        for mauvais in (bon[:5], bon + bon[:1], [dict(bon[0], time="25:00")] + bon[1:]):
+            with self.assertRaises(AssertionError):
+                maj.verifie(bon, mauvais)
+
+
+if __name__ == "__main__":
+    unittest.main()
