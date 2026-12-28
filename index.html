@@ -38,6 +38,7 @@
     --chip-boxe:#7B3F61;
     --chip-mma:#C05A21;
     --chip-esport:#6B4FD6;
+    --chip-handball:#0B7A85;
     --shadow-sm:0 1px 2px rgba(20,23,28,0.06);
     --shadow-md:0 8px 24px rgba(20,23,28,0.10);
     --radius:14px;
@@ -65,6 +66,7 @@
       --chip-boxe:#C77FA8;
       --chip-mma:#F0954D;
       --chip-esport:#A995F5;
+      --chip-handball:#4FC3CE;
       --shadow-sm:0 1px 2px rgba(0,0,0,0.3);
       --shadow-md:0 8px 28px rgba(0,0,0,0.45);
     }
@@ -90,6 +92,7 @@
     --chip-boxe:#C77FA8;
     --chip-mma:#F0954D;
     --chip-esport:#A995F5;
+    --chip-handball:#4FC3CE;
     --shadow-sm:0 1px 2px rgba(0,0,0,0.3);
     --shadow-md:0 8px 28px rgba(0,0,0,0.45);
   }
@@ -569,25 +572,32 @@
     { id:"moto", label:"Moto", emoji:"🏍️", color:"var(--chip-moto)",
       competitions:[
         {id:"motogp", label:"MotoGP"},
+        {id:"fsbk", label:"FSBK"},
         {id:"moto2", label:"Moto2"},
         {id:"moto3", label:"Moto3"},
         {id:"wsbk", label:"WorldSBK"},
-        {id:"fsbk", label:"FSBK"},
         {id:"mxgp", label:"MXGP"}
       ]},
     { id:"rugby", label:"Rugby", emoji:"🏉", color:"var(--chip-rugby)",
       competitions:[
-        {id:"top14", label:"Top 14"},
-        {id:"xvfrance", label:"XV de France"},
+        {id:"cdm-rugby", label:"Coupe du Monde"},
         {id:"nations", label:"Nations Championship"},
+        {id:"six-nations", label:"6 Nations"},
+        {id:"rugby-championship", label:"The Rugby Championship"},
+        {id:"top14", label:"Top 14"},
+        {id:"rugby7", label:"Rugby à 7 (mondial, JO)"},
+        {id:"xvfrance", label:"XV de France"},
         {id:"champcup", label:"Champions Cup"},
-        {id:"challengecup", label:"Challenge Cup"},
-        {id:"cdm-rugby", label:"Coupe du Monde"}
+        {id:"challengecup", label:"Challenge Cup"}
       ]},
     { id:"football", label:"Football", emoji:"⚽", color:"var(--chip-football)",
       competitions:[
+        {id:"cdm-foot", label:"Coupe du Monde"},
+        {id:"euro", label:"Euro"},
         {id:"ldc", label:"Ligue des Champions"},
-        {id:"cdm-foot", label:"Coupe du Monde"}
+        {id:"ligue-nations", label:"Ligue des Nations"},
+        {id:"can", label:"CAN"},
+        {id:"coupes-nationales", label:"Finales des coupes nationales"}
       ]},
     { id:"boxe", label:"Boxe", emoji:"🥊", color:"var(--chip-boxe)",
       competitions:[
@@ -610,6 +620,12 @@
         {id:"lck", label:"LCK (Corée)"},
         {id:"lpl", label:"LPL (Chine)"},
         {id:"lcs", label:"LCS (Amériques)"}
+      ]},
+    { id:"handball", label:"Handball", emoji:"🤾", color:"var(--chip-handball)",
+      competitions:[
+        {id:"mondial-hand", label:"Coupe du Monde H/F"},
+        {id:"euro-hand", label:"Euro H/F"},
+        {id:"jo-hand", label:"Jeux Olympiques"}
       ]}
   ];
 
@@ -709,7 +725,7 @@
       s.competitions.forEach(function(c){
         enabledComps[s.id+"::"+c.id] = true;
         favComps[s.id+"::"+c.id] = (s.id==="moto" && c.id==="motogp") ||
-                                     (s.id==="rugby" && (c.id==="top14"||c.id==="xvfrance"||c.id==="nations")) ||
+                                     (s.id==="rugby" && (c.id==="top14"||c.id==="xvfrance"||c.id==="nations"||c.id==="six-nations"||c.id==="cdm-rugby")) ||
                                      (s.id==="mma" && c.id==="ufc");
       });
     });
@@ -971,7 +987,7 @@
     });
     html += '<span class="legend-item">★ <span style="color:var(--gold);font-weight:700;">Évènement important</span></span>';
     html += '</div>';
-    var srcNote = "MotoGP, WorldSBK, LNR, FFR, UEFA, UFC, ONE, EPCR";
+    var srcNote = "MotoGP, WorldSBK, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF";
     html += '<div class="disclaimer">Sources officielles : ' + srcNote + '. ' + "Mis à jour le " + fmtUpdatedDate(metaInfo && metaInfo.updatedAt) + "." + '</div>';
     return html;
   }
