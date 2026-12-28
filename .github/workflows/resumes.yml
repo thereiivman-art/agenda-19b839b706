@@ -1,0 +1,42 @@
+# Ajoute les résumés vidéo sans spoiler avec maj/resumes.py, sans IA.
+name: Résumés vidéo
+
+on:
+  schedule:
+    - cron: "17 6,11,18 * * *"   # 7h17, 12h17 et 19h17 à Paris l'hiver, une heure plus tard l'été
+  workflow_dispatch:
+  push:
+    branches: [main, claude/project-thread-w9f6zr]
+    paths: ["maj/resumes.py", ".github/workflows/resumes.yml"]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: maj-resumes
+
+jobs:
+  resumes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests du script
+        run: python3 -m unittest discover maj
+      - name: Recherche des résumés
+        run: python3 maj/resumes.py --essai
+      - name: Enregistrement
+        if: always()   # une recherche en panne n'empêche pas de garder les autres
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add resumes.json
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Ajoute des résumés vidéo (automatique)"
+          git pull --rebase
+          git push
+          # Un commit fait par une action ne republie pas toujours le site.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::Publication du site non demandée"

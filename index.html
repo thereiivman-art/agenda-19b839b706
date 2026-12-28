@@ -368,6 +368,11 @@
   .watch-btn svg{ width:18px; height:18px; flex:none; }
   .watch-btn:active{ opacity:.8; }
   .watch-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .watch-btn.recap{ background:var(--surface); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); }
+  .reveal-btn{
+    min-height:44px; margin:-12px 0; padding:0 8px 0 0; border:none; background:none; cursor:pointer;
+    font-size:13px; font-weight:700; color:var(--ink-soft); text-decoration:underline; text-underline-offset:3px;
+  }
   .watch-note{ font-size:12px; font-weight:600; color:var(--muted); }
 
   /* ---------- Week view ---------- */
@@ -464,6 +469,9 @@
     min-height:32px; margin:0 0 10px 0;
   }
   .settings-title h4{ font-size:16px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
+  .setting-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+  .setting-row .sname{ font-size:14px; font-weight:600; }
+  .setting-row .shint{ font-size:12px; color:var(--muted); margin-top:2px; }
   .theme-picker{
     display:flex; gap:4px; padding:4px; margin-bottom:22px;
     background:var(--line-soft); border:1px solid var(--line); border-radius:12px;
@@ -806,7 +814,21 @@
     });
   }
 
+  // Résumés vidéo : resumes.json, {id de l'évènement: {url, source}}.
+  // Seulement des vidéos dont le titre ne donne pas le résultat (voir maj/resumes.py).
+  var recaps = {};
+  function loadRecaps(){
+    fetch("resumes.json", {cache:"no-cache"}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(function(data){
+      recaps = data;
+      render();
+    }).catch(function(err){ console.error("resumes.json", err); });
+  }
+
   function loadEvents(){
+    loadRecaps();
     fetch("events.json", {cache:"no-cache"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
       return r.json();
@@ -862,7 +884,7 @@
       });
     });
     return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps, quickSport:"all",
-             sportOrder:[], compOrder:{} };
+             sportOrder:[], compOrder:{}, hideScores:true };
   }
 
   function loadPrefs(){
@@ -877,7 +899,8 @@
         favComps: Object.assign({}, d.favComps, parsed.favComps||{}),
         quickSport: parsed.quickSport || "all",
         sportOrder: parsed.sportOrder || [],
-        compOrder: parsed.compOrder || {}
+        compOrder: parsed.compOrder || {},
+        hideScores: parsed.hideScores !== false
       };
     }catch(e){ return defaultPrefs(); }
   }
@@ -955,6 +978,31 @@
     return html + '</div>';
   }
 
+  // Bouton vers le résumé vidéo d'un évènement terminé.
+  function recapLink(e){
+    var recap = e.status==="finished" && recaps[e.id];
+    if(!recap) return "";
+    return '<div class="ec-watch"><a class="watch-btn recap" href="'+recap.url+'" target="_blank" rel="noopener" aria-label="Voir le résumé vidéo sur '+recap.source+'">'+
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Voir le résumé</a>'+
+      '<span class="watch-note">'+recap.source+'</span></div>';
+  }
+
+  // Score d'un match terminé : masqué par défaut, affiché quand on touche le bouton.
+  var revealed = {};
+  function resultLine(e){
+    if(!e.result) return "";
+    var hidden = e.status==="finished" && prefs.hideScores && !revealed[e.id];
+    return '<div class="ec-result"><span class="rlabel">'+(e.status==="live"?"Score":"Résultat")+'</span>'+
+      (hidden ? '<button class="reveal-btn" data-reveal="'+e.id+'">Afficher</button>' : e.result)+'</div>';
+  }
+  document.addEventListener("click", function(ev){
+    var btn = ev.target.closest("[data-reveal]");
+    if(!btn) return;
+    var id = btn.getAttribute("data-reveal");
+    revealed[id] = true;
+    btn.closest(".ec-result").outerHTML = resultLine(state.events.find(function(e){ return e.id===id; }));
+  });
+
   function eventCard(e){
     var s = sportOf(e.sport), c = compOf(e.sport, e.competition);
     var isImp = e.important;
@@ -967,10 +1015,9 @@
     html += '<div class="ec-title">'+e.title+'</div>';
     html += '<div class="ec-venue">'+e.venue+'</div>';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">'+statusBadge(e)+'<span class="tnum mono" style="font-size:12px;color:var(--muted);font-weight:600;">'+e.time+'</span></div>';
-    if(e.result){
-      html += '<div class="ec-result"><span class="rlabel">'+(e.status==="live"?"Score":"Résultat")+'</span>'+e.result+'</div>';
-    }
+    html += resultLine(e);
     html += watchLinks(e, c);
+    html += recapLink(e);
     html += '</div>';
     return html;
   }
@@ -1196,6 +1243,9 @@
       html += '<button data-theme-choice="'+t[0]+'" aria-pressed="'+(window.matchendaTheme.get()===t[0])+'">'+t[1]+'</button>';
     });
     html += '</div>';
+    html += '<div class="settings-title"><h4>Résultats</h4></div>';
+    html += '<div class="setting-row"><div><div class="sname" id="hideScoresLabel">Masquer les scores</div><div class="shint">Touchez « Afficher » sur un match pour voir le résultat</div></div>';
+    html += '<button class="switch'+(prefs.hideScores?" on":"")+'" id="btnHideScores" role="switch" aria-checked="'+prefs.hideScores+'" aria-labelledby="hideScoresLabel"></button></div>';
     html += '<div class="settings-title"><h4>Mes sports</h4>';
     html += '<button class="text-btn" id="btnReorder" aria-pressed="'+reorderMode+'">'+(reorderMode?"Terminé":"Changer l\'ordre")+'</button></div>';
 
@@ -1243,6 +1293,12 @@
         renderDrawer();
         focusInDrawer('[data-theme-choice="'+choice+'"]');
       });
+    });
+    document.getElementById("btnHideScores").addEventListener("click", function(){
+      prefs.hideScores = !prefs.hideScores;
+      revealed = {};
+      savePrefs(); renderDrawer();
+      focusInDrawer("#btnHideScores");
     });
     document.getElementById("btnReorder").addEventListener("click", function(){
       reorderMode = !reorderMode;
