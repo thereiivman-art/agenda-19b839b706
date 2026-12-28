@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-natation-jo28-23@matchenda
+DTSTAMP:20280724T010000Z
+DTSTART:20280724T010000Z
+DTEND:20280724T030000Z
+SUMMARY:JO 2028 — Natation\, finales dont 400 m 4 nages hommes (nageurs e
+ ngagés pas encore connus)
+LOCATION:SoFi Stadium\, Inglewood (Los Angeles)\, États-Unis
+URL:https://thereiivman-art.github.io/matchenda/#evt-natation-jo28-23
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:JO 2028 — Natation\, finales dont 400 m 4 nages hommes (nageu
+ rs engagés pas encore connus)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
