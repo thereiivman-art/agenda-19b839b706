@@ -268,6 +268,7 @@
   .cell .dots{ display:flex; gap:3px; height:5px; }
   .cell .dots i{ width:5px; height:5px; border-radius:50%; background:currentColor; }
 
+  .page-title{ font:italic 800 32px/40px var(--title); margin-bottom:14px; }
   .topbar h1.period{ white-space:nowrap; }
   .topbar h1.long{ font-size:25px; }
   @media (max-width:359px){ .topbar h1.period{ font-size:22px; } }
@@ -329,6 +330,10 @@
   .box .t{ display:flex; align-items:center; gap:8px; font-weight:700; }
   .box .note, .note{ font-size:14px; color:var(--ink-soft); }
   .delays{ display:flex; gap:8px; margin:12px 0 10px; }
+  .delays button{ flex:1 1 auto; min-height:46px; padding:0 6px; border-radius:10px; background:var(--line-soft); font-weight:700; text-align:center; }
+  .delays button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+  .team.pick[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+  .label.pad{ padding-left:14px; }
   .delays a{ flex:1; min-height:46px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--line-soft); font-weight:700; }
 
   /* ---------- Réglages ---------- */
@@ -456,6 +461,7 @@
   <button data-go="calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendrier</button>
   <button class="side-only" data-go="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Recherche</button>
   <button class="side-only" data-go="teams"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.7c0 6.1-8.5 11.2-8.5 11.2z"/></svg>Mes équipes</button>
+  <button class="side-only" data-go="notif"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21.5h4"/></svg>Notifications</button>
   <button data-go="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>Réglages</button>
   <div class="side-only side-sports" id="sideSports"></div>
 </nav>
@@ -472,8 +478,11 @@
      DONNEES
      Les évènements sont dans events.json, à côté de cette page.
      Pour mettre l'agenda à jour : modifier ce fichier et le pousser.
+     Les passages entre "//#partagé" et "//#fin" servent aussi au service de
+     notifications (voir notifications/construire.mjs) : du calcul seul, sans la page.
   ========================================================= */
 
+  //#partagé
   // Où regarder, en France. L'adresse est celle du diffuseur : si son appli est
   // installée, c'est le téléphone qui décide de l'ouvrir à la place du site.
   var BROADCASTERS = {
@@ -581,6 +590,7 @@
     var s = sportOf(sportId);
     return s ? s.competitions.find(function(c){ return c.id===compId; }) : null;
   }
+  //#fin
 
   // Ordre d'importance par défaut ; l'utilisateur peut le changer dans les réglages.
   // Pour les compétitions, l'ordre par défaut est celui de SPORTS.
@@ -765,7 +775,9 @@
     });
     return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps,
              sportOrder:[], compOrder:{}, hideScores:true,
-             teams:[], channels:[], calView:"month" }; // teams : "rugby::Stade Toulousain"
+             teams:[], channels:[], calView:"month", // teams : "rugby::Stade Toulousain"
+             // notifications : délais avant le début, et ce qui les déclenche ; events = {id: délais} pour un match réglé à part
+             notif:{on:false, delays:[15], teams:true, important:true, comps:[], events:{}, morning:false, recap:false, quiet:true} };
   }
 
   function loadPrefs(){
@@ -783,18 +795,20 @@
         hideScores: parsed.hideScores !== false,
         teams: parsed.teams || [],
         channels: parsed.channels || [],
-        calView: parsed.calView || "month"
+        calView: parsed.calView || "month",
+        notif: Object.assign({}, d.notif, parsed.notif||{})
       };
     }catch(e){ return defaultPrefs(); }
   }
 
   function savePrefs(){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); }catch(e){}
+    if(notifOn()) syncSoon();
   }
 
   var prefs = loadPrefs();
   var state = {
-    view: "home",        // "home", "sport", "calendar", "settings", "search" ou "teams"
+    view: "home",        // "home", "sport", "calendar", "settings", "search", "teams" ou "notif"
     events: [],
     heroSport: null,     // sport choisi pour l'encadré, "tonight" = ce soir ; null = le prochain temps fort
     onlyMine: false,     // ce soir : seulement mes chaînes
@@ -810,11 +824,14 @@
     month: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
     day: iso(TODAY),
     calView: prefs.calView, // "day", "week", "month", ou un nombre de mois : "3", "6", "12"
+    notifSport: null,    // notifications : sport déplié
     openSport: null,     // réglages : sport dont on voit les compétitions
     confirmReset: false
   };
 
+  //#partagé
   function compKey(sportId, compId){ return sportId+"::"+compId; }
+  //#fin
 
   /* =========================================================
      AFFICHAGE
@@ -831,7 +848,9 @@
   function dayNumber(d){ return d.getDate()===1 ? "1er" : d.getDate(); }
   function longDate(d){ return DOW_LONG[d.getDay()]+" "+dayNumber(d)+" "+MONTHS[d.getMonth()]; }
   function shortDate(d){ return DOW_SHORT[d.getDay()]+" "+dayNumber(d)+" "+MONTHS_SHORT[d.getMonth()]; }
+  //#partagé
   function hasTime(e){ return /^\d\d:\d\d$/.test(e.time); }
+  //#fin
   function daysUntil(e){ return Math.round((dayOf(e)-TODAY)/86400000); }
   function plural(n, word){ return n+" "+word+(n>1?"s":""); }
 
@@ -855,6 +874,7 @@
   }
   function isDone(e){ return e.status==="finished"; }
 
+  //#partagé
   /* Découpe un titre d'events.json : les deux adversaires (ou le nom et l'étape),
      sans les précisions entre parenthèses ni « horaire à confirmer ».
      "LEC Hiver 2027 — Fnatic – SK Gaming" donne ["Fnatic", "SK Gaming"]. */
@@ -874,11 +894,14 @@
     return {lines:prefix ? [prefix, main] : [main], duel:false, stage:""};
   }
   function oneLine(e){ var t = splitTitle(e); return t.lines.join(t.duel ? " – " : ", "); }
+  //#fin
   function noteOf(e){
     if(e.title.indexOf(") ; ")>0) return e.title; // plusieurs combats à l'affiche
     var m = e.title.match(/\(([^()]*(\([^()]*\)[^()]*)*)\)\s*$/); return m ? cap(m[1]) : "";
   }
+  //#partagé
   function compLabel(e){ return compOf(e.sport, e.competition).label; }
+  //#fin
 
   // Début de l'évènement ; les heures d'events.json sont celles de Paris.
   function parisNow(){ return new Date().toLocaleString("sv-SE", {timeZone:"Europe/Paris"}).slice(0,16); } // "2027-01-02 21:00"
@@ -895,6 +918,7 @@
     });
   }
 
+  //#partagé
   /* Équipes suivies, repérées par sport : la France du rugby n'est pas celle du foot.
      Les places à pourvoir ("1er A", "B2", "2e poule C") ne sont pas des équipes. */
   function teamKeys(e){
@@ -907,6 +931,7 @@
     }
     return e.teams;
   }
+  //#fin
   function teamName(key){ return key.split("::")[1]; }
   function isFollowed(e){ return teamKeys(e).some(function(k){ return prefs.teams.indexOf(k)>=0; }); }
   function byName(a,b){ return teamName(a).localeCompare(teamName(b), "fr"); }
@@ -1424,7 +1449,7 @@
       if(access(e)) html += '<p class="note">'+{mine:"Compris dans vos chaînes.", free:"Chaîne gratuite.", no:"Pas dans vos chaînes."}[access(e)]+'</p>';
       if(channels.list.length && channels.unsure) html += '<p class="note">Diffuseur à confirmer.</p>';
     }
-    if(startsLater(e)) html += '<div class="box"><div class="t">'+icon(BELL)+'Me rappeler avant le début</div><div id="reminder"></div></div>';
+    if(startsLater(e)) html += '<div class="box"><div class="t">'+icon(BELL)+'Me rappeler avant le début</div><div id="reminder">'+(notifOn() ? pushReminders(e) : '')+'</div></div>';
     html += '<button class="main-btn soft" data-share="'+e.id+'">'+icon(SHARE)+'<span aria-live="polite">Partager</span></button>';
     if(teamKeys(e).length) html += '<div class="box"><div class="t">Mes équipes</div>'+teamList(teamKeys(e))+'</div>';
     if(note) html += '<p class="note">'+esc(note)+'.</p>';
@@ -1444,7 +1469,7 @@
     document.getElementById("overlay").classList.add("open");
     document.body.classList.add("locked");
     sheet.focus({preventScroll:true});
-    if(startsLater(e)) showReminders(e);
+    if(startsLater(e) && !notifOn()) showReminders(e);
   }
   function closeSheet(){
     if(!sheetEvent) return;
@@ -1461,7 +1486,8 @@
     fetch("rappels/"+e.id+"-"+RAPPELS[0][0]+".ics", {method:"HEAD", cache:"no-cache"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
       box.innerHTML = '<div class="delays">'+RAPPELS.map(function(d){ return '<a href="rappels/'+e.id+'-'+d[0]+'.ics" aria-label="'+d[1]+' avant">'+d[1]+'</a>'; }).join("")+'</div>'+
-        '<p class="note">L\'alerte s\'ajoute au calendrier de votre téléphone et sonne même appli fermée.</p>';
+        '<p class="note">L\'alerte s\'ajoute au calendrier de votre téléphone et sonne même appli fermée.</p>'+
+        (push.state==="off" ? '<button class="link-btn" data-go="notif">Recevoir plutôt des notifications</button>' : '');
     }).catch(function(){
       box.innerHTML = '<p class="note">Rappel indisponible pour le moment. Vérifiez votre connexion ou réessayez demain.</p>';
     });
@@ -1503,6 +1529,7 @@
     html += '<div class="setting"><div><b>Thème</b></div><div class="themes" role="group" aria-label="Thème">'+[["auto","Auto"],["light","Clair"],["dark","Sombre"]].map(function(t){
       return '<button data-theme-choice="'+t[0]+'" aria-pressed="'+(window.matchendaTheme.get()===t[0])+'">'+t[1]+'</button>';
     }).join("")+'</div></div></div>';
+    html += '<h2 class="section">Notifications</h2><button class="wide-btn" data-go="notif">'+(notifOn() ? "Régler les notifications" : "Recevoir des notifications")+'</button>';
     html += '<h2 class="section">Mes équipes</h2>'+(prefs.teams.length ? teamList(prefs.teams.slice().sort(byName), true)
       : '<p class="note">Leurs matchs passent en premier sur l\'accueil.</p>')+
       '<button class="wide-btn" data-go="teams">Choisir mes équipes</button>';
@@ -1568,6 +1595,165 @@
     grip.addEventListener("pointercancel", end);
   });
 
+  /* ---------- Notifications ----------
+     Envoyées par notifications/worker.js, à l'adresse donnée par notifications.json. Il reçoit les
+     réglages à chaque changement et surveille lui-même le calendrier : l'appli peut rester fermée. */
+
+  var DELAYS = [[5,"5 min"],[15,"15 min"],[60,"1 h"],["veille","La veille à 20 h"]];
+  // state : "loading", "none" (service pas en ligne), "install" (iPhone, hors écran d'accueil),
+  // "unsupported", "off" ou "on" ; message : dernier retour, sous les boutons.
+  var push = {state:"loading", url:"", key:null, sub:null, message:""};
+  function notifOn(){ return push.state==="on"; }
+  function flip(list, value){ var i = list.indexOf(value); if(i<0) list.push(value); else list.splice(i, 1); }
+  function delayOf(btn){ var d = btn.getAttribute("data-delay") || btn.getAttribute("data-event-delay"); return Number(d) || d; }
+
+  // Délais prévus pour un match : les siens s'il est réglé à part, sinon ceux des réglages. Même règle que choix.js.
+  function notifDelays(e){
+    var n = prefs.notif, key = compKey(e.sport, e.competition);
+    if(n.events[e.id]) return n.events[e.id];
+    var wanted = n.comps.indexOf(key)>=0 || isEnabled(e) && (n.teams && isFollowed(e) || n.important && e.important);
+    return wanted ? n.delays : [];
+  }
+  function pushReminders(e){
+    var delays = notifDelays(e);
+    return '<div class="delays">'+DELAYS.map(function(d){
+      return '<button data-event-delay="'+d[0]+'" aria-pressed="'+(delays.indexOf(d[0])>=0)+'">'+d[1].replace(" à 20 h", "")+'</button>';
+    }).join("")+'</div><p class="note">Pour ce match seulement. Une notification arrive même appli fermée.</p>';
+  }
+
+  function callPush(method, path, body){
+    return fetch(push.url+path, {method:method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+    });
+  }
+  function syncPush(){
+    var n = prefs.notif, sub = push.sub.toJSON(), off = [];
+    SPORTS.forEach(function(s){ s.competitions.forEach(function(c){
+      var key = compKey(s.id, c.id);
+      if(!(prefs.enabledSports[s.id] && prefs.enabledComps[key]) && n.comps.indexOf(key)<0) off.push(key);
+    }); });
+    // Les matchs passés n'ont plus besoin de leur réglage.
+    if(state.events.length) Object.keys(n.events).forEach(function(id){ var e = eventById(id); if(!e || isDone(e)) delete n.events[id]; });
+    return callPush("PUT", "/abonnement", {adresse:sub.endpoint, p256dh:sub.keys.p256dh, auth:sub.keys.auth, regles:{
+      delais:n.delays, equipes:n.teams ? prefs.teams : [], competitions:n.comps, coupees:off, evenements:n.events,
+      importants:n.important, matin:n.morning, resumes:n.recap, silence:n.quiet
+    }});
+  }
+  var syncTimer = 0;
+  function syncSoon(){
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){
+      syncPush().then(function(){ setPush("on", ""); }, function(err){ console.error("notifications", err); setPush("on", "Réglages pas encore enregistrés : vérifiez votre connexion, ils repartiront à la prochaine ouverture."); });
+    }, 600);
+  }
+  function setPush(newState, message){
+    var changed = push.state!==newState || push.message!==message;
+    push.state = newState; push.message = message;
+    if(changed && (state.view==="notif" || state.view==="settings")) refresh(document.activeElement && document.activeElement.id ? "#"+document.activeElement.id : "");
+  }
+
+  function loadPush(){
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform==="MacIntel" && navigator.maxTouchPoints>1;
+    fetch("notifications.json", {cache:"no-cache"}).then(function(r){
+      if(!r.ok) return null;
+      return r.json();
+    }).then(function(config){
+      if(!config){ setPush("none", ""); return; }
+      push.url = config.url;
+      if(!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)){ setPush(ios ? "install" : "unsupported", ""); return; }
+      navigator.serviceWorker.addEventListener("message", function(ev){ // notification touchée, appli déjà ouverte
+        var hash = ev.data && ev.data.open ? new URL(ev.data.open).hash : "";
+        if(hash) location.hash = hash; else go("home");
+      });
+      return Promise.all([
+        fetch(push.url+"/cle").then(function(r){ return r.json(); }),
+        navigator.serviceWorker.register("sw.js").then(function(){ return navigator.serviceWorker.ready; })
+      ]).then(function(all){
+        push.key = Uint8Array.from(atob(all[0].cle.replace(/-/g, "+").replace(/_/g, "/")), function(c){ return c.charCodeAt(0); });
+        push.worker = all[1];
+        if(!prefs.notif.on || Notification.permission!=="granted"){ setPush("off", ""); return; }
+        return subscribe(); // renouvelle l'abonnement s'il a expiré, et renvoie les réglages
+      });
+    }).catch(function(err){
+      console.error("notifications", err);
+      setPush("none", "");
+    });
+  }
+  function subscribe(){
+    var options = {userVisibleOnly:true, applicationServerKey:push.key};
+    return push.worker.pushManager.subscribe(options).catch(function(err){
+      if(err.name!=="InvalidStateError") throw err;
+      // Ancien abonnement fait avec une autre clé.
+      return push.worker.pushManager.getSubscription().then(function(old){ return old.unsubscribe(); }).then(function(){ return push.worker.pushManager.subscribe(options); });
+    }).then(function(sub){
+      push.sub = sub;
+      return syncPush();
+    }).then(function(){
+      prefs.notif.on = true;
+      setPush("on", "");
+      savePrefs();
+    });
+  }
+  function enablePush(){
+    Notification.requestPermission().then(function(answer){
+      if(answer!=="granted"){ setPush("off", ""); refresh(); return; }
+      setPush("off", "Activation…");
+      return subscribe();
+    }).catch(function(err){ console.error("notifications", err); setPush("off", "Activation impossible pour le moment. Réessayez dans quelques minutes."); });
+  }
+  function disablePush(){
+    clearTimeout(syncTimer);
+    var sub = push.sub;
+    prefs.notif.on = false;
+    push.sub = null;
+    setPush("off", "");
+    savePrefs();
+    callPush("DELETE", "/abonnement", {adresse:sub.endpoint}).catch(function(err){ console.error("notifications", err); });
+    sub.unsubscribe();
+  }
+  function testPush(){
+    setPush("on", "Envoi…");
+    callPush("POST", "/essai", {adresse:push.sub.endpoint}).then(function(){ setPush("on", "Envoyée. Elle arrive dans quelques secondes."); },
+      function(err){ console.error("notifications", err); setPush("on", "Envoi impossible. Réessayez dans un instant."); });
+  }
+
+  function renderNotif(){
+    var n = prefs.notif, message = '<p class="note" role="status" style="margin-top:10px">'+esc(push.message)+'</p>';
+    if(push.state==="loading") return '<p class="notice">Chargement…</p>';
+    if(push.state==="none") return '<p class="notice">Le service de notifications n\'est pas joignable pour le moment. En attendant, la fiche de chaque match propose un rappel dans votre calendrier.</p>';
+    if(push.state==="install") return '<p class="notice">Sur iPhone, les notifications marchent seulement depuis l\'appli de l\'écran d\'accueil. Dans Safari, touchez Partager, puis « Sur l\'écran d\'accueil », et ouvrez Matchenda depuis son icône.</p>';
+    if(push.state==="unsupported") return '<p class="notice">Ce navigateur ne permet pas les notifications.</p>';
+    if(push.state==="off"){
+      if(Notification.permission==="denied") return '<p class="notice">Les notifications de Matchenda sont bloquées. Autorisez-les dans les réglages de votre téléphone ou de votre navigateur, puis rouvrez l\'appli.</p>';
+      return '<p class="notice">Soyez prévenu avant vos matchs, même appli fermée. Vous choisissez ensuite lesquels et quand.</p><button class="main-btn" id="notifOn" style="margin-top:12px">'+icon(BELL)+'Activer sur cet appareil</button>'+message;
+    }
+    function line(key, title, note){
+      return '<div class="setting"><div><b>'+title+'</b>'+(note ? '<p class="note">'+note+'</p>' : '')+'</div>'+switchButton('data-notif="'+key+'"', n[key], title)+'</div>';
+    }
+    var main = '<h2 class="section">Quand me prévenir</h2><div class="teams">'+DELAYS.map(function(d){
+      var on = n.delays.indexOf(d[0])>=0;
+      return '<button class="team pick" data-delay="'+d[0]+'" aria-pressed="'+on+'">'+(on ? icon(CHECK, "s") : '')+d[1]+'</button>';
+    }).join("")+'</div>'+(n.delays.length ? '' : '<p class="note" style="margin-top:8px">Aucun délai choisi : seuls les matchs réglés un par un seront annoncés.</p>');
+    main += '<h2 class="section">Pour quels matchs</h2><div class="panel">'+
+      line("teams", "Mes équipes", prefs.teams.length ? plural(prefs.teams.length, "équipe")+" suivie"+(prefs.teams.length>1 ? "s" : "") : "Vous ne suivez aucune équipe pour l\'instant")+
+      line("important", "À ne pas manquer", "Les matchs marqués d\'une étoile dorée")+'</div>'+
+      '<button class="wide-btn" data-go="teams">Choisir mes équipes</button>';
+    main += '<h2 class="section">Toute une compétition</h2><div class="panel">'+orderedSports().map(function(s){
+      var open = state.notifSport===s.id, chosen = s.competitions.filter(function(c){ return n.comps.indexOf(compKey(s.id, c.id))>=0; }).length;
+      return '<div class="sport-item"><div class="item-line"><button class="label pad" data-notif-sport="'+s.id+'" aria-expanded="'+open+'"><i style="background:'+s.color+'"></i>'+s.label+(chosen ? '<small>'+chosen+' choisie'+(chosen>1 ? "s" : "")+'</small>' : '')+'</button></div>'+
+        (open ? '<div class="comps">'+orderedComps(s).map(function(c){
+          var key = compKey(s.id, c.id);
+          return '<div class="item-line"><span>'+c.label+'</span>'+switchButton('data-notif-comp="'+key+'"', n.comps.indexOf(key)>=0, c.label)+'</div>';
+        }).join("")+'</div>' : '')+'</div>';
+    }).join("")+'</div>';
+    var side = '<h2 class="section">Aussi</h2><div class="panel">'+
+      line("morning", "Programme du jour", "À 9 h, les matchs du jour qui vous intéressent")+
+      line("recap", "Résumé vidéo disponible", "Jamais le score dans le message")+
+      line("quiet", "Silence la nuit", "Rien de minuit à 8 h, sauf un match réglé depuis sa fiche")+'</div>';
+    side += '<h2 class="section">Cet appareil</h2><button class="wide-btn" id="notifTest" style="margin-top:0">Envoyer une notification d\'essai</button><button class="wide-btn" id="notifOff">Couper les notifications</button>'+message;
+    return wide.matches ? cols(main, side) : main+side;
+  }
+
   /* ---------- Navigation ---------- */
 
   function eventById(id){ return state.events.find(function(e){ return e.id===id; }); }
@@ -1584,9 +1770,9 @@
     bar.style.backgroundColor = sport && !wide.matches ? sport.color : "";
     bar.style.color = sport && !wide.matches ? sport.ink : "";
     if(wide.matches && state.view!=="calendar") // pas de retour : la navigation est toujours visible à gauche
-      bar.innerHTML = sport ? '' : '<h1>'+{home:"À la une", settings:"Réglages", search:"Recherche", teams:"Mes équipes"}[state.view]+'</h1>';
+      bar.innerHTML = sport ? '' : '<h1>'+{home:"À la une", settings:"Réglages", search:"Recherche", teams:"Mes équipes", notif:"Notifications"}[state.view]+'</h1>';
     else if(state.view==="search") bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
-    else if(state.view==="teams") bar.innerHTML = '<button class="back" data-go="settings">'+icon(LEFT)+'Réglages</button>';
+    else if(state.view==="teams" || state.view==="notif") bar.innerHTML = '<button class="back" data-go="settings">'+icon(LEFT)+'Réglages</button>';
     else if(sport) bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="calendar") bar.innerHTML = '<h1 class="period'+(calendarTitle().length>13 ? ' long' : '')+'">'+calendarTitle()+'</h1>'+
       '<button class="link-btn" id="today">Aujourd\'hui</button>'+
@@ -1595,10 +1781,10 @@
       (state.view==="home" ? '<button class="round-btn" data-go="search" aria-label="Rechercher">'+icon(SEARCH)+'</button>' : '');
 
     main.innerHTML = sport ? renderSport() : state.view==="calendar" ? renderCalendar() : state.view==="settings" ? renderSettings() :
-      state.view==="search" ? renderSearch() : state.view==="teams" ? renderTeams() : renderHome();
+      state.view==="search" ? renderSearch() : state.view==="teams" ? renderTeams() : state.view==="notif" ? (wide.matches ? '' : '<h1 class="page-title">Notifications</h1>')+renderNotif() : renderHome();
     var chosen = main.querySelector('.chips [aria-pressed="true"]');
     if(chosen && chosen.offsetLeft+chosen.offsetWidth>chosen.parentNode.clientWidth) chosen.parentNode.scrollLeft = chosen.offsetLeft-(chosen.parentNode.clientWidth-chosen.offsetWidth)/2;
-    var tab = (!wide.matches && {sport:"home", search:"home", teams:"settings"}[state.view]) || state.view;
+    var tab = (!wide.matches && {sport:"home", search:"home", teams:"settings", notif:"settings"}[state.view]) || state.view;
     document.getElementById("sideSports").innerHTML = enabledSports().map(function(s){
       return '<button data-sport="'+s.id+'"'+(s===sport ? ' aria-current="page"' : '')+'><i style="background:'+s.color+'"></i>'+s.label+'</button>';
     }).join("");
@@ -1640,6 +1826,7 @@
     }
     else if(v("data-open")) openSheet(v("data-open"));
     else if(v("data-go")){
+      if(btn.closest("#sheet")) closeSheet();
       if(v("data-go")==="calendar"){ state.calView = prefs.calView; showMonth(TODAY); }
       if(v("data-go")==="home") state.heroSport = null;
       if(v("data-go")==="search"){ state.query = ""; state.sportLimit = 30; }
@@ -1664,6 +1851,21 @@
       }
     }
     else if(v("data-team-sport")){ state.teamSport = v("data-team-sport"); state.teamComp = null; refresh('[data-team-sport="'+state.teamSport+'"]'); }
+    else if(v("data-notif")){ prefs.notif[v("data-notif")] = !prefs.notif[v("data-notif")]; savePrefs(); refresh('[data-notif="'+v("data-notif")+'"]'); }
+    else if(v("data-delay")){ flip(prefs.notif.delays, delayOf(btn)); savePrefs(); refresh('[data-delay="'+v("data-delay")+'"]'); }
+    else if(v("data-notif-sport")){ state.notifSport = state.notifSport===v("data-notif-sport") ? null : v("data-notif-sport"); refresh('[data-notif-sport="'+v("data-notif-sport")+'"]'); }
+    else if(v("data-notif-comp")){ flip(prefs.notif.comps, v("data-notif-comp")); savePrefs(); refresh('[data-notif-comp="'+v("data-notif-comp")+'"]'); }
+    else if(v("data-event-delay")){
+      var event = eventById(sheetEvent), delays = notifDelays(event).slice();
+      flip(delays, delayOf(btn));
+      prefs.notif.events[sheetEvent] = delays;
+      savePrefs();
+      document.getElementById("reminder").innerHTML = pushReminders(event);
+      document.querySelector('[data-event-delay="'+v("data-event-delay")+'"]').focus({preventScroll:true});
+    }
+    else if(btn.id==="notifOn") enablePush();
+    else if(btn.id==="notifOff") disablePush();
+    else if(btn.id==="notifTest") testPush();
     else if(v("data-team-comp")){
       state.teamComp = btn.getAttribute("aria-expanded")==="true" ? "" : v("data-team-comp");
       refresh('[data-team-comp="'+v("data-team-comp")+'"]');
@@ -1713,7 +1915,7 @@
     else if(v("data-comp-switch")) toggle(prefs.enabledComps, v("data-comp-switch"), "data-comp-switch");
     else if(v("data-fav")) toggle(prefs.favComps, v("data-fav"), "data-fav");
     else if(btn.id==="reset"){
-      if(state.confirmReset){ prefs = defaultPrefs(); savePrefs(); revealed = {}; }
+      if(state.confirmReset){ var kept = prefs.notif.on; prefs = defaultPrefs(); prefs.notif.on = kept; savePrefs(); revealed = {}; }
       state.confirmReset = !state.confirmReset;
       refresh("#reset");
     }
@@ -1744,6 +1946,7 @@
 
   render();
   startEventStream();
+  loadPush();
 
 })();
 </script>

@@ -1,0 +1,25 @@
+name = "matchenda-notifications"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+send_metrics = false
+
+[build]
+command = "node construire.mjs"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+SITE = "https://thereiivman-art.github.io/matchenda/"
+
+[[durable_objects.bindings]]
+name = "SERVICE"
+class_name = "Service"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Service"]
+
+[observability]
+enabled = true
