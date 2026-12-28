@@ -1214,11 +1214,20 @@
 
   /* ---------- À la une ---------- */
 
+  /* Match de l'encadré : le grand rendez-vous (équipe suivie ou match à ne pas manquer) de la période
+     la plus proche, aujourd'hui, demain, puis semaine par semaine. Dans une même période, l'ordre des
+     sports décide, puis les équipes suivies, puis la date. */
   function headline(sportId){
     var next = chronological(state.events.filter(function(e){
       return isEnabled(e) && (e.status==="live" || isNext(e)) && (!sportId || e.sport===sportId);
     }));
-    return next.find(isFollowed) || next.find(function(e){ return e.important; }) || next[0];
+    var big = next.filter(function(e){ return isFollowed(e) || e.important; });
+    if(!big.length) return next[0];
+    var order = orderedSports().map(function(s){ return s.id; });
+    function period(e){ var n = daysUntil(e); return n<=0 ? 0 : n===1 ? 1 : 1+Math.ceil(n/7); }
+    return big.sort(function(a,b){
+      return period(a)-period(b) || order.indexOf(a.sport)-order.indexOf(b.sport) || isFollowed(b)-isFollowed(a) || next.indexOf(a)-next.indexOf(b);
+    })[0];
   }
 
   function heroCard(e){
@@ -1775,7 +1784,7 @@
       : '<p class="note">Leurs matchs passent en premier sur l\'accueil.</p>')+
       '<button class="wide-btn" data-go="teams">Choisir mes équipes et pilotes</button>';
     html += '<h2 class="section">Mes chaînes</h2><p class="note" style="margin-bottom:10px">Cochez vos abonnements pour repérer ce que vous pouvez regarder. Les chaînes gratuites sont déjà comptées.</p>'+channelPanel();
-    var sports = '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre. Touchez un sport pour choisir sa couleur et ses compétitions. L\'étoile fait passer une compétition avant les autres dans « À l\'affiche ».</p>';
+    var sports = '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre : les premiers passent devant à la une. Touchez un sport pour choisir sa couleur et ses compétitions. L\'étoile fait passer une compétition avant les autres dans « À l\'affiche ».</p>';
     sports += '<div class="panel" data-list="sports">'+orderedSports().map(function(s){
       var open = state.openSport===s.id;
       var item = '<div class="sport-item" data-item="'+s.id+'"><div class="item-line">'+gripButton(s.label)+
