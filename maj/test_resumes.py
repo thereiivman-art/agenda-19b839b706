@@ -102,6 +102,32 @@ class Dates(unittest.TestCase):
         self.assertIsNone(choix(match, video("Résumé Section Paloise - ASM Clermont", "il y a 1 a")))
 
 
+class RecoursTop14(unittest.TestCase):
+    match = evt("Stade Toulousain – RC Toulon", "top14")
+    officiel = "TOP 14 Saison 2026-2027 - J13 - Résumé Stade Toulousain - RC Toulon"
+    club = "Le résumé de Toulouse / Toulon - Top 14 2026-27 (J13)"
+    journee = "BOXING DAY 2026 : TOUS LES RÉSUMÉS DE LA 13ÈME JOURNÉE DU TOP 14"
+
+    def cherche(self, *videos, jour=date(2026, 12, 13)):
+        return resumes.trouve(self.match, [self.match], jour, lambda c, q: list(videos))
+
+    def test_du_plus_precis_au_plus_large(self):
+        titres = [video(t, "il y a 8 h") for t in (self.journee, self.club, self.officiel)]
+        self.assertEqual(self.cherche(*titres)["titre"], self.officiel)
+        self.assertEqual(self.cherche(*titres[:2])["titre"], self.club)
+        journee = self.cherche(titres[0])
+        self.assertTrue(journee["provisoire"] and journee["journee"])
+
+    def test_club(self):
+        self.assertIsNone(self.cherche(video("Le résumé de Toulouse 31-6 Toulon - Top 14 2026-27 (J13)", "il y a 8 h")))
+        self.assertIsNone(self.cherche(video("Le résumé de Toulon / Bordeaux - Top 14 2026-27 (J11)", "il y a 8 h")))
+
+    def test_la_journee_doit_etre_la_bonne(self):
+        self.assertIsNone(self.cherche(video(self.journee, "il y a 7 j")))
+        self.assertIsNone(self.cherche(video(self.journee, "il y a 1 j"), jour=date(2026, 12, 20)))
+        self.assertIsNone(self.cherche(video(self.journee, "il y a 2 sem."), jour=date(2026, 12, 27)))
+
+
 class Selection(unittest.TestCase):
     def test_a_chercher(self):
         match, jour = evt("Section Paloise – ASM Clermont", "top14"), date(2026, 12, 14)

@@ -8,6 +8,9 @@ Un titre n'est accepté que si, une fois retirés les noms des participants, tou
 mots figurent dans NEUTRES. Un mot inconnu, un score, une couronne ou un titre coupé
 suffisent à l'écarter : mieux vaut aucun lien qu'un lien qui donne le vainqueur.
 
+Top 14 : à défaut du résumé officiel, celui d'un des deux clubs, puis en attendant la
+vidéo de toute la journée (« provisoire », remplacée dès qu'un résumé du match sort).
+
 Une entrée ajoutée à la main dans resumes.json n'est jamais remplacée.
 Pas de source pour la Ligue des Champions et l'UFC : leurs résumés officiels
 annoncent le score ou sont bloqués en France (vérifié le 28/12/2026).
@@ -32,6 +35,16 @@ JOURS = 21          # au-delà, on ne cherche plus
 JOURS_MOTOGP = 120  # le résumé complet d'une course sort plusieurs semaines après
 
 TOP14 = ("TOP 14 - Officiel", "UCWrD2VhZdO-_W8QDBxiXmeg")
+CANAL_RUGBY = ("CANAL+ Rugby", "UCHilbnRvR6JFqYTeczzk_mA")
+# Chaînes de clubs dont les titres ne donnent pas le score : (source, recherche).
+CLUBS = {
+    "RC Toulon": (("RC Toulon", "UCpRec0XiokU9S7rnRQmheLA"), "Le résumé de Top 14"),
+    "Stade Français Paris": (("Stade Français Paris", "UC9HI0fd8SE_IfSaFkVKfPLA"), "Le Grand Format de"),
+    "Section Paloise": (("Section Paloise", "UCeGLBtBoQeyCbGgdb6J7ufA"), "Résumé Saison"),
+}
+NOMS_COURTS = {"Stade Toulousain": ["toulouse"], "Section Paloise": ["section"], "ASM Clermont": ["clermont"],
+               "Castres Olympique": ["castres"], "Montpellier HR": ["montpellier"], "Stade Français Paris": ["paris"],
+               "Union Bordeaux-Bègles": ["ubb"]}
 FFR = ("France Rugby", "UCnH0bSmQqDBfNj9kZzCaINw")
 NATIONS = ("Nations Championship", "UCMDN3VEKhM1LIJTDtGd7_Hw")
 SIX_NATIONS = ("Six Nations", "UCL5bAcVfbxSAs-UM5f5ncWg")
@@ -56,7 +69,7 @@ SOURCES = {
 }
 
 # Un de ces groupes de mots doit figurer dans le titre.
-RESUME = ("resume", "highlights", "temps forts", "moments forts", "meilleurs moments",
+RESUME = ("resume", "resumes", "grand format", "highlights", "temps forts", "moments forts", "meilleurs moments",
           "faits saillants", "faits marquants", "points forts", "a la une", "moments")
 
 NEUTRES = set("""
@@ -75,6 +88,7 @@ NEUTRES = set("""
     spanish french italian catalan dutch german czech british aragon san marino argentine hungarian
     phillip island portimao assen balaton park cremona cremone most donington misano magny cours estoril jerez
     10bet dhl toyota vodacom hollywoodbets emirates auvergne parma
+    format boxing
     many so tries essais essai thriller scoring high end stunning frantic finish close contest quality nine eight seven
     matchup epic drama dramatic battle bataille two titans sensational extraordinary big hits bigger
     chaos press play for worth another watch rollercoaster choc duel spectacle festival palpitante
@@ -146,7 +160,7 @@ def recherches(evenement):
 
     paire = affiche(evenement) or affiche({**evenement, "title": " – ".join(adversaires(evenement) or [])})
     if paire:
-        noms = [[a for a, nom in ALIAS[evenement["sport"]].items() if nom == equipe] for equipe in paire]
+        noms = noms_rugby(evenement, paire)
         plus = {"top14": f"Résumé {annee}", "xvfrance": f"résumé {annee}"}.get(comp, f"highlights {annee}")
         return [(f"{plus} {paire[0]} {paire[1]}", noms, False)]
     noms = adversaires(evenement)
@@ -160,6 +174,25 @@ def recherches(evenement):
     # Combats : le nom de famille doit y être, le prénom peut y être.
     groupes = [[simplifie(n), simplifie(n).split()[-1]] for n in noms]
     return [(f"{noms[0]} vs {noms[1]} highlights", groupes, False)]
+
+
+def noms_rugby(evenement, paire):
+    return [[a for a, nom in ALIAS[evenement["sport"]].items() if nom == equipe] for equipe in paire]
+
+
+def recours_top14(evenement):
+    """[(source, requête, groupes, journée entière)] quand le résumé officiel manque."""
+    paire = affiche(evenement)
+    if evenement["competition"] != "top14" or not paire:
+        return []
+    annee = evenement["date"][:4]
+    noms = [n + NOMS_COURTS.get(club, []) for n, club in zip(noms_rugby(evenement, paire), paire)]
+    courts = " ".join(NOMS_COURTS.get(club, [club])[0] for club in paire)
+    recours = [(CLUBS[club][0], f"{CLUBS[club][1]} {courts}", noms, False)
+               for club in paire if club in CLUBS]
+    return recours + [
+        (TOP14, f"Résumé de journée Saison {annee}", [["resume de journee"], ["top 14"]], True),
+        (CANAL_RUGBY, "Tous les résumés de la journée du Top 14", [["tous les resumes de la"], ["top 14"]], True)]
 
 
 # ---------- Formule 1 ----------
@@ -250,6 +283,12 @@ def bonne_date(publie, jour, autres, aujourdhui, retard):
     return True
 
 
+def date_de_journee(publie, jour, aujourdhui):
+    """La vidéo d'une journée ne nomme pas les matchs : la date, connue au jour près, doit suffire."""
+    intervalle, anciennete = age(publie), (aujourdhui - date.fromisoformat(jour)).days
+    return bool(intervalle) and intervalle[1] - intervalle[0] <= 1 and anciennete - 3 <= intervalle[0] <= anciennete + 1
+
+
 def finale(texte):
     return any(dans(m, simplifie(texte)) for m in ("finale", "final", "finals", "finales"))
 
@@ -311,6 +350,13 @@ def trouve(evenement, evenements, aujourdhui, cherche=cherche):
                 meilleure = max(bonnes, key=lambda v: v["duree"])
                 entree = {"url": f"{YOUTUBE}watch?v={meilleure['id']}", "source": source, "titre": meilleure["titre"]}
                 return {**entree, "provisoire": True} if provisoire else entree
+    for (source, chaine), requete, groupes, journee in recours_top14(evenement):
+        for v in cherche(chaine, requete):
+            if v["duree"] >= 90 and neutre(v["titre"], groupes) and (
+                    date_de_journee(v["publie"], evenement["date"], aujourdhui) if journee
+                    else bonne_date(v["publie"], evenement["date"], autres, aujourdhui, 45)):
+                entree = {"url": f"{YOUTUBE}watch?v={v['id']}", "source": source, "titre": v["titre"]}
+                return {**entree, "provisoire": True, "journee": True} if journee else entree
     return None
 
 
@@ -320,7 +366,7 @@ def a_chercher(evenement, resumes, aujourdhui, tout):
     actuel = resumes.get(evenement["id"])
     if actuel and not actuel.get("provisoire"):
         return False
-    limite = JOURS_MOTOGP if actuel or evenement["competition"] == "motogp" else JOURS
+    limite = JOURS_MOTOGP if evenement["competition"] == "motogp" else JOURS
     return tout or (aujourdhui - date.fromisoformat(evenement["date"])).days <= limite
 
 
