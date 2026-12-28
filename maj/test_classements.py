@@ -96,10 +96,17 @@ class Autres(unittest.TestCase):
         matchs = [ev("France – Koweït (Mondial hommes, groupe D ; horaire à confirmer)", result="40 – 20"),
                   ev("Argentine – Brésil (Mondial hommes, groupe D)", result="28 – 28"),
                   ev("Brésil – Koweït (Mondial hommes, groupe D)")]
-        lignes = c.table_handball(matchs)["groupes"][0]["lignes"]
+        lignes = c.table_handball(matchs, date(2027, 1, 15))["groupes"][0]["lignes"]
         self.assertEqual([(l["nom"], *l["valeurs"]) for l in lignes],
                          [("France", 1, "+20", 2), ("Argentine", 1, "0", 1), ("Brésil", 1, "0", 1), ("Koweït", 1, "-20", 0)])
-        self.assertIsNone(c.table_handball([ev("France – Koweït (Mondial hommes, groupe D)")]))
+
+    def test_handball_avant_le_debut(self):
+        matchs = [{"competition": "mondial-hand", "date": "2027-01-14", "title": "France – Égypte (Mondial hommes, groupe D)"},
+                  {"competition": "mondial-hand", "date": "2027-12-01", "title": "Norvège – Suède (Mondial femmes, groupe A)"}]
+        table = c.table_handball(matchs, date(2026, 12, 28))
+        self.assertEqual((table["saison"], table["colonnes"]), ("Hommes 2027 · début le 14 janvier", []))
+        self.assertEqual([(l["rang"], l["nom"]) for l in table["groupes"][0]["lignes"]], [("", "Égypte"), ("", "France")])
+        self.assertIsNone(c.table_handball(matchs[:1], date(2027, 6, 1)))
 
 
 class Pilotes(unittest.TestCase):

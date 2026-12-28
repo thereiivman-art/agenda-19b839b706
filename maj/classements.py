@@ -7,7 +7,8 @@
 - MotoGP, Moto2, Moto3 : classement officiel du site MotoGP.
 - Formule 1 : pilotes et constructeurs, chez ESPN.
 - LoL : PandaScore (variable PANDASCORE_TOKEN), phases de championnat seulement.
-- Handball : calculé à partir des résultats d'events.json.
+- Handball : calculé à partir des résultats d'events.json ; avant le premier match, la liste des groupes.
+- UFC, PFL, ONE et boxe : voir combat.py.
 
 Un classement vide (saison pas commencée) ou en panne laisse le précédent en place.
 Usage : python3 maj/classements.py [--essai]   (--essai : affiche sans rien écrire)
@@ -20,6 +21,7 @@ import urllib.parse
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
+import combat
 import maj
 
 FICHIER = maj.RACINE / "classements.json"
@@ -362,8 +364,11 @@ def lol(aujourdhui):
 
 # ---------- Handball ----------
 
-def table_handball(evenements):
-    """Poules du dernier Mondial commencé : 2 points la victoire, 1 le nul."""
+def table_handball(evenements, aujourdhui):
+    """Poules du dernier Mondial commencé : 2 points la victoire, 1 le nul.
+
+    Tant qu'aucun Mondial n'a de résultat : les groupes du prochain, sans rang ni points.
+    """
     tournois = defaultdict(lambda: defaultdict(list))
     for e in evenements:
         poule = re.search(r"\(Mondial (hommes|femmes), groupe ([A-Z])\b", e["title"])
@@ -371,21 +376,28 @@ def table_handball(evenements):
             continue
         score = re.match(r"(\d+) – (\d+)", e.get("result") or "")
         tournois[(e["date"][:4], poule.group(1))][poule.group(2)].append(
-            {"equipes": e["title"].split(" (")[0].split(" – "), "essais": [0, 0],
+            {"date": e["date"], "equipes": e["title"].split(" (")[0].split(" – "), "essais": [0, 0],
              "points": [int(p) for p in score.groups()] if score else None})
+    debuts = {t: min(m["date"] for p in poules.values() for m in p) for t, poules in tournois.items()}
     commences = [t for t, poules in tournois.items() if any(m["points"] for p in poules.values() for m in p)]
-    if not commences:
+    a_venir = [t for t in tournois if debuts[t] >= aujourdhui.isoformat()]
+    if not commences and not a_venir:
         return None
-    annee, genre = max(commences)
+    annee, genre = max(commences) if commences else min(a_venir, key=debuts.get)
     groupes = []
     for lettre, matchs in sorted(tournois[(annee, genre)].items()):
         joues = [m for m in matchs if m["points"]]
         lignes = range_equipes(joues, lambda pour, contre, *_: 2 * (pour > contre) + (pour == contre))
         presentes = {l["nom"] for l in lignes}
-        for nom in sorted({n for m in matchs for n in m["equipes"]} - presentes):
-            lignes.append({"rang": len(lignes) + 1, "nom": nom, "valeurs": [0, "0", 0]})
+        for nom in sorted({n for m in matchs for n in m["equipes"]} - presentes, key=maj.simplifie):
+            lignes.append({"rang": len(lignes) + 1, "nom": nom, "valeurs": [0, "0", 0]} if commences
+                          else combat.ligne(nom))
         groupes.append({"nom": f"Groupe {lettre}", "lignes": lignes})
-    return {"saison": f"{genre} {annee}", "colonnes": ["J", "Diff", "Pts"], "paliers": [], "groupes": groupes}
+    saison = f"{genre} {annee}"
+    if not commences:
+        saison += f" · début le {combat.jour(debuts[(annee, genre)]).rsplit(' ', 1)[0]}"
+    return {"saison": saison[0].upper() + saison[1:], "colonnes": ["J", "Diff", "Pts"] if commences else [],
+            "paliers": [], "groupes": groupes}
 
 
 # ---------- Écriture ----------
@@ -399,7 +411,8 @@ def sources(aujourdhui, evenements):
             **{comp: espn(comp, config) for comp, config in TABLES_ESPN.items()},
             "MotoGP": lambda: moto(aujourdhui), "PandaScore": lambda: lol(aujourdhui),
             "Formule 1": lambda: {"f1": table_f1(maj.lire(URL_F1))},
-            "Handball": lambda: {"mondial-hand": table_handball(evenements)}}
+            "Handball": lambda: {"mondial-hand": table_handball(evenements, aujourdhui)},
+            "UFC": combat.ufc, "PFL": combat.pfl, "ONE": combat.one, "Boxe": combat.boxe}
 
 
 def main():
