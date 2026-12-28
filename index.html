@@ -987,20 +987,22 @@
       '<span class="watch-note">'+recap.source+'</span></div>';
   }
 
-  // Score d'un match terminé : masqué par défaut, affiché quand on touche le bouton.
+  // Score d'un match terminé : masqué par défaut, le bouton l'affiche ou le remasque.
   var revealed = {};
   function resultLine(e){
     if(!e.result) return "";
-    var hidden = e.status==="finished" && prefs.hideScores && !revealed[e.id];
+    var hideable = e.status==="finished" && prefs.hideScores, shown = !hideable || revealed[e.id];
     return '<div class="ec-result"><span class="rlabel">'+(e.status==="live"?"Score":"Résultat")+'</span>'+
-      (hidden ? '<button class="reveal-btn" data-reveal="'+e.id+'">Afficher</button>' : e.result)+'</div>';
+      (shown ? e.result+' ' : '')+
+      (hideable ? '<button class="reveal-btn" data-reveal="'+e.id+'" aria-label="'+(shown?"Masquer":"Afficher")+' le résultat">'+(shown?"Masquer":"Afficher")+'</button>' : '')+'</div>';
   }
   document.addEventListener("click", function(ev){
     var btn = ev.target.closest("[data-reveal]");
     if(!btn) return;
-    var id = btn.getAttribute("data-reveal");
-    revealed[id] = true;
+    var id = btn.getAttribute("data-reveal"), card = btn.closest(".event-card");
+    revealed[id] = !revealed[id];
     btn.closest(".ec-result").outerHTML = resultLine(state.events.find(function(e){ return e.id===id; }));
+    card.querySelector("[data-reveal]").focus({preventScroll:true});
   });
 
   function eventCard(e){
