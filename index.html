@@ -358,6 +358,18 @@
   }
   .ec-result .rlabel{ font-family:'Public Sans',sans-serif; font-weight:600; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-right:6px;}
 
+  .ec-watch{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; }
+  .watch-btn{
+    display:inline-flex; align-items:center; gap:6px;
+    min-height:44px; padding:0 14px 0 10px; border-radius:10px;
+    background:var(--ink); color:var(--paper);
+    font-size:13px; font-weight:700; text-decoration:none;
+  }
+  .watch-btn svg{ width:18px; height:18px; flex:none; }
+  .watch-btn:active{ opacity:.8; }
+  .watch-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .watch-note{ font-size:12px; font-weight:600; color:var(--muted); }
+
   /* ---------- Week view ---------- */
   .week-grid{
     display:grid; grid-template-columns:1fr; gap:10px; margin-top:14px;
@@ -637,35 +649,58 @@
      Pour mettre l'agenda à jour : modifier ce fichier et le pousser.
   ========================================================= */
 
+  // Où regarder, en France. L'adresse est celle du diffuseur : si son appli est
+  // installée, c'est le téléphone qui décide de l'ouvrir à la place du site.
+  var BROADCASTERS = {
+    canal:      {label:"CANAL+", url:"https://www.canalplus.com/sport/"},
+    bein:       {label:"beIN SPORTS", url:"https://www.canalplus.com/chaines/beinsports"},
+    tf1:        {label:"TF1", url:"https://www.tf1.fr/tf1/direct"},
+    france2:    {label:"France 2", url:"https://www.france.tv/france-2/direct.html"},
+    france3:    {label:"France 3", url:"https://www.france.tv/france-3/direct.html"},
+    francetv:   {label:"france.tv", url:"https://www.france.tv/sport/"},
+    lequipe:    {label:"L'Équipe", url:"https://www.lequipe.fr/tv/en-direct/"},
+    eurosport:  {label:"Eurosport (HBO Max)", url:"https://www.hbomax.com/fr/fr/sports"},
+    rmcsport:   {label:"RMC Sport", url:"https://www.rmcsport.tv/"},
+    dazn:       {label:"DAZN", url:"https://www.dazn.com/fr-FR/home"},
+    "dazn-ppv": {label:"DAZN (à la séance)", url:"https://www.dazn.com/fr-FR/home"},
+    netflix:    {label:"Netflix", url:"https://www.netflix.com/"},
+    otp:        {label:"OTP (Twitch)", url:"https://www.twitch.tv/otplol_"},
+    lolesports: {label:"LoL Esports", url:"https://lolesports.com/fr-FR/"},
+    ffmoto:     {label:"FFMoto TV (YouTube)", url:"https://www.youtube.com/@FedeMotoTV"}
+  };
+
+  // watch : diffuseur(s) de la compétition ; watchUnsure : droits non confirmés
+  // pour les prochaines dates. Sans watch : diffuseur inconnu. Un évènement de
+  // events.json peut remplacer les deux avec ses propres "watch" et "watchUnsure".
   var SPORTS = [
     { id:"moto", label:"Moto", emoji:"🏍️", color:"var(--chip-moto)",
       competitions:[
-        {id:"motogp", label:"MotoGP"},
-        {id:"fsbk", label:"FSBK"},
-        {id:"moto2", label:"Moto2"},
-        {id:"moto3", label:"Moto3"},
-        {id:"wsbk", label:"WorldSBK"},
-        {id:"mxgp", label:"MXGP"}
+        {id:"motogp", label:"MotoGP", watch:["canal"]},
+        {id:"fsbk", label:"FSBK", watch:["ffmoto"], watchUnsure:true},
+        {id:"moto2", label:"Moto2", watch:["canal"]},
+        {id:"moto3", label:"Moto3", watch:["canal"]},
+        {id:"wsbk", label:"WorldSBK", watch:["eurosport"], watchUnsure:true},
+        {id:"mxgp", label:"MXGP", watch:["eurosport"]}
       ]},
     { id:"rugby", label:"Rugby", emoji:"🏉", color:"var(--chip-rugby)",
       competitions:[
-        {id:"cdm-rugby", label:"Coupe du Monde"},
-        {id:"nations", label:"Nations Championship"},
-        {id:"six-nations", label:"6 Nations"},
-        {id:"rugby-championship", label:"The Rugby Championship"},
-        {id:"top14", label:"Top 14"},
-        {id:"rugby7", label:"Rugby à 7 (mondial, JO)"},
-        {id:"xvfrance", label:"XV de France"},
-        {id:"champcup", label:"Champions Cup"},
-        {id:"challengecup", label:"Challenge Cup"}
+        {id:"cdm-rugby", label:"Coupe du Monde", watch:["tf1"]},
+        {id:"nations", label:"Nations Championship", watch:["tf1"]},
+        {id:"six-nations", label:"6 Nations", watch:["france2"]},
+        {id:"rugby-championship", label:"The Rugby Championship", watch:["canal"], watchUnsure:true},
+        {id:"top14", label:"Top 14", watch:["canal"]},
+        {id:"rugby7", label:"Rugby à 7 (mondial, JO)", watch:["lequipe"]},
+        {id:"xvfrance", label:"XV de France", watch:["tf1"]},
+        {id:"champcup", label:"Champions Cup", watch:["bein"]},
+        {id:"challengecup", label:"Challenge Cup", watch:["bein"]}
       ]},
     { id:"football", label:"Football", emoji:"⚽", color:"var(--chip-football)",
       competitions:[
-        {id:"cdm-foot", label:"Coupe du Monde"},
-        {id:"euro", label:"Euro"},
-        {id:"ldc", label:"Ligue des Champions"},
-        {id:"ligue-nations", label:"Ligue des Nations"},
-        {id:"can", label:"CAN"},
+        {id:"cdm-foot", label:"Coupe du Monde", watch:["bein"]},
+        {id:"euro", label:"Euro", watch:["bein"]},
+        {id:"ldc", label:"Ligue des Champions", watch:["canal"]},
+        {id:"ligue-nations", label:"Ligue des Nations", watch:["lequipe"]},
+        {id:"can", label:"CAN", watch:["bein"]},
         {id:"coupes-nationales", label:"Finales des coupes nationales"}
       ]},
     { id:"boxe", label:"Boxe", emoji:"🥊", color:"var(--chip-boxe)",
@@ -678,23 +713,23 @@
       ]},
     { id:"mma", label:"MMA", emoji:"🥋", color:"var(--chip-mma)",
       competitions:[
-        {id:"ufc", label:"UFC"},
-        {id:"pfl", label:"PFL"},
-        {id:"one", label:"ONE Championship"}
+        {id:"ufc", label:"UFC", watch:["rmcsport"]},
+        {id:"pfl", label:"PFL", watch:["rmcsport"]},
+        {id:"one", label:"ONE Championship", watch:["rmcsport"]}
       ]},
     { id:"esport", label:"Esport LoL", emoji:"🎮", color:"var(--chip-esport)",
       competitions:[
-        {id:"worlds", label:"Worlds"},
-        {id:"lec", label:"LEC (Europe)"},
-        {id:"lck", label:"LCK (Corée)"},
-        {id:"lpl", label:"LPL (Chine)"},
-        {id:"lcs", label:"LCS (Amériques)"}
+        {id:"worlds", label:"Worlds", watch:["otp"]},
+        {id:"lec", label:"LEC (Europe)", watch:["otp"], watchUnsure:true},
+        {id:"lck", label:"LCK (Corée)", watch:["lolesports"]},
+        {id:"lpl", label:"LPL (Chine)", watch:["lolesports"]},
+        {id:"lcs", label:"LCS (Amériques)", watch:["lolesports"]}
       ]},
     { id:"handball", label:"Handball", emoji:"🤾", color:"var(--chip-handball)",
       competitions:[
-        {id:"mondial-hand", label:"Coupe du Monde H/F"},
+        {id:"mondial-hand", label:"Coupe du Monde H/F", watch:["bein"]},
         {id:"euro-hand", label:"Euro H/F"},
-        {id:"jo-hand", label:"Jeux Olympiques"}
+        {id:"jo-hand", label:"Jeux Olympiques", watch:["francetv","eurosport"]}
       ]}
   ];
 
@@ -754,7 +789,9 @@
       status: data.status,
       liveMinute: data.liveMinute || "",
       result: data.result || "",
-      important: !!data.important
+      important: !!data.important,
+      watch: data.watch || null,
+      watchUnsure: !!data.watchUnsure
     };
   }
 
@@ -903,6 +940,21 @@
     return '<span class="status-badge upcoming">À venir</span>';
   }
 
+  // Boutons vers le diffuseur, tant que l'évènement n'est pas terminé.
+  function watchLinks(e, comp){
+    if(e.status==="finished") return "";
+    var source = e.watch ? e : comp;
+    var channels = (source.watch || []).map(function(id){ return BROADCASTERS[id]; }).filter(Boolean);
+    if(!channels.length) return '<div class="ec-watch"><span class="watch-note">Diffuseur en France pas encore connu</span></div>';
+    var html = '<div class="ec-watch">';
+    channels.forEach(function(b){
+      html += '<a class="watch-btn" href="'+b.url+'" target="_blank" rel="noopener" aria-label="Regarder sur '+b.label+'">';
+      html += '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>'+b.label+'</a>';
+    });
+    if(source.watchUnsure) html += '<span class="watch-note">à confirmer</span>';
+    return html + '</div>';
+  }
+
   function eventCard(e){
     var s = sportOf(e.sport), c = compOf(e.sport, e.competition);
     var isImp = e.important;
@@ -918,6 +970,7 @@
     if(e.result){
       html += '<div class="ec-result"><span class="rlabel">'+(e.status==="live"?"Score":"Résultat")+'</span>'+e.result+'</div>';
     }
+    html += watchLinks(e, c);
     html += '</div>';
     return html;
   }
