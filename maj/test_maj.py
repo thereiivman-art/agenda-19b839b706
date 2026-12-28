@@ -147,6 +147,57 @@ class MotoGP(unittest.TestCase):
         self.assertEqual([(e["date"], e["time"]) for e in es], [("2027-03-06", "--:--"), ("2027-03-07", "--:--")])
 
 
+def lol(id, equipes, quand, statut="not_started", score=(0, 0), tournoi="Regular Season", ligue=4197, nom="",
+        prevu=None):
+    return {"id": id, "league": {"id": ligue}, "serie": {"full_name": "Winter 2027"}, "tournament": {"name": tournoi},
+            "name": nom, "status": statut, "scheduled_at": quand, "original_scheduled_at": prevu or quand,
+            "opponents": [{"opponent": {"id": n, "name": n}} for n in equipes],
+            "results": [{"team_id": n, "score": s} for n, s in zip(equipes, score)]}
+
+
+class LoL(unittest.TestCase):
+    def evenements(self):
+        return [ev("r", "lec", "LEC Hiver 2027 — G2 Esports – Fnatic", "2027-01-31", "18:30", sport="esport"),
+                ev("s4", "lec", "LEC Hiver 2027 — Semaine 4 (affiches à confirmer)", "2027-02-04", sport="esport"),
+                ev("fin", "lec", "LEC Hiver 2027 — Finale", "2027-03-14", sport="esport")]
+
+    def test_report_et_score_dans_l_ordre_du_titre(self):
+        es = self.evenements()
+        maj.reporte_lol(es, [lol(1, ["Fnatic", "G2 Esports"], "2027-02-02T17:00:00Z", prevu="2027-01-31T17:30:00Z")])
+        self.assertEqual((es[0]["date"], es[0]["time"]), ("2027-02-02", "18:00"))
+        maj.reporte_lol(es, [lol(1, ["Fnatic", "G2 Esports"], "2027-02-02T17:00:00Z", "finished", (1, 2))])
+        self.assertEqual((es[0]["status"], es[0]["result"]), ("finished", "2 – 1"))
+
+    def test_affiches_remplacent_provisoire(self):
+        es = self.evenements()
+        matchs = [lol(2, ["SK Gaming", "Movistar KOI"], "2027-02-04T16:00:00Z"),
+                  lol(3, ["Fnatic", "Natus Vincere"], "2027-02-04T18:15:00Z")]
+        for _ in range(2):
+            maj.reporte_lol(es, matchs)
+        self.assertEqual([e["id"] for e in es], ["r", "evt-ps-2", "evt-ps-3", "fin"])
+        self.assertEqual((es[1]["title"], es[1]["time"]), ("LEC Hiver 2027 — SK Gaming – Movistar KOI", "17:00"))
+
+    def test_affiche_manquante_garde_le_provisoire(self):
+        es = self.evenements()
+        maj.reporte_lol(es, [lol(2, ["SK Gaming", "Movistar KOI"], "2027-02-04T16:00:00Z"),
+                             lol(3, ["Fnatic"], "2027-02-04T18:15:00Z")])
+        self.assertEqual(es, self.evenements())
+
+    def test_finale(self):
+        es = self.evenements()
+        maj.reporte_lol(es, [lol(4, ["G2 Esports", "Fnatic"], "2027-03-14T16:00:00Z", tournoi="Playoffs",
+                                 nom="Grand final: G2 vs FNC")])
+        self.assertEqual((es[-1]["title"], es[-1]["important"]),
+                         ("LEC Hiver 2027 — Finale : G2 Esports – Fnatic", True))
+        self.assertEqual(len(es), 3)
+
+    def test_lck_seulement_les_playoffs(self):
+        es = []
+        maj.reporte_lol(es, [lol(5, ["T1", "Gen.G"], "2027-02-04T08:00:00Z", ligue=293),
+                             lol(6, ["T1", "KT"], "2027-03-04T08:00:00Z", ligue=293, tournoi="Playoffs")])
+        self.assertEqual([e["title"] for e in es], ["LCK Hiver 2027 — T1 – KT (playoffs)"])
+
+
 class Controles(unittest.TestCase):
     def test_refuse_calendrier_abime(self):
         bon = [ev(str(i), "top14", "x", "2027-01-01") for i in range(30)]

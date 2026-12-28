@@ -25,6 +25,8 @@ jobs:
       - name: Tests du script
         run: python3 -m unittest discover maj
       - name: Mise à jour
+        env:
+          PANDASCORE_TOKEN: ${{ secrets.PANDASCORE_TOKEN }}
         run: python3 maj/maj.py
       - name: Enregistrement
         if: always()   # une source en panne n'empêche pas de garder l'autre

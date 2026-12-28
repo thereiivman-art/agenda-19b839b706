@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Met à jour events.json à partir d'API gratuites, sans IA ni clé.
+"""Met à jour events.json à partir d'API gratuites, sans IA.
 
 Sources : TheSportsDB (rugby, Ligue des Champions) et l'API du site MotoGP.
 ESPN (API non officielle) sert seulement à vérifier les scores.
+PandaScore (LoL) demande une clé gratuite, lue dans la variable PANDASCORE_TOKEN ;
+sans elle, le LoL est ignoré. Ne jamais écrire la clé ici : le dépôt est public.
 
 Règles de prudence, parce que TheSportsDB se trompe parfois :
-- un horaire déjà connu n'est jamais remplacé : l'écart est noté dans
+- un horaire de TheSportsDB ne remplace jamais un horaire déjà connu : l'écart est noté dans
   maj/rapport.json, relu chaque semaine par Claude ;
 - un score contredit par ESPN n'est pas publié, l'écart est noté aussi ;
 - un horaire manquant ("--:--") est complété, sauf s'il ressemble à un horaire
@@ -16,10 +18,12 @@ Règles de prudence, parce que TheSportsDB se trompe parfois :
 Usage : python3 maj/maj.py [--essai]   (--essai : affiche sans rien écrire)
 """
 import json
+import os
 import re
 import sys
 import time
 import unicodedata
+import urllib.parse
 import urllib.request
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
@@ -111,9 +115,9 @@ GP = {"Thaïlande": "THAILAND", "Qatar": "QATAR", "Brésil": "BRAZIL", "Argentin
       "Valence": "VALENCIA"}
 
 
-def lire(url):
+def lire(url, **entetes):
     """Télécharge un JSON, avec deux nouveaux essais (après une minute si le quota est atteint)."""
-    requete = urllib.request.Request(url, headers={"User-Agent": "matchenda/1.0"})
+    requete = urllib.request.Request(url, headers={"User-Agent": "matchenda/1.0", **entetes})
     for essai in range(3):
         try:
             with urllib.request.urlopen(requete, timeout=30) as reponse:
@@ -420,6 +424,118 @@ def maj_motogp(evenements, aujourdhui, ecarts):
     resultats_motogp(evenements, aujourdhui)
 
 
+# ---------- LoL (PandaScore) ----------
+
+# LCK et LPL jouent presque chaque jour : seules leurs phases finales sont ajoutées.
+LOL = {
+    4197: {"comp": "lec", "nom": "LEC", "lieu": "Riot Games Arena, Berlin"},
+    4198: {"comp": "lcs", "nom": "LCS", "lieu": "États-Unis"},
+    293: {"comp": "lck", "nom": "LCK", "lieu": "Corée du Sud", "finales_seulement": True},
+    294: {"comp": "lpl", "nom": "LPL", "lieu": "Chine", "finales_seulement": True},
+    297: {"comp": "worlds", "nom": "Worlds", "lieu": "Lieu à confirmer"},
+}
+SAISONS = {"Winter": "Hiver", "Spring": "Printemps", "Summer": "Été"}
+
+
+def affiche_lol(titre):
+    """Les deux équipes d'un titre « LEC Hiver 2027 — A – B (playoffs) », ou None."""
+    noms = re.sub(r" \([^()]*\)$", "", titre.split(" — ", 1)[-1]).split(" : ")[-1].split(" – ")
+    return [simplifie(n) for n in noms] if len(noms) == 2 else None
+
+
+def jour_lol(comp, iso):
+    """Jour de la rencontre sur place : une soirée américaine finit après minuit à Paris."""
+    moment = datetime.fromisoformat(iso).astimezone(PARIS)
+    return (moment - timedelta(hours=8 if comp in ("lcs", "worlds") else 0)).date().isoformat()
+
+
+def titre_lol(ligue, m, noms):
+    saison = " ".join(SAISONS.get(mot, mot) for mot in m["serie"]["full_name"].split())
+    titre = f"{ligue['nom']} {saison} — "
+    if m["name"].lower().startswith("grand final:") and m["tournament"]["name"] == "Playoffs":
+        return titre + "Finale : " + " – ".join(noms)
+    return titre + " – ".join(noms) + (" (playoffs)" if m["tournament"]["name"] == "Playoffs" else "")
+
+
+def reporte_lol(evenements, matchs):
+    """Reporte les matchs PandaScore : horaires, scores, nouvelles affiches."""
+    incomplets = {(m["league"]["id"], jour_lol("", m["scheduled_at"])) for m in matchs
+                  if m["status"] == "not_started" and len(m["opponents"]) != 2}
+    utilises, remplaces = set(), {}
+    for m in matchs:
+        ligue = LOL[m["league"]["id"]]
+        comp = ligue["comp"]
+        if len(m["opponents"]) != 2 or m["status"] not in ("not_started", "running", "finished"):
+            continue
+        noms = [o["opponent"]["name"] for o in m["opponents"]]
+        cles = [simplifie(n) for n in noms]
+        jour, heure = heure_paris(m["scheduled_at"])
+        prevus = {jour, heure_paris(m.get("original_scheduled_at") or m["scheduled_at"])[0]}
+        ident = f"evt-ps-{m['id']}"
+        e = next((e for e in evenements if e["id"] == ident), None)
+        if not e:
+            proches = [x for x in evenements if x["competition"] == comp and x["id"] not in utilises
+                       and not x["id"].startswith("evt-ps-")
+                       and sorted(affiche_lol(x["title"]) or []) == sorted(cles)
+                       and min(jours(x["date"], j) for j in prevus) <= 1]
+            e = min(proches, key=lambda x: jours(x["date"], jour), default=None)
+        if not e:
+            if m["status"] != "not_started" or "Promotion" in m["serie"]["full_name"]:
+                continue
+            if ligue.get("finales_seulement") and m["tournament"]["name"] != "Playoffs":
+                continue
+            sur_place = jour_lol(comp, m["scheduled_at"])
+            provisoires = remplaces.get((comp, sur_place))
+            if provisoires is None:
+                provisoires = [x for x in evenements if x["competition"] == comp and x["date"] == sur_place
+                               and x["status"] == "upcoming" and not affiche_lol(x["title"])]
+            # Tant qu'une affiche du jour manque, la ligne provisoire reste.
+            if provisoires and (m["league"]["id"], jour_lol("", m["scheduled_at"])) in incomplets:
+                continue
+            remplaces[(comp, sur_place)] = provisoires
+            lieux = [x["venue"] for x in provisoires if "confirmer" not in x["venue"]]
+            titre = titre_lol(ligue, m, noms)
+            e = {"id": ident, "sport": "esport", "competition": comp, "title": titre,
+                 "venue": lieux[0] if lieux else ligue["lieu"], "date": jour, "time": heure,
+                 "status": "upcoming", "important": " — Finale : " in titre}
+            position = evenements.index(provisoires[0]) if provisoires and provisoires[0] in evenements else len(evenements)
+            evenements.insert(position, e)
+        utilises.add(e["id"])
+        if e["status"] == "finished" and e.get("result"):
+            continue
+        if m["status"] == "not_started":
+            e.update(date=jour, time=heure)
+        elif m["status"] == "finished":
+            points = {simplifie(o["opponent"]["name"]): next(
+                (r["score"] for r in m["results"] if r["team_id"] == o["opponent"]["id"]), None)
+                for o in m["opponents"]}
+            scores = [points[c] for c in affiche_lol(e["title"])]
+            e["status"] = "finished"
+            if None not in scores:
+                e["result"] = f"{scores[0]} – {scores[1]}"
+    a_retirer = {x["id"] for provisoires in remplaces.values() for x in provisoires}
+    evenements[:] = [e for e in evenements if e["id"] not in a_retirer]
+
+
+def maj_lol(evenements, aujourdhui, ecarts):
+    cle = os.environ.get("PANDASCORE_TOKEN", "").strip()
+    if not cle:
+        print("PANDASCORE_TOKEN absent : LoL ignoré")
+        return
+    matchs, page = [], 1
+    while True:
+        lot = lire("https://api.pandascore.co/lol/matches?" + urllib.parse.urlencode({
+            "filter[league_id]": ",".join(map(str, LOL)), "sort": "scheduled_at", "per_page": 100, "page": page,
+            "range[scheduled_at]": f"{aujourdhui - timedelta(days=10)}T00:00:00Z,"
+                                   f"{aujourdhui + timedelta(days=400)}T00:00:00Z"}),
+            Authorization=f"Bearer {cle}")
+        matchs += [m for m in lot if m["scheduled_at"]]
+        if len(lot) < 100 or page == 20:
+            break
+        page += 1
+    reporte_lol(evenements, matchs)
+
+
 # ---------- Contrôles et écriture ----------
 
 def verifie(avant, apres):
@@ -446,7 +562,7 @@ def main():
     avant = donnees["events"]
     evenements = json.loads(json.dumps(avant))
     ecarts, pannes = [], []
-    for nom, source in (("MotoGP", maj_motogp), ("TheSportsDB", maj_tsdb)):
+    for nom, source in (("MotoGP", maj_motogp), ("PandaScore", maj_lol), ("TheSportsDB", maj_tsdb)):
         copie, notes = json.loads(json.dumps(evenements)), []
         try:
             source(copie, aujourdhui, notes)
