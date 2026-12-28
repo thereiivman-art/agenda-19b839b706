@@ -52,6 +52,12 @@ test("Moto2 seulement, ou la catégorie d'un pilote suivi", () => {
   assert.deepEqual(ids({pilotes:["moto::moto3"]}), ["motogp", "moto3"]);
 });
 
+test("premiers tours de tennis : seulement pour un joueur suivi", () => {
+  const h = a("2027-05-24", "10:50"), e = [{id:"t1", sport:"tennis", competition:"roland-garros", title:"Arthur Fils – Jannik Sinner (Roland-Garros, 1er tour messieurs)", date:"2027-05-24", time:"11:05", status:"upcoming", followOnly:true}];
+  assert.equal(aEnvoyer(e, regles({importants:true, competitions:["tennis::roland-garros"]}), h).length, 0);
+  assert.equal(aEnvoyer(e, regles({equipes:["tennis::Arthur Fils"]}), h)[0].titre, "Arthur Fils – Jannik Sinner");
+});
+
 test("réglage propre à un match", () => {
   const h = a("2027-01-02", "20:05");
   assert.equal(aEnvoyer([match("m1")], regles({evenements:{m1:[60]}}), h)[0].corps, "Dans 1 h, à 21:05 sur CANAL+ (Top 14)");

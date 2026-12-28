@@ -6,6 +6,7 @@
 - Coupes d'Europe, 6 Nations, Coupe du monde, Ligue des Champions... : classements d'ESPN.
 - MotoGP, Moto2, Moto3 : classement officiel du site MotoGP.
 - Formule 1 : pilotes et constructeurs, chez ESPN.
+- Tennis : classements ATP et WTA d'ESPN ; leurs 150 joueurs sont aussi ceux qu'on peut suivre.
 - LoL : PandaScore (variable PANDASCORE_TOKEN), phases de championnat seulement.
 - Handball : calculé à partir des résultats d'events.json ; avant le premier match, la liste des groupes.
 - UFC, PFL, ONE et boxe : voir combat.py.
@@ -268,18 +269,23 @@ def pilotes(liste, tables):
 
 # ---------- Formule 1 ----------
 
-# Code de drapeau d'ESPN : code à deux lettres, comme les fichiers de drapeaux/.
-PAYS_F1 = {
+# Code de drapeau d'ESPN : code à deux lettres, comme les fichiers de drapeaux/. Sert aussi au tennis.
+PAYS_ESPN = {
     "arg": "AR", "aus": "AU", "aut": "AT", "bel": "BE", "bra": "BR", "can": "CA", "chn": "CN", "col": "CO", "den": "DK",
     "esp": "ES", "est": "EE", "fin": "FI", "fra": "FR", "gbr": "GB", "ger": "DE", "ind": "IN", "irl": "IE", "ita": "IT",
     "jpn": "JP", "mex": "MX", "mon": "MC", "ned": "NL", "nor": "NO", "nzl": "NZ", "par": "PY", "pol": "PL", "por": "PT",
     "rsa": "ZA", "sui": "CH", "swe": "SE", "tha": "TH", "usa": "US",
+    "and": "AD", "arm": "AM", "bdi": "BI", "bih": "BA", "blr": "BY", "bol": "BO", "bul": "BG", "chi": "CL", "cro": "HR",
+    "cze": "CZ", "ecu": "EC", "egy": "EG", "geo": "GE", "gre": "GR", "hkg": "HK", "hun": "HU", "ina": "ID", "kaz": "KZ",
+    "kor": "KR", "lat": "LV", "lib": "LB", "lie": "LI", "ltu": "LT", "lux": "LU", "mkd": "MK", "mne": "ME", "per": "PE",
+    "phi": "PH", "rom": "RO", "rus": "RU", "ser": "RS", "slo": "SI", "svk": "SK", "tpo": "TW", "tun": "TN", "tur": "TR",
+    "ukr": "UA", "uru": "UY", "uzb": "UZ",
 }
 
 
 def pays_f1(pilote):
     code = re.search(r"/(\w+)\.png", (pilote.get("flag") or {}).get("href", ""))
-    return PAYS_F1.get(code[1]) if code else None
+    return PAYS_ESPN.get(code[1]) if code else None
 
 
 def table_f1(donnees):
@@ -310,6 +316,39 @@ def pilotes_f1(donnees):
     liste = [e["athlete"] for enfant in donnees.get("children", []) for e in enfant["standings"].get("entries", []) if e.get("athlete")]
     return ({"f1": sorted(p["displayName"] for p in liste)} if liste else {},
             {p["displayName"]: pays_f1(p) for p in liste if pays_f1(p)})
+
+
+# ---------- Tennis ----------
+
+TENNIS = ("atp", "wta")
+RANG_TENNIS = 50  # lignes affichées ; on peut suivre tous les joueurs reçus
+
+
+def lire_tennis(circuit):
+    return maj.lire(f"{ESPN}site/v2/sports/tennis/{circuit}/rankings")["rankings"][0]
+
+
+def pays_tennis(joueur):
+    code = re.search(r"/(\w+)\.png", joueur.get("flag") or "")
+    return PAYS_ESPN.get(code[1]) if code else None
+
+
+def table_tennis(classement):
+    lignes = []
+    for rang in classement["ranks"][:RANG_TENNIS]:
+        ligne = {"rang": rang["current"], "nom": rang["athlete"]["displayName"], "valeurs": [int(rang["points"])]}
+        if pays_tennis(rang["athlete"]):
+            ligne["pays"] = pays_tennis(rang["athlete"])
+        lignes.append(ligne)
+    return {"saison": combat.jour(classement["update"][:10]), "colonnes": ["Pts"], "paliers": [],
+            "groupes": [{"nom": "", "lignes": lignes}]} if lignes else None
+
+
+def joueurs_tennis():
+    """({"atp": noms, "wta": noms}, {nom: pays}) : les 150 premiers de chaque classement."""
+    listes = {circuit: [r["athlete"] for r in lire_tennis(circuit)["ranks"]] for circuit in TENNIS}
+    return ({circuit: sorted(j["displayName"] for j in liste) for circuit, liste in listes.items() if liste},
+            {j["displayName"]: pays_tennis(j) for liste in listes.values() for j in liste if pays_tennis(j)})
 
 
 # ---------- LoL (PandaScore) ----------
@@ -420,6 +459,7 @@ def sources(aujourdhui, evenements):
             **{comp: espn(comp, config) for comp, config in TABLES_ESPN.items()},
             "MotoGP": lambda: moto(aujourdhui), "PandaScore": lambda: lol(aujourdhui),
             "Formule 1": lambda: {"f1": table_f1(maj.lire(URL_F1))},
+            "Tennis": lambda: {circuit: table_tennis(lire_tennis(circuit)) for circuit in TENNIS},
             "Handball": lambda: {"mondial-hand": table_handball(evenements, aujourdhui)},
             "UFC": combat.ufc, "PFL": combat.pfl, "ONE": combat.one, "Boxe": combat.boxe}
 
@@ -441,7 +481,8 @@ def main():
             tables[comp] = table
     grille, pays = ancien.get("pilotes", {}), ancien.get("pays", {})
     for nom, source in (("Pilotes", lambda: pilotes(maj.lire(f"{maj.MOTOGP}riders?seasonYear={aujourdhui.year}"), tables)),
-                        ("Pilotes de F1", lambda: pilotes_f1(maj.lire(URL_F1)))):
+                        ("Pilotes de F1", lambda: pilotes_f1(maj.lire(URL_F1))),
+                        ("Joueurs de tennis", joueurs_tennis)):
         try:
             nouvelle, drapeaux = source()
             grille, pays = {**grille, **nouvelle}, dict(sorted({**pays, **drapeaux}.items()))

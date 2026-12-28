@@ -68,6 +68,7 @@
     --handball:#0A7688;
     --f1:#B5176B;
     --natation:#45B8EA;
+    --tennis:#8CCB3F;
     --done:#D9DCE1; /* matchs joués */
     --on:#0B7A3E; /* interrupteurs allumés */
     --title:'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -571,6 +572,7 @@
     rmcsport:   {label:"RMC Sport", url:"https://www.rmcsport.tv/"},
     dazn:       {label:"DAZN", url:"https://www.dazn.com/fr-FR/home"},
     "dazn-ppv": {label:"DAZN (à la séance)", url:"https://www.dazn.com/fr-FR/home"},
+    prime:      {label:"Prime Video", url:"https://www.primevideo.com/"},
     netflix:    {label:"Netflix", url:"https://www.netflix.com/"},
     otp:        {label:"OTP (Twitch)", url:"https://www.twitch.tv/otplol_"},
     lolesports: {label:"LoL Esports", url:"https://lolesports.com/fr-FR/"},
@@ -579,7 +581,7 @@
 
   // Chaînes payantes : à cocher dans « Mes chaînes ». Les autres sont gratuites.
   // "dazn-ppv" s'achète à la séance : jamais compris dans un abonnement.
-  var PAID = ["canal","ligue1plus","bein","eurosport","rmcsport","dazn","netflix"];
+  var PAID = ["canal","ligue1plus","bein","eurosport","rmcsport","dazn","prime","netflix"];
 
   // watch : diffuseur(s) de la compétition ; watchUnsure : droits non confirmés
   // pour les prochaines dates. Sans watch : diffuseur inconnu. Un évènement de
@@ -650,7 +652,16 @@
         {id:"mondiaux-natation", label:"Mondiaux", watch:["francetv"]},
         {id:"euro-natation", label:"Championnats d'Europe"},
         {id:"jo-natation", label:"Jeux Olympiques", watch:["francetv","eurosport"]}
-      ]}
+      ]},
+    // tables : classements du sport entier, et non d'une compétition ; leurs joueurs sont ceux qu'on propose de suivre.
+    { id:"tennis", label:"Tennis", names:"Grand Chelem", color:"var(--tennis)", ink:"#14171C",
+      competitions:[
+        {id:"open-australie", label:"Open d'Australie", watch:["eurosport"]},
+        {id:"roland-garros", label:"Roland-Garros", watch:["francetv"]}, // soirées et derniers tours : voir maj/maj.py
+        {id:"wimbledon", label:"Wimbledon", watch:["bein"]},
+        {id:"us-open", label:"US Open", watch:["eurosport"]}
+      ],
+      tables:[{id:"atp", label:"ATP, messieurs", short:"ATP"}, {id:"wta", label:"WTA, dames", short:"WTA"}]}
   ];
 
   // Une même équipe s'écrit parfois autrement dans events.json.
@@ -677,7 +688,7 @@
 
   // Ordre d'importance par défaut ; l'utilisateur peut le changer dans les réglages.
   // Pour les compétitions, l'ordre par défaut est celui de SPORTS.
-  var DEFAULT_SPORT_ORDER = ["moto","rugby","esport","mma","boxe","football","handball","f1","natation"];
+  var DEFAULT_SPORT_ORDER = ["moto","rugby","esport","mma","boxe","football","handball","f1","natation","tennis"];
 
   // Range items selon une liste d'identifiants ; ceux qui n'y sont pas vont à la fin.
   function sortByIds(items, ids){
@@ -731,6 +742,7 @@
       result: data.result || "",
       important: !!data.important,
       athletes: data.athletes || null,
+      followOnly: !!data.followOnly, // premiers tours de tennis : seulement pour qui suit un des joueurs
       watch: data.watch || null,
       watchUnsure: !!data.watchUnsure
     };
@@ -857,7 +869,7 @@
         enabledComps[s.id+"::"+c.id] = true;
         favComps[s.id+"::"+c.id] = (s.id==="moto" && c.id==="motogp") ||
                                      (s.id==="rugby" && (c.id==="top14"||c.id==="xvfrance"||c.id==="nations"||c.id==="six-nations"||c.id==="cdm-rugby")) ||
-                                     (s.id==="mma" && c.id==="ufc") || s.id==="f1";
+                                     (s.id==="mma" && c.id==="ufc") || s.id==="f1" || s.id==="tennis";
       });
     });
     return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps,
@@ -1027,7 +1039,8 @@
   // À venir, ou sans horaire connu mais pas encore passé.
   function isNext(e){ return e.status==="upcoming" && (hasTime(e) ? startsLater(e) : e.day>=iso(TODAY)); }
 
-  function isEnabled(e){ return prefs.enabledSports[e.sport] && prefs.enabledComps[compKey(e.sport, e.competition)]; }
+  function isHidden(e){ return e.followOnly && !isFollowed(e); }
+  function isEnabled(e){ return prefs.enabledSports[e.sport] && prefs.enabledComps[compKey(e.sport, e.competition)] && !isHidden(e); }
   function isFav(e){ return !!prefs.favComps[compKey(e.sport, e.competition)]; }
   // Par date et heure ; à la même heure, favoris puis ordre de préférence.
   function chronological(events){
@@ -1058,7 +1071,7 @@
   function isRacing(sportId){ return RACING.indexOf(sportId)>=0; }
   function isSolo(sportId){ return isRacing(sportId) || sportId==="natation"; } // des courses, pas des matchs
   // En natation, on ne suit que des Français.
-  function countryOf(key){ var sport = key.split("::")[0]; return isRacing(sport) ? riderCountry[teamName(key)] : sport==="natation" ? "FR" : ""; }
+  function countryOf(key){ var sport = key.split("::")[0]; return isRacing(sport) || sportOf(sport).tables ? riderCountry[teamName(key)] : sport==="natation" ? "FR" : ""; }
   function riderKeys(sportId, compId){ return (riders && riders[compId] || []).map(function(name){ return sportId+"::"+name; }); }
   // Drapeau d'un pays, d'après son code à deux lettres : "" s'il n'est pas connu.
   var countryNames = new Intl.DisplayNames(["fr"], {type:"region"});
@@ -1069,6 +1082,7 @@
   function allTeams(sportId){
     var seen = {};
     state.events.forEach(function(e){ if(!sportId || e.sport===sportId) followKeys(e).forEach(function(k){ seen[k] = true; }); });
+    SPORTS.forEach(function(s){ if(!sportId || s.id===sportId) (s.tables || []).forEach(function(t){ riderKeys(s.id, t.id).forEach(function(k){ seen[k] = true; }); }); });
     return Object.keys(seen).sort(byName);
   }
   /* Ne plus suivre demande un second toucher, dans les 4 secondes.
@@ -1334,21 +1348,28 @@
     return chronological(kept);
   }
 
+  // Entre deux Grands Chelems, le prochain rendez-vous d'un joueur est l'ouverture du suivant.
+  function isOpening(e){ return !!e && e.sport==="tennis" && /-debut$/.test(e.id); }
+  function nextOpening(sportId, events){
+    var first = events.find(function(e){ return e.sport===sportId && isNext(e); });
+    return isOpening(first) ? first : undefined;
+  }
+
   // Mes équipes : pour chaque équipe ou pilote suivi, le prochain rendez-vous et le dernier.
   function renderMine(){
-    var choose = '<button class="wide-btn" data-go="teams">Choisir mes équipes et pilotes</button>';
-    if(!prefs.teams.length) return '<p class="notice">Suivez vos équipes et vos pilotes : leur prochain match et le dernier seront réunis ici.</p>'+choose;
+    var choose = '<button class="wide-btn" data-go="teams">Choisir mes équipes et sportifs</button>';
+    if(!prefs.teams.length) return '<p class="notice">Suivez vos équipes, vos pilotes et vos joueurs : leur prochain match et le dernier seront réunis ici.</p>'+choose;
     var events = chronological(state.events.filter(isEnabled));
     var blocks = prefs.teams.map(function(k){
       var own = events.filter(function(e){ return followKeys(e).indexOf(k)>=0; });
-      return {key:k, next:own.find(function(e){ return e.status==="live" || isNext(e); }), last:own.filter(isDone).pop()};
+      return {key:k, next:own.find(function(e){ return e.status==="live" || isNext(e); }) || nextOpening(k.split("::")[0], events), last:own.filter(isDone).pop()};
     });
     // Celle qui joue le plus tôt d'abord.
     blocks.sort(function(a,b){ return (a.next ? events.indexOf(a.next) : Infinity)-(b.next ? events.indexOf(b.next) : Infinity) || byName(a.key, b.key); });
-    // Pilotes de la même course : un seul bloc à leurs noms.
+    // Pilotes de la même course, joueurs qui attendent le même tournoi : un seul bloc à leurs noms.
     var groups = [];
     blocks.forEach(function(b){
-      var same = groups.find(function(g){ return isSolo(b.key.split("::")[0]) && (b.next || b.last) && g.next===b.next && g.last===b.last; });
+      var same = groups.find(function(g){ return (isSolo(b.key.split("::")[0]) || isOpening(b.next)) && (b.next || b.last) && g.next===b.next && g.last===b.last; });
       if(same) same.names.push(teamName(b.key)); else groups.push({key:b.key, names:[teamName(b.key)], next:b.next, last:b.last});
     });
     return '<div class="followed">'+groups.map(function(b){
@@ -1376,7 +1397,7 @@
     if(!words[0]) return '<p class="notice">Une équipe, une compétition, une ville, une chaîne ou un mois.</p>'+
       (prefs.teams.length ? '<h2 class="section">Mes équipes</h2>'+teamList(prefs.teams.slice().sort(byName), true) : '');
     var teams = findTeams(words).slice(0, 8);
-    var found = chronological(state.events.filter(function(e){ return match(searchable(e)); }));
+    var found = chronological(state.events.filter(function(e){ return !isHidden(e) && match(searchable(e)); }));
     var next = found.filter(function(e){ return e.status==="live" || isNext(e); });
     var past = found.filter(function(e){ return e.status==="finished"; }).reverse();
     if(!found.length && !teams.length) return '<p class="notice">Rien trouvé pour « '+esc(state.query.trim())+' ».</p>';
@@ -1411,8 +1432,9 @@
   function teamList(keys, showSport){ return '<div class="teams">'+keys.map(function(k){ return teamButton(k, showSport); }).join("")+'</div>'; }
   // Liste alphabétique en cases de même largeur, plus facile à parcourir.
   function teamGrid(keys){ return '<div class="team-grid">'+keys.map(function(k){ return teamButton(k); }).join("")+'</div>'; }
-  // Équipes d'une compétition. En boxe et en MMA, seulement les combattants à venir.
+  // Équipes d'une compétition, ou joueurs d'un classement. En boxe et en MMA, seulement les combattants à venir.
   function teamsIn(s, c){
+    if(s.tables) return riderKeys(s.id, c.id).sort(byName);
     var seen = {};
     state.events.forEach(function(e){
       if(e.sport!==s.id || e.competition!==c.id || ((s.id==="mma" || s.id==="boxe") && e.status==="finished")) return;
@@ -1433,7 +1455,7 @@
     var html = prefs.teams.length ? '<section data-group="followed"><h2 class="section">Suivis <small>'+prefs.teams.length+'</small></h2>'+teamList(prefs.teams.slice().sort(byName), true)+'</section>' : '';
     html += '<h2 class="section">Équipes et sportifs</h2>'+chips(state.teamSport, "data-team-sport", "", (state.view==="welcome" ? enabledSports() : orderedSports()).filter(function(s){ return allTeams(s.id).length; }));
     var sport = sportOf(state.teamSport);
-    var groups = orderedComps(sport).map(function(c){ return {comp:c, keys:teamsIn(sport, c)}; }).filter(function(g){ return g.keys.length; });
+    var groups = (sport.tables || orderedComps(sport)).map(function(c){ return {comp:c, keys:teamsIn(sport, c)}; }).filter(function(g){ return g.keys.length; });
     var openId = state.teamComp===null && groups[0] ? groups[0].comp.id : state.teamComp;
     return html+groups.map(function(g){
       var open = wide.matches || g.comp.id===openId, count = '<small>'+g.keys.length+'</small>';
@@ -1444,7 +1466,7 @@
     }).join("");
   }
   function renderTeams(){
-    return searchField("teamQuery", "Chercher une équipe ou un pilote", "Chercher une équipe ou un pilote", state.teamQuery)+'<div id="teamResults">'+teamResults()+'</div>';
+    return searchField("teamQuery", "Équipe, pilote ou joueur", "Chercher une équipe, un pilote ou un joueur", state.teamQuery)+'<div id="teamResults">'+teamResults()+'</div>';
   }
 
   /* ---------- Page d'un sport ---------- */
@@ -1470,7 +1492,7 @@
      résultats : quand les scores sont masqués, tous restent repliés. Sinon le premier est ouvert. */
   function inStanding(sportId, l){ return prefs.teams.indexOf(sportId+"::"+(SAME_TEAM[l.nom] || l.nom))>=0; }
   function renderStandings(sport){
-    return orderedComps(sport).filter(function(c){ return standings[c.id] && prefs.enabledComps[compKey(sport.id, c.id)]; }).map(function(c, i){
+    return orderedComps(sport).filter(function(c){ return prefs.enabledComps[compKey(sport.id, c.id)]; }).concat(sport.tables || []).filter(function(c){ return standings[c.id]; }).map(function(c, i){
       var open = c.id in state.openTables ? state.openTables[c.id] : i===0 && !prefs.hideScores, t = standings[c.id];
       return '<div class="standing"><button data-table="'+c.id+'" aria-expanded="'+open+'"><span>'+c.label+'<small>'+esc(t.saison)+'</small></span>'+
         (t.groupes.some(function(g){ return g.lignes.some(function(l){ return inStanding(sport.id, l); }); }) ? icon(HEART, "full s")+'<span class="sr">Vous y suivez quelqu\'un</span>' : '')+icon(RIGHT, "s")+'</button>'+
@@ -1657,10 +1679,13 @@
         if(e.sport+"::"+(SAME_TEAM[l.nom] || l.nom)===key) place = l.rang+(l.rang===1 ? "er" : "e")+(g.nom && table.groupes.length>1 ? ", "+g.nom : "")+", "+table.saison;
       });
     });
+    (sportOf(e.sport).tables || []).forEach(function(t){
+      if(standings[t.id]) standings[t.id].groupes[0].lignes.forEach(function(l){ if(e.sport+"::"+l.nom===key) place = l.rang+(l.rang===1 ? "er" : "e")+" au classement "+t.short; });
+    });
     var last = chronological(state.events.filter(function(x){ return x.sport===e.sport && isDone(x) && x.day<=e.day && teamKeys(x).length===2 && teamKeys(x).indexOf(key)>=0 && /^\d+ – \d+/.test(x.result || ""); })).slice(-3).reverse();
     return {place:place, last:last.map(function(x){
       var m = x.result.match(/^(\d+) – (\d+)(?: \((.*)\))?/), at = teamKeys(x).indexOf(key), us = Number(m[at+1]), them = Number(m[2-at]);
-      return {event:x, sign:us>them ? "V" : us<them ? "D" : "N", score:us+" – "+them, more:m[3] && m[3].length<13 ? m[3] : "", against:teamName(teamKeys(x)[1-at])};
+      return {event:x, sign:us>them ? "V" : us<them ? "D" : "N", score:us+" – "+them, more:m[3] && m[3].length<13 && x.sport!=="tennis" ? m[3] : "", against:teamName(teamKeys(x)[1-at])};
     })};
   }
   function formBox(e){
@@ -1688,6 +1713,7 @@
       if(access(e)) html += '<p class="note">'+{mine:"Compris dans vos chaînes.", free:"Chaîne gratuite.", no:"Pas dans vos chaînes."}[access(e)]+'</p>';
       if(channels.list.length && channels.unsure) html += '<p class="note">Diffuseur à confirmer.</p>';
     }
+    if(e.sport==="tennis" && startsLater(e)) html += '<p class="note">Horaire indicatif : un match commence quand le précédent est fini sur son court.</p>';
     if(startsLater(e)) html += '<div class="box"><div class="t">'+icon(BELL)+'Me rappeler avant le début</div><div id="reminder">'+(notifOn() ? pushReminders(e) : '')+'</div></div>';
     if(e.status!=="finished") html += '<div id="form">'+formBox(e)+'</div>';
     html += '<button class="main-btn soft" data-share="'+e.id+'">'+icon(SHARE)+'<span aria-live="polite">Partager</span></button>';
@@ -1796,9 +1822,9 @@
       return '<button data-theme-choice="'+t[0]+'" aria-pressed="'+(window.matchendaTheme.get()===t[0])+'">'+t[1]+'</button>';
     }).join("")+'</div></div></div>';
     html += '<h2 class="section">Notifications</h2><button class="wide-btn" data-go="notif">'+(notifOn() ? "Régler les notifications" : "Recevoir des notifications")+'</button>';
-    html += '<h2 class="section">Mes équipes et pilotes</h2>'+(prefs.teams.length ? teamList(prefs.teams.slice().sort(byName), true)
+    html += '<h2 class="section">Mes équipes et sportifs</h2>'+(prefs.teams.length ? teamList(prefs.teams.slice().sort(byName), true)
       : '<p class="note">Leurs matchs passent en premier sur l\'accueil.</p>')+
-      '<button class="wide-btn" data-go="teams">Choisir mes équipes et pilotes</button>';
+      '<button class="wide-btn" data-go="teams">Choisir mes équipes et sportifs</button>';
     html += '<h2 class="section">Mes chaînes</h2><p class="note" style="margin-bottom:10px">Cochez vos abonnements pour repérer ce que vous pouvez regarder. Les chaînes gratuites sont déjà comptées.</p>'+channelPanel();
     var sports = '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre : les premiers passent devant à la une. Touchez un sport pour choisir sa couleur et ses compétitions. L\'étoile fait passer une compétition avant les autres dans « À l\'affiche ».</p>';
     sports += '<div class="panel" data-list="sports">'+orderedSports().map(function(s){
@@ -1817,7 +1843,7 @@
     var end = '<button class="wide-btn" id="reset">'+(state.confirmReset ? "Toucher encore pour tout réinitialiser" : "Réinitialiser les réglages")+'</button>';
     end += '<button class="wide-btn" id="checkUpdate"><span aria-live="polite">Vérifier les mises à jour</span></button>';
     end += '<p class="foot">L\'appli se met à jour toute seule. '+(metaInfo && metaInfo.updatedAt ? 'Calendrier mis à jour le '+fmtUpdated(metaInfo.updatedAt)+'. ' : '')+
-      'Heures de Paris. Sources : MotoGP, WorldSBK, ESPN (F1), World Aquatics, LA28, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF.</p>';
+      'Heures de Paris. Sources : MotoGP, WorldSBK, ESPN (F1, tennis), World Aquatics, LA28, World Rugby, LNR, FFR, UEFA, FFF, UFC, ONE, EPCR, IHF, EHF.</p>';
     return wide.matches ? cols(sports+end, html) : html+sports+end;
   }
 
@@ -1885,6 +1911,7 @@
   function notifDelays(e){
     var n = prefs.notif, key = compKey(e.sport, e.competition);
     if(n.events[e.id]) return n.events[e.id];
+    if(e.followOnly && !(n.teams && isFollowed(e))) return [];
     // Des compétitions choisies dans un sport : les matchs à ne pas manquer des autres ne comptent plus.
     var narrowed = n.comps.some(function(k){ return k.indexOf(e.sport+"::")===0; });
     var wanted = n.comps.indexOf(key)>=0 || isEnabled(e) && (n.teams && isFollowed(e) || n.important && e.important && !narrowed);
@@ -2022,10 +2049,10 @@
       return '<button class="team pick" data-delay="'+d[0]+'" aria-pressed="'+on+'">'+(on ? icon(CHECK, "s") : '')+d[1]+'</button>';
     }).join("")+'</div>'+(n.delays.length ? '' : '<p class="note" style="margin-top:8px">Aucun délai choisi : seuls les matchs réglés un par un seront annoncés.</p>');
     main += '<h2 class="section">Pour quels matchs</h2><div class="panel">'+
-      line("teams", "Mes équipes et pilotes", prefs.teams.length ? prefs.teams.slice(0, 3).map(function(k){ return esc(teamName(k)); }).join(", ")+(prefs.teams.length>3 ? " et "+plural(prefs.teams.length-3, "autre") : "") : "Vous n\'en suivez aucun pour l\'instant")+
+      line("teams", "Mes équipes et sportifs", prefs.teams.length ? prefs.teams.slice(0, 3).map(function(k){ return esc(teamName(k)); }).join(", ")+(prefs.teams.length>3 ? " et "+plural(prefs.teams.length-3, "autre") : "") : "Vous n\'en suivez aucun pour l\'instant")+
       line("important", "À ne pas manquer", "Les matchs marqués d\'une étoile dorée")+'</div>'+
-      '<button class="wide-btn" data-go="teams">Choisir mes équipes et pilotes</button>';
-    main += '<h2 class="section">Par compétition</h2><p class="note" style="margin-bottom:10px">Toutes leurs rencontres vous seront annoncées. Le reste du même sport ne le sera plus, sauf vos équipes et pilotes. Pour le Moto2 seul : ouvrez Moto et cochez Moto2.</p><div class="panel">'+orderedSports().map(function(s){
+      '<button class="wide-btn" data-go="teams">Choisir mes équipes et sportifs</button>';
+    main += '<h2 class="section">Par compétition</h2><p class="note" style="margin-bottom:10px">Toutes leurs rencontres vous seront annoncées. Le reste du même sport ne le sera plus, sauf vos équipes et sportifs. Pour le Moto2 seul : ouvrez Moto et cochez Moto2.</p><div class="panel">'+orderedSports().map(function(s){
       var open = state.notifSport===s.id, chosen = s.competitions.filter(function(c){ return n.comps.indexOf(compKey(s.id, c.id))>=0; }).length;
       return '<div class="sport-item"><div class="item-line"><button class="label pad" data-notif-sport="'+s.id+'" aria-expanded="'+open+'"><i style="background:'+s.color+'"></i>'+s.label+(chosen ? '<small>'+chosen+' choisie'+(chosen>1 ? "s" : "")+'</small>' : '')+'</button></div>'+
         (open ? '<div class="comps">'+orderedComps(s).map(function(c){

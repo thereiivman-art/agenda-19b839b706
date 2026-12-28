@@ -2,7 +2,7 @@
 """Met à jour events.json à partir d'API gratuites, sans IA.
 
 Sources : TheSportsDB (rugby, Ligue des Champions) et l'API du site MotoGP.
-ESPN (API non officielle) vérifie les scores et fournit toute la Formule 1 et la Ligue 1.
+ESPN (API non officielle) vérifie les scores et fournit toute la Formule 1, le tennis et la Ligue 1.
 PandaScore (LoL) demande une clé gratuite, lue dans la variable PANDASCORE_TOKEN ;
 sans elle, le LoL est ignoré. Ne jamais écrire la clé ici : le dépôt est public.
 
@@ -15,7 +15,8 @@ Règles de prudence, parce que TheSportsDB se trompe parfois :
 - les affiches des phases finales remplacent les évènements « à confirmer »
   seulement quand le tour est complet et que toutes les équipes sont connues.
 
-Usage : python3 maj/maj.py [--essai]   (--essai : affiche sans rien écrire)
+Usage : python3 maj/maj.py [--essai] [--tennis]
+  --essai : affiche sans rien écrire ; --tennis : seulement le Grand Chelem en cours, s'il y en a un.
 """
 import json
 import os
@@ -537,6 +538,161 @@ def maj_f1(evenements, aujourdhui, ecarts):
         seances_f1(evenements, calendrier, aujourdhui, ecarts)
 
 
+# ---------- Tennis (ESPN) ----------
+
+# Les quatre Grands Chelems, en simple. milieu : mois et jour toujours pendant le tournoi, pour le retrouver chez ESPN.
+# debut : jours entre l'ouverture et la finale messieurs (Wimbledon commence un lundi).
+TOURNOIS_TENNIS = {
+    "open-australie": {"id": "154", "nom": "Open d'Australie", "milieu": "0125", "debut": 14,
+                       "lieu": "Melbourne Park, Melbourne", "zone": "Australia/Melbourne"},
+    "roland-garros": {"id": "172", "nom": "Roland-Garros", "milieu": "0601", "debut": 14,
+                      "lieu": "Stade Roland-Garros, Paris", "zone": "Europe/Paris"},
+    "wimbledon": {"id": "188", "nom": "Wimbledon", "milieu": "0705", "debut": 13,
+                  "lieu": "All England Club, Londres", "zone": "Europe/London"},
+    "us-open": {"id": "189", "nom": "US Open", "milieu": "0907", "debut": 14,
+                "lieu": "Flushing Meadows, New York", "zone": "America/New_York"},
+}
+TOURS_TENNIS = {"Round 1": "1er tour", "Round 2": "2e tour", "Round 3": "3e tour", "Round 4": "8e de finale",
+                "Quarterfinal": "quart de finale", "Semifinal": "demi-finale", "Final": "finale"}
+GRANDS_TOURS = ("quart de finale", "demi-finale", "finale")
+SIMPLES = {"mens-singles": "messieurs", "womens-singles": "dames"}
+
+
+def finale_tennis(tournoi):
+    """Jour de la finale messieurs : la fin du tournoi, qu'ESPN écrit à minuit heure de New York."""
+    return (datetime.fromisoformat(tournoi["endDate"]) - timedelta(hours=12)).date()
+
+
+def provisoires_tennis(comp, tournoi):
+    """[(suffixe d'identifiant, titre, jour, tour, tableau)] : les rendez-vous en attendant les affiches."""
+    fin = finale_tennis(tournoi)
+    return [(suffixe, titre, fin - timedelta(days=avant), tour, tableau) for suffixe, titre, avant, tour, tableau in (
+        ("debut", "Début du tournoi", TOURNOIS_TENNIS[comp]["debut"], None, None),
+        ("quarts-1", "Quarts de finale", 5, "quart de finale", None),
+        ("quarts-2", "Quarts de finale", 4, "quart de finale", None),
+        ("demies-dames", "Demi-finales dames", 3, "demi-finale", "dames"),
+        ("demies-messieurs", "Demi-finales messieurs", 2, "demi-finale", "messieurs"),
+        ("finale-dames", "Finale dames", 1, "finale", "dames"),
+        ("finale-messieurs", "Finale messieurs", 0, "finale", "messieurs"))]
+
+
+def resultat_tennis(rencontre, joueurs):
+    """« 3 – 1 (6-4 3-6 7-6 6-2) », ou qui passe en cas d'abandon ou de forfait : les sets ne le disent pas."""
+    etat = rencontre["status"]["type"]["name"]
+    sets = list(zip(*(j.get("linescores") or [] for j in joueurs)))
+    jeux = " ".join(f"{int(a['value'])}-{int(b['value'])}" for a, b in sets)
+    if etat == "STATUS_FINAL" and sets:
+        gagnes = [sum(bool(manche[i].get("winner")) for manche in sets) for i in (0, 1)]
+        return f"{gagnes[0]} – {gagnes[1]} ({jeux})"
+    gagnant = next((j["athlete"]["displayName"] for j in joueurs if j.get("winner")), None)
+    if not gagnant:
+        return None
+    raison = {"STATUS_RETIRED": "abandon", "STATUS_WALKOVER": "forfait"}.get(etat)
+    return f"{gagnant} vainqueur" + (f" par {raison}" if raison else "") + (f" ({jeux})" if jeux else "")
+
+
+def match_tennis(comp, tableau, rencontre):
+    """L'évènement d'un match, ou None : qualifications, joueurs pas encore connus, match pas encore programmé."""
+    tour = TOURS_TENNIS.get(rencontre["round"]["displayName"])
+    joueurs = sorted(rencontre["competitors"], key=lambda j: j["order"])
+    # ESPN donne un numéro négatif aux places encore libres (« TBD »).
+    if not tour or len(joueurs) != 2 or any(str(j["id"]).startswith("-") for j in joueurs):
+        return None
+    programme = rencontre.get("timeValid", True)
+    if not programme and tour not in ("demi-finale", "finale"):
+        return None  # ESPN met alors tout le tour au même jour
+    tournoi, noms = TOURNOIS_TENNIS[comp], [j["athlete"]["displayName"] for j in joueurs]
+    jour, heure = heure_paris(rencontre["date"])
+    court = rencontre.get("venue", {}).get("court")
+    francais = any((j["athlete"].get("flag") or {}).get("href", "").endswith("/fra.png") for j in joueurs)
+    e = {"id": f"evt-tennis-{rencontre['id']}", "sport": "tennis", "competition": comp,
+         "title": f"{' – '.join(noms)} ({tournoi['nom']}, {tour} {tableau})",
+         "venue": f"{court}, {tournoi['lieu']}" if court else tournoi["lieu"],
+         "date": jour, "time": heure if programme else INCONNU, "status": "upcoming",
+         "important": tour in ("demi-finale", "finale") or tour == "quart de finale" and francais}
+    if tour not in GRANDS_TOURS:
+        e["followOnly"] = True  # l'appli ne le montre qu'à ceux qui suivent un des deux joueurs
+    if comp == "roland-garros":
+        if tour in ("demi-finale", "finale"):
+            e["watch"] = ["francetv", "prime"]
+        elif programme and heure >= "20:00" and "Chatrier" in (court or ""):
+            e["watch"] = ["prime"]  # session de soirée, en exclusivité
+    if rencontre["status"]["type"].get("completed"):
+        e["status"], resultat = "finished", resultat_tennis(rencontre, joueurs)
+        if resultat:
+            e["result"] = resultat
+    return e
+
+
+def tournoi_tennis(evenements, comp, tournoi, aujourdhui):
+    """Remplace tout ce qu'on sait d'un tournoi par ce qu'en dit ESPN."""
+    annee, zone = tournoi["id"].split("-")[1], ZoneInfo(TOURNOIS_TENNIS[comp]["zone"])
+    prefixe = f"evt-tennis-{comp}-{annee}-"
+    connus = {e["id"]: e for e in evenements}
+    affiches = Counter()  # affiches connues, par tour et tableau, et par jour sur place
+    for groupe in tournoi.get("groupings", []):
+        tableau = SIMPLES.get(groupe["grouping"]["slug"])
+        for rencontre in groupe["competitions"] if tableau else []:
+            e = match_tennis(comp, tableau, rencontre)
+            if not e:
+                continue
+            tour = TOURS_TENNIS[rencontre["round"]["displayName"]]
+            affiches[tour, tableau] += 1
+            affiches[tour, datetime.fromisoformat(rencontre["date"]).astimezone(zone).date()] += 1
+            ancien = connus.get(e["id"])
+            if ancien is None:
+                evenements.append(e)
+            elif not (ancien["status"] == "finished" and e["status"] != "finished"):
+                ancien.clear()  # le diffuseur peut disparaître avec l'horaire
+                ancien.update(e)
+    for suffixe, titre, jour, tour, tableau in provisoires_tennis(comp, tournoi):
+        identifiant = prefixe + suffixe
+        if tour == "quart de finale":
+            complet = affiches[tour, jour] >= 4
+        else:
+            complet = tour is not None and affiches[tour, tableau] >= (2 if tour == "demi-finale" else 1)
+        ancien = connus.get(identifiant)
+        if complet or jour < aujourdhui:
+            if ancien:
+                evenements.remove(ancien)
+            continue
+        e = {"id": identifiant, "sport": "tennis", "competition": comp,
+             "title": f"{TOURNOIS_TENNIS[comp]['nom']} — {titre}", "venue": TOURNOIS_TENNIS[comp]["lieu"],
+             "date": jour.isoformat(), "time": INCONNU, "status": "upcoming", "important": tour in ("demi-finale", "finale")}
+        if comp == "roland-garros" and e["important"]:
+            e["watch"] = ["francetv", "prime"]
+        if ancien:
+            ancien.update(e)
+        else:
+            evenements.append(e)
+
+
+def allege_tennis(evenements):
+    """Ne garde les premiers tours que du dernier tournoi : ils pèsent plus que tout le reste."""
+    premiers = [e for e in evenements if e.get("followOnly")]
+    dernier = max((e["date"] for e in premiers), default=None)
+    for e in premiers:
+        if jours(e["date"], dernier) > 30:
+            evenements.remove(e)
+
+
+def maj_tennis(evenements, aujourdhui, ecarts, en_cours=False):
+    """en_cours : seulement les tournois qui se jouent (de l'ouverture moins trois jours au lendemain de la finale)."""
+    for annee in (aujourdhui.year, aujourdhui.year + 1):
+        for comp, config in TOURNOIS_TENNIS.items():
+            milieu = date(annee, int(config["milieu"][:2]), int(config["milieu"][2:]))
+            ecart = (milieu - aujourdhui).days
+            if ecart < -21 or en_cours and ecart > 21:
+                continue
+            bruts = lire(f"{ESPN}tennis/atp/scoreboard?dates={annee}{config['milieu']}").get("events", [])
+            tournoi = next((t for t in bruts if t["id"] == f"{config['id']}-{annee}"), None)
+            if not tournoi:  # pas encore publié
+                continue
+            fin = finale_tennis(tournoi)
+            if en_cours and not fin - timedelta(days=config["debut"] + 3) <= aujourdhui <= fin + timedelta(days=1):
+                continue
+            tournoi_tennis(evenements, comp, tournoi, aujourdhui)
+    allege_tennis(evenements),
 # ---------- Ligue 1 (ESPN) ----------
 
 GRANDES_AFFICHES = {"Paris Saint-Germain", "Olympique de Marseille", "Olympique Lyonnais"}  # entre eux : à ne pas manquer
@@ -712,7 +868,9 @@ def verifie(avant, apres):
     """Refuse d'écrire un calendrier visiblement abîmé."""
     ids = [e["id"] for e in apres]
     assert len(ids) == len(set(ids)), "identifiants en double"
-    assert len(apres) >= len(avant) - 20, "trop d'évènements supprimés"
+    # Les premiers tours de tennis partent en bloc au tournoi suivant : voir allege_tennis.
+    avant, restants = ([e for e in liste if not e.get("followOnly")] for liste in (avant, apres))
+    assert len(restants) >= len(avant) - 20, "trop d'évènements supprimés"
     for e in apres:
         date.fromisoformat(e["date"])
         assert re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d|--:--", e["time"]), f"heure invalide : {e['id']}"
@@ -742,7 +900,12 @@ def main():
     avant = donnees["events"]
     evenements = json.loads(json.dumps(avant))
     ecarts, pannes = [], {}
-    for nom, source in (("MotoGP", maj_motogp), ("Formule 1", maj_f1), ("Ligue 1", maj_ligue1), ("PandaScore", maj_lol), ("TheSportsDB", maj_tsdb)):
+    sources = {"MotoGP": maj_motogp, "Formule 1": maj_f1, "Ligue 1": maj_ligue1, "Tennis": maj_tennis,
+               "PandaScore": maj_lol, "TheSportsDB": maj_tsdb}
+    seulement_tennis = "--tennis" in sys.argv
+    if seulement_tennis:
+        sources = {"Tennis": lambda *args: maj_tennis(*args, en_cours=True)}
+    for nom, source in sources.items():
         copie, notes = json.loads(json.dumps(evenements)), []
         try:
             source(copie, aujourdhui, notes)
@@ -764,6 +927,10 @@ def main():
         maintenant = datetime.now(PARIS).isoformat(timespec="seconds")
         lignes = ",\n".join(json.dumps(e, ensure_ascii=False) for e in evenements)
         ecrit(EVENTS, f'{{"updatedAt":"{maintenant}","events":[\n{lignes}\n]}}\n', essai)
+    if seulement_tennis:  # le rapport reste celui de la mise à jour quotidienne, qui signale les pannes durables
+        for erreur in pannes.values():
+            print(f"::warning::Tennis en panne : {erreur}")
+        return 0
     ancien = json.loads(RAPPORT.read_text(encoding="utf-8")) if RAPPORT.exists() else {}
     if "TheSportsDB" in pannes:  # source des écarts : les anciens restent valables
         ecarts = ancien.get("ecarts", [])

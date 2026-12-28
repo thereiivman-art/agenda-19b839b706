@@ -44,9 +44,11 @@ export function nettoie(r){
 function interesse(e, r){
   const cle = compKey(e.sport, e.competition);
   if(r.coupees.includes(cle)) return false;
+  const suivi = teamKeys(e).some(k => r.equipes.includes(k));
+  if(e.followOnly && !suivi) return false; // premiers tours de tennis
   // Des compétitions choisies dans un sport : les matchs à ne pas manquer des autres ne comptent plus. Même règle que notifDelays.
   const restreint = r.competitions.some(c => c.startsWith(e.sport + "::"));
-  return (r.importants && !!e.important && !restreint) || r.competitions.includes(cle) || r.pilotes.includes(cle) || teamKeys(e).some(k => r.equipes.includes(k));
+  return (r.importants && !!e.important && !restreint) || r.competitions.includes(cle) || r.pilotes.includes(cle) || suivi;
 }
 function choisi(e, r){ return e.id in r.evenements ? r.evenements[e.id].length > 0 : interesse(e, r); }
 
