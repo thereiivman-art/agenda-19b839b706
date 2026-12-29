@@ -108,7 +108,7 @@
   .ic.full{ fill:currentColor; stroke:none; }
   .ic.s{ width:15px; height:15px; }
 
-  #app{ max-width:760px; margin:0 auto; min-height:100vh; padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px)); }
+  #app{ overflow-x:clip; max-width:760px; margin:0 auto; min-height:100vh; padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px)); }
 
   /* iOS 26+ floute le haut de l'écran sauf si une barre collée en haut, opaque
      et pleine largeur, couvre la zone de l'heure : garder ce fond opaque, sans
@@ -125,7 +125,9 @@
   .round-btn{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; }
   .round-btn:disabled{ opacity:.3; cursor:default; }
   .link-btn{ min-height:44px; padding:0 8px; font-size:14px; font-weight:700; color:var(--accent); }
-  main{ padding:4px 16px 0; }
+  main{ padding:4px 16px 0; transition:transform .22s ease-out; }
+  #app:has(.views){ touch-action:pan-y; } /* le glissement de côté change de période */
+  @media (prefers-reduced-motion: reduce){ main{ transition:none; } }
 
   .tabbar{
     position:fixed; left:0; right:0; bottom:0; z-index:40; background:var(--surface); border-top:1px solid var(--line);
@@ -1622,7 +1624,15 @@
   function dayList(key, byDay){
     var list = byDay[key] || [];
     return '<h2 class="section">'+cap(longDate(new Date(key+"T00:00:00")))+' <small>'+(list.length ? "" : "rien de suivi")+'</small> '+allScoresButton(list)+'</h2>'+
-      '<div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
+      '<div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>'+(list.length ? '' : nextUp(key, byDay));
+  }
+  // Rien ce jour-là, ou cette semaine-là : le prochain rendez-vous après day.
+  function nextUp(day, byDay){
+    if(day<iso(TODAY)) return '';
+    var next = Object.keys(byDay).filter(function(k){ return k>day; }).sort()[0];
+    if(!next) return '';
+    var e = byDay[next].find(isNext) || byDay[next][0];
+    return '<h2 class="section">Prochain rendez-vous</h2><div class="rows">'+row(e, daysTile(e), whenText(e, shortDate))+'</div>';
   }
 
   // Semaine : sept colonnes sur grand écran, les jours les uns sous les autres sinon.
@@ -1633,12 +1643,12 @@
       var list = byDay[key] || [], title = cap(longDate(new Date(key+"T00:00:00")));
       return list.length ? '<h2 class="section">'+title+(key===iso(TODAY) ? " <small>aujourd'hui</small>" : "")+allScoresButton(list)+'</h2><div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>'
         : '<p class="empty-day">'+title+' <span>rien de suivi</span></p>';
-    }).join("");
+    }).join("")+(all.length ? '' : nextUp(days[6], byDay));
     return '<div class="week-tools">'+allScoresButton(all)+'</div><div class="week">'+days.map(function(key){
       var d = new Date(key+"T00:00:00");
       return '<section><button class="week-day'+(key===iso(TODAY) ? " today" : "")+'" data-see-day="'+key+'">'+DOW_SHORT[d.getDay()]+'<b>'+d.getDate()+'</b></button>'+
         (byDay[key] || []).map(weekCard).join("")+'</section>';
-    }).join("")+'</div>';
+    }).join("")+'</div>'+(all.length ? '' : nextUp(days[6], byDay));
   }
   function weekCard(e){
     var d = duelLines(e);
@@ -1764,36 +1774,77 @@
     addSheetEntry();
     if(startsLater(e) && !notifOn()) showReminders(e);
   }
-  function closeSheet(){
+  // stay : l'historique n'est pas touché (retour déjà fait, ou un autre écran va suivre).
+  function closeSheet(stay){
     if(!sheetEvent) return;
     sheetEvent = null;
     document.getElementById("overlay").classList.remove("open");
     document.body.classList.remove("locked");
     if(sheetOpener && sheetOpener.isConnected) sheetOpener.focus({preventScroll:true});
-    if(history.state && history.state.sheet && !goingBack){ goingBack = true; history.back(); }
+    if(!stay && history.state && history.state.sheet && !goingBack){ goingBack = true; history.back(); }
   }
 
-  /* La fiche ouverte compte comme une page dans l'historique : le retour du téléphone (bouton
-     d'Android, glissement depuis le bord gauche sur iPhone) la ferme au lieu de quitter l'appli. */
+  /* ---------- Retour du téléphone ----------
+     Chaque écran, et la fiche ouverte, compte comme une page dans l'historique : le retour (bouton
+     d'Android, glissement depuis le bord gauche sur iPhone) ferme la fiche ou revient à l'écran
+     précédent, à la même hauteur, au lieu de quitter l'appli.
+     Une page : {screen: réglages de l'écran, y: hauteur, depth: nombre d'écrans avant, sheet: fiche ouverte}. */
+  history.scrollRestoration = "manual"; // la hauteur est rétablie ici, une fois l'écran redessiné
+  var depth = history.state && history.state.depth || 0;
+  var touchedOn = null;   // l'écran au moment du toucher, avant que l'action ne le change
   var goingBack = false; // retour demandé par closeSheet, pas encore fait
+  var afterBack = [];    // à faire une fois ce retour terminé
+  function record(fn){ if(goingBack) afterBack.push(fn); else fn(); }
+  function snapshot(){
+    var screen = {};
+    Object.keys(state).forEach(function(k){ if(k!=="events" && k!=="confirmReset") screen[k] = state[k]; });
+    return screen;
+  }
+  function pageNow(){ return {screen:snapshot(), y:window.scrollY, depth:depth}; }
+  // Deux fois le même écran ne font qu'une page.
+  function screenKey(s){ return [s.view, s.view==="sport" && s.sport, s.view==="home" && s.mine, s.view==="calendar" && s.calView+iso(s.month)+s.day].join(); }
+  function recordScreen(before){
+    var page = pageNow();
+    page.y = 0;
+    var fresh = before.screen.view!=="welcome" && screenKey(before.screen)!==screenKey(page.screen);
+    if(fresh) page.depth = depth = depth+1;
+    record(function(){
+      if(!fresh || (history.state && history.state.sheet)){ history.replaceState(page, ""); return; } // l'écran remplace la fiche d'où on l'a ouvert
+      history.replaceState(before, "");
+      history.pushState(page, "");
+    });
+  }
   function addSheetEntry(){
-    if(goingBack || (history.state && history.state.sheet)) return;
-    history.scrollRestoration = "manual"; // sinon le retour déplacerait la page affichée derrière
-    history.pushState({sheet:true}, "");
+    var page = pageNow();
+    record(function(){
+      if(!sheetEvent || (history.state && history.state.sheet)) return;
+      history.replaceState(page, "");
+      history.pushState({sheet:true, depth:page.depth}, "");
+    });
   }
   window.addEventListener("popstate", function(ev){
     if(goingBack){
       goingBack = false;
-      if(sheetEvent) addSheetEntry(); // une autre fiche a été ouverte entre-temps
+      afterBack.splice(0).forEach(function(fn){ fn(); });
       return;
     }
-    if(!sheetEvent || (ev.state && ev.state.sheet)) return;
-    if(ev.hasUAVisualTransition){ // le téléphone a déjà animé le retour
-      var overlay = document.getElementById("overlay");
-      overlay.style.transition = "none";
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){ overlay.style.transition = ""; }); });
+    var page = ev.state || {};
+    if(page.sheet) return;
+    if(sheetEvent){
+      if(ev.hasUAVisualTransition){ // le téléphone a déjà animé le retour
+        var overlay = document.getElementById("overlay");
+        overlay.style.transition = "none";
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){ overlay.style.transition = ""; }); });
+      }
+      closeSheet(true);
+      return;
     }
-    closeSheet();
+    if(!page.screen) return;
+    Object.assign(state, page.screen);
+    state.confirmReset = false;
+    depth = page.depth;
+    render();
+    window.scrollTo(0, page.y);
   });
 
   function placeSheet(transform, dim){
@@ -1801,48 +1852,89 @@
     document.getElementById("overlay").style.setProperty("--dim", dim);
   }
 
-  /* Fermer en glissant : vers le bas quand la fiche est tout en haut (sinon le doigt la fait
-     défiler), ou vers la droite n'importe où. La fiche suit le doigt ; relâchée trop tôt ou
-     ramenée en arrière, elle reprend sa place. */
-  (function(){
-    var overlay = document.getElementById("overlay"), sheet = document.getElementById("sheet"), drag = null;
-    function stop(){
-      if(drag && drag.axis){ overlay.classList.remove("pulling"); placeSheet("", 1); }
-      drag = null;
-    }
-    overlay.addEventListener("touchstart", function(ev){
-      if(ev.touches.length>1 || !sheetEvent){ stop(); return; }
+  /* Un glissement du doigt sur el. on.axis(dx, dy, ev) dit, dès les premiers pixels, si le geste
+     nous concerne ("x" ou "y") ; sinon la page défile. on.move(axe, distance) suit le doigt ;
+     on.end(axe, distance, vitesse en px par ms), ou on.cancel() si le geste est interrompu. */
+  function followFinger(el, on){
+    var drag = null;
+    function stop(){ if(drag && drag.axis) on.cancel(); drag = null; }
+    el.addEventListener("touchstart", function(ev){
+      stop();
+      if(ev.touches.length>1) return;
       var t = ev.touches[0];
       drag = {x:t.clientX, y:t.clientY, axis:"", far:0, points:[[ev.timeStamp, 0]]};
     }, {passive:true});
-    overlay.addEventListener("touchmove", function(ev){
+    el.addEventListener("touchmove", function(ev){
       if(!drag) return;
       var t = ev.touches[0], dx = t.clientX-drag.x, dy = t.clientY-drag.y;
       if(!drag.axis){
         if(Math.max(Math.abs(dx), Math.abs(dy))<4) return; // un simple toucher tremble un peu
-        if(dx>Math.abs(dy)) drag.axis = "x";
-        else if(dy>Math.abs(dx) && sheet.scrollTop<=0) drag.axis = "y";
-        if(!drag.axis || !ev.cancelable){ drag = null; return; }
-        overlay.classList.add("pulling");
+        var axis = ev.cancelable && on.axis(dx, dy, drag.x);
+        if(!axis){ drag = null; return; }
+        drag.axis = axis;
       }
       ev.preventDefault();
-      var side = drag.axis==="x";
-      drag.far = Math.max(0, side ? dx : dy);
+      drag.far = drag.axis==="x" ? dx : dy;
       drag.points.push([ev.timeStamp, drag.far]);
       while(ev.timeStamp-drag.points[0][0]>100) drag.points.shift(); // vitesse sur le dernier dixième de seconde
-      placeSheet(side ? "translateX("+drag.far+"px)" : "translateY("+drag.far+"px)",
-        Math.max(0, 1-drag.far/(side ? window.innerWidth : sheet.offsetHeight)));
+      on.move(drag.axis, drag.far);
     }, {passive:false});
-    overlay.addEventListener("touchend", function(ev){
-      if(!drag || !drag.axis){ drag = null; return; }
-      var first = drag.points[0], time = ev.timeStamp-first[0], speed = time>0 ? (drag.far-first[1])/time : 0; // px par ms
-      if(speed<-0.2 || !(drag.far>110 || (drag.far>30 && speed>0.4))){ stop(); return; }
-      overlay.classList.remove("pulling");
-      placeSheet(drag.axis==="x" ? "translateX(100vw)" : "translateY(100vh)", 0);
+    el.addEventListener("touchend", function(ev){
+      var d = drag;
       drag = null;
-      closeSheet();
+      if(!d || !d.axis) return;
+      var time = ev.timeStamp-d.points[0][0];
+      on.end(d.axis, d.far, time>0 ? (d.far-d.points[0][1])/time : 0);
     });
-    overlay.addEventListener("touchcancel", stop);
+    el.addEventListener("touchcancel", stop);
+  }
+  // Assez loin, ou d'un coup sec, et sans revenir en arrière.
+  function goesThrough(far, speed){ return speed>=-0.2 && (far>110 || (far>30 && speed>0.4)); }
+
+  /* Fermer la fiche en glissant : vers le bas quand elle est tout en haut (sinon le doigt la fait
+     défiler), ou vers la droite n'importe où. Relâchée trop tôt, elle reprend sa place. */
+  (function(){
+    var overlay = document.getElementById("overlay"), sheet = document.getElementById("sheet");
+    function back(){ overlay.classList.remove("pulling"); placeSheet("", 1); }
+    followFinger(overlay, {
+      axis:function(dx, dy){ return !sheetEvent ? "" : dx>Math.abs(dy) ? "x" : dy>Math.abs(dx) && sheet.scrollTop<=0 ? "y" : ""; },
+      move:function(axis, far){
+        far = Math.max(0, far);
+        overlay.classList.add("pulling");
+        placeSheet("translate"+axis.toUpperCase()+"("+far+"px)", Math.max(0, 1-far/(axis==="x" ? window.innerWidth : sheet.offsetHeight)));
+      },
+      end:function(axis, far, speed){
+        if(!goesThrough(far, speed)){ back(); return; }
+        overlay.classList.remove("pulling");
+        placeSheet(axis==="x" ? "translateX(100vw)" : "translateY(100vh)", 0);
+        closeSheet();
+      },
+      cancel:back
+    });
+  })();
+
+  /* Calendrier : glisser vers la gauche pour avancer, vers la droite pour reculer, d'une période.
+     Le bord gauche de l'écran est laissé au retour de l'iPhone. */
+  (function(){
+    var main = document.getElementById("main");
+    function place(x, animated){
+      main.style.transition = animated ? "" : "none";
+      main.style.transform = x ? "translateX("+x+"px)" : "";
+    }
+    followFinger(document.getElementById("app"), { // pas main, trop court les jours vides
+      axis:function(dx, dy, x){ return state.view==="calendar" && x>24 && Math.abs(dx)>Math.abs(dy) ? "x" : ""; },
+      move:function(axis, far){ place(far); },
+      end:function(axis, far, speed){
+        var way = far<0 ? 1 : -1;
+        if(!goesThrough(Math.abs(far), -way*speed)){ place(0, true); return; }
+        moveCalendar(way);
+        refresh();
+        place(far+way*window.innerWidth); // la nouvelle période arrive de l'autre côté
+        main.getBoundingClientRect();
+        place(0, true);
+      },
+      cancel:function(){ place(0, true); }
+    });
   })();
 
   // Les fichiers sont écrits par maj/rappels.py. Lien simple, sans target ni
@@ -2174,8 +2266,10 @@
   function eventById(id){ return state.events.find(function(e){ return e.id===id; }); }
 
   function go(view){
+    var before = touchedOn || pageNow();
     state.view = view;
     state.confirmReset = false;
+    recordScreen(before);
     render();
     window.scrollTo(0, 0);
   }
@@ -2190,6 +2284,7 @@
       '<h1>'+["Vos sports", "Vos équipes", "Vos chaînes"][state.welcomeStep]+'</h1><small>'+(state.welcomeStep+1)+' sur 3</small><button class="link-btn" id="welcomeSkip">Passer</button>';
     else if(wide.matches && state.view!=="calendar") // pas de retour : la navigation est toujours visible à gauche
       bar.innerHTML = '<h1>'+(sport ? sport.label : {home:homeTitle, settings:"Réglages", search:"Recherche", teams:"Choisir mes équipes", notif:"Notifications", tables:"Classements"}[state.view])+'</h1>';
+    else if(depth && /^(search|teams|notif)$/.test(state.view)) bar.innerHTML = '<button class="back" id="back">'+icon(LEFT)+'Retour</button>';
     else if(state.view==="search") bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="teams" && state.teamsFromMine) bar.innerHTML = '<button class="back" data-go="mine">'+icon(LEFT)+'Mes équipes</button>';
     else if(state.view==="teams" || state.view==="notif") bar.innerHTML = '<button class="back" data-go="settings">'+icon(LEFT)+'Réglages</button>';
@@ -2232,6 +2327,7 @@
 
   function toggle(map, key, attr){ map[key] = !map[key]; savePrefs(); refresh('['+attr+'="'+key+'"]'); }
 
+  document.addEventListener("click", function(){ touchedOn = pageNow(); }, true);
   document.addEventListener("click", function(ev){
     if(ev.target.id==="overlay"){ closeSheet(); return; }
     var btn = ev.target.closest("button");
@@ -2240,6 +2336,7 @@
     if(btn.id!=="reset") state.confirmReset = false;
 
     if(btn.id==="closeSheet") closeSheet();
+    else if(btn.id==="back") history.back();
     else if(btn.className==="chips-next") btn.previousSibling.scrollBy({left:btn.previousSibling.clientWidth*0.7, behavior:"smooth"});
     else if(v("data-share")) share(btn);
     else if(v("data-reveal")){
@@ -2258,7 +2355,7 @@
     }
     else if(v("data-open")) openSheet(v("data-open"));
     else if(v("data-go")){
-      if(btn.closest("#sheet")) closeSheet();
+      if(btn.closest("#sheet")) closeSheet(true);
       if(v("data-go")==="calendar"){ state.calView = prefs.calView; showMonth(TODAY); }
       if(v("data-go")==="home") state.mine = false;
       if(v("data-go")==="search"){ state.query = ""; state.sportLimit = 30; }
@@ -2366,6 +2463,8 @@
     }
   });
 
+  document.addEventListener("click", function(){ touchedOn = null; });
+
   document.addEventListener("keydown", function(ev){
     if(ev.key==="Escape") closeSheet();
     if(ev.key==="Tab" && sheetEvent){ // le focus reste dans la fiche
@@ -2390,6 +2489,7 @@
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); }, {passive:false});
 
   if(firstVisit) state.view = "welcome";
+  if(!(history.state && history.state.sheet)) history.replaceState(pageNow(), "");
   render();
   startEventStream();
   loadPush();
