@@ -417,6 +417,13 @@
   .label.pad{ padding-left:14px; }
   .delays a{ flex:1; min-height:46px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--line-soft); font-weight:700; }
 
+  /* ---------- Installer l'appli (Android) ---------- */
+  .install{ display:flex; align-items:center; gap:10px; margin-bottom:14px; padding:8px 0 8px 12px; border-radius:14px; background:var(--surface); }
+  .install img{ flex:none; width:40px; height:40px; border-radius:10px; }
+  .install b{ flex:1; min-width:0; font-weight:700; line-height:1.25; }
+  .install .main-btn{ flex:none; width:auto; min-height:44px; padding:0 14px; font-size:15px; }
+  .install .round-btn{ flex:none; margin-left:-8px; }
+
   /* ---------- Réglages ---------- */
   .panel{ border-radius:14px; background:var(--surface); }
   .setting{ display:flex; align-items:center; gap:12px; min-height:60px; padding:8px 14px; }
@@ -1341,12 +1348,58 @@
     }).join(""));
   }
 
+  /* ---------- Installer l'appli (Android) ----------
+     Chrome, Edge ou Samsung Internet annoncent que l'appli peut être installée : on garde leur
+     demande pour l'ouvrir depuis nos boutons. Sans elle (Firefox, appli déjà installée, fenêtre
+     refusée), les réglages expliquent le chemin par le menu. L'iPhone n'a pas d'équivalent. */
+  var ANDROID = /Android/.test(navigator.userAgent);
+  var INSTALL_KEY = "matchenda-install-masque"; // encadré de l'accueil fermé
+  var installPrompt = null, installed = window.matchMedia("(display-mode: standalone)").matches;
+  var installHidden = false;
+  try{ installHidden = !!localStorage.getItem(INSTALL_KEY); }catch(e){}
+
+  function installChanged(){ if(state.view==="home" || state.view==="settings") refresh(); }
+  if(ANDROID && !installed){
+    window.addEventListener("beforeinstallprompt", function(ev){
+      ev.preventDefault(); // pas de bandeau du navigateur en plus du nôtre
+      installPrompt = ev;
+      installChanged();
+    });
+    window.addEventListener("appinstalled", function(){
+      installPrompt = null;
+      installed = true;
+      installChanged();
+    });
+  }
+  function installApp(){
+    var prompt = installPrompt;
+    if(!prompt) return;
+    installPrompt = null; // une demande ne sert qu'une fois ; le navigateur en renvoie une après un refus
+    prompt.prompt().catch(function(err){ console.error("installation", err); }).then(installChanged);
+  }
+  function hideInstall(){
+    installHidden = true;
+    try{ localStorage.setItem(INSTALL_KEY, "1"); }catch(e){}
+    refresh();
+  }
+  function installCard(){
+    if(!installPrompt || installHidden) return "";
+    return '<div class="install"><img src="logo-192.png" alt=""><b>Matchenda sur votre écran d\'accueil</b>'+
+      '<button class="main-btn" data-install>Installer</button><button class="round-btn" id="installHide" aria-label="Ne plus proposer l\'installation">'+icon(CLOSE)+'</button></div>';
+  }
+  function installSection(){
+    if(!ANDROID || installed) return "";
+    return '<h2 class="section">Installer l\'appli</h2>'+(installPrompt
+      ? '<button class="wide-btn" data-install style="margin-top:0">Ajouter à l\'écran d\'accueil</button>'
+      : '<p class="notice">Ouvrez cette page dans Chrome, touchez le menu ⋮ en haut à droite, puis « Ajouter à l\'écran d\'accueil » et « Installer ». Si Matchenda est déjà sur votre téléphone, ouvrez l\'appli depuis son icône.</p>');
+  }
+
   function renderHome(){
     if(dataMode==="loading") return '<p class="notice">Chargement des évènements…</p>';
     if(dataMode==="fallback") return '<p class="notice">Impossible de charger les évènements. Vérifiez votre connexion, puis rouvrez l\'appli.</p>';
     if(!enabledSports().length) return '<p class="notice">Aucun sport n\'est activé. Choisissez les vôtres dans les réglages.</p>';
 
-    var html = homeTabs();
+    var html = homeTabs()+installCard();
     if(state.mine) return html+renderMine();
     var top = headline(), today = iso(TODAY);
     // Les blocs, rangés à la fin selon la largeur de l'écran.
@@ -2121,7 +2174,7 @@
       switchButton('id="hideScores"', prefs.hideScores, "Masquer les résultats")+'</div>';
     html += '<div class="setting"><div><b>Thème</b></div><div class="themes" role="group" aria-label="Thème">'+[["auto","Auto"],["light","Clair"],["dark","Sombre"]].map(function(t){
       return '<button data-theme-choice="'+t[0]+'" aria-pressed="'+(window.matchendaTheme.get()===t[0])+'">'+t[1]+'</button>';
-    }).join("")+'</div></div></div>';
+    }).join("")+'</div></div></div>'+installSection();
     html += '<h2 class="section">Notifications</h2><button class="wide-btn" data-go="notif">'+(notifOn() ? "Régler les notifications" : "Recevoir des notifications")+'</button>';
     html += '<h2 class="section">Mes équipes et sportifs</h2>'+(prefs.teams.length ? teamList(prefs.teams.slice().sort(byName), true)
       : '<p class="note">Leurs matchs passent en premier sur l\'accueil.</p>')+
@@ -2508,6 +2561,8 @@
       document.getElementById("reminder").innerHTML = pushReminders(event);
       document.querySelector('[data-event-delay="'+v("data-event-delay")+'"]').focus({preventScroll:true});
     }
+    else if(btn.hasAttribute("data-install")) installApp();
+    else if(btn.id==="installHide") hideInstall();
     else if(btn.id==="notifOn") enablePush();
     else if(btn.id==="notifOff") disablePush();
     else if(btn.id==="notifTest") testPush();
