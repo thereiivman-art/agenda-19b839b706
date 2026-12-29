@@ -108,7 +108,20 @@
   .ic.full{ fill:currentColor; stroke:none; }
   .ic.s{ width:15px; height:15px; }
 
-  #app{ overflow-x:clip; max-width:760px; margin:0 auto; min-height:100vh; padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px)); }
+  /* Téléphone : la page elle-même ne défile jamais, seul <main> défile, entre la barre du
+     haut et celle du bas. Sur iPhone, une barre « position:fixed » posée sur une page qui
+     défile peut se décrocher et rester au milieu de l'écran : ne pas y revenir.
+     Dans le script, passer par scroller() et non par window. */
+  @media not all and (min-width:1000px){
+    html, body{ height:100%; overflow:hidden; }
+    body{ display:flex; flex-direction:column; }
+    #app{ flex:1; min-height:0; display:flex; flex-direction:column; --side:max(0px, (100% - 760px) / 2); }
+    #app .topbar{ flex:none; padding-left:calc(16px + var(--side)); padding-right:calc(8px + var(--side)); }
+    #app main{ flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; padding:4px calc(16px + var(--side)) 24px; }
+    .welcome #app main{ padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px)); }
+    #app:has(.views) main{ touch-action:pan-y; }
+    .tabbar{ flex:none; position:relative; }
+  }
 
   /* iOS 26+ floute le haut de l'écran sauf si une barre collée en haut, opaque
      et pleine largeur, couvre la zone de l'heure : garder ce fond opaque, sans
@@ -130,7 +143,7 @@
   @media (prefers-reduced-motion: reduce){ main{ transition:none; } }
 
   .tabbar{
-    position:fixed; left:0; right:0; bottom:0; z-index:40; background:var(--surface); border-top:1px solid var(--line);
+    z-index:40; background:var(--surface); border-top:1px solid var(--line);
     padding:6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); display:flex; justify-content:center;
   }
   .tabbar button{
@@ -487,7 +500,7 @@
     .side-only{ display:flex !important; }
     .phone-only{ display:none !important; } /* les classements sont dans la page de chaque sport */
     .tabbar{
-      top:0; right:auto; width:232px; padding:calc(18px + env(safe-area-inset-top, 0px)) 12px 18px; border-top:none; border-right:1px solid var(--line);
+      position:fixed; left:0; top:0; bottom:0; width:232px; padding:calc(18px + env(safe-area-inset-top, 0px)) 12px 18px; border-top:none; border-right:1px solid var(--line);
       flex-direction:column; justify-content:flex-start; gap:2px; overflow-y:auto;
     }
     .tabbar .brand{ align-items:center; gap:10px; font:italic 800 34px/40px var(--title); padding:0 12px 14px; }
@@ -500,7 +513,7 @@
     .side-sports{ flex-direction:column; gap:2px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
     .side-sports i{ width:16px; height:16px; margin:0 3px; border-radius:5px; }
 
-    #app{ max-width:1760px; margin:0 0 0 232px; padding-bottom:40px; }
+    #app{ overflow-x:clip; min-height:100vh; max-width:1760px; margin:0 0 0 232px; padding-bottom:40px; }
     .topbar{ padding-left:32px; padding-right:32px; padding-top:calc(20px + env(safe-area-inset-top, 0px)); min-height:calc(24px + env(safe-area-inset-top, 0px)); }
     .welcome #app{ max-width:760px; margin:0 auto; padding-bottom:110px; }
     .topbar h1{ font-size:42px; line-height:48px; }
@@ -1956,13 +1969,15 @@
   var touchedOn = null;   // l'écran au moment du toucher, avant que l'action ne le change
   var goingBack = false; // retour demandé par closeSheet, pas encore fait
   var afterBack = [];    // à faire une fois ce retour terminé
+  // Ce qui défile : <main> sur téléphone, la page sur grand écran (voir #app dans le style).
+  function scroller(){ return wide.matches ? document.scrollingElement : document.getElementById("main"); }
   function record(fn){ if(goingBack) afterBack.push(fn); else fn(); }
   function snapshot(){
     var screen = {};
     Object.keys(state).forEach(function(k){ if(k!=="events" && k!=="confirmReset") screen[k] = state[k]; });
     return screen;
   }
-  function pageNow(){ return {screen:snapshot(), y:window.scrollY, depth:depth}; }
+  function pageNow(){ return {screen:snapshot(), y:scroller().scrollTop, depth:depth}; }
   // Deux fois le même écran ne font qu'une page.
   function screenKey(s){ return [s.view, s.view==="sport" && s.sport, s.view==="home" && s.mine, s.view==="calendar" && s.calView+iso(s.month)+s.day].join(); }
   function recordScreen(before){
@@ -2006,7 +2021,7 @@
     state.confirmReset = false;
     depth = page.depth;
     render();
-    window.scrollTo(0, page.y);
+    scroller().scrollTop = page.y;
   });
 
   function placeSheet(transform, dim){
@@ -2433,7 +2448,7 @@
     state.confirmReset = false;
     recordScreen(before);
     render();
-    window.scrollTo(0, 0);
+    scroller().scrollTop = 0;
   }
 
   var LOGO = '<img class="logo" src="logo.svg" alt="">';
@@ -2667,6 +2682,11 @@
   });
 
   window.addEventListener("hashchange", openSharedEvent);
+
+  // Clavier refermé : l'iPhone peut laisser toute la page décalée vers le haut, barre du bas comprise.
+  document.addEventListener("focusout", function(){
+    setTimeout(function(){ if(!wide.matches && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) window.scrollTo(0, 0); }, 50);
+  });
 
   // Pincement dans Safari iOS (évènement propre à Safari)
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); }, {passive:false});
