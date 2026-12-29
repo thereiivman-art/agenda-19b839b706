@@ -342,16 +342,25 @@
 
   /* ---------- Fiche du match ---------- */
   .overlay{
-    position:fixed; inset:0; z-index:60; background:var(--shade); display:flex; align-items:flex-end; justify-content:center;
+    position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center; overflow:hidden;
+    touch-action:pan-y; /* le glissement vers la droite est géré par le script */
     opacity:0; visibility:hidden; transition:opacity .2s, visibility .2s;
   }
   .overlay.open{ opacity:1; visibility:visible; }
+  .overlay::before{ content:""; position:absolute; inset:0; background:var(--shade); opacity:var(--dim, 1); }
   .sheet{
-    width:100%; max-width:560px; max-height:calc(100% - env(safe-area-inset-top, 0px) - 24px); overflow-y:auto; overscroll-behavior:contain;
+    position:relative; width:100%; max-width:560px; max-height:calc(100% - env(safe-area-inset-top, 0px) - 24px); overflow-y:auto; overscroll-behavior:contain;
     background:var(--paper); border-radius:22px 22px 0 0; transform:translateY(24px); transition:transform .2s;
   }
   .overlay.open .sheet{ transform:none; }
+  .overlay.pulling .sheet{ transition:none; }
+  @media (max-width:639px){ .sheet{ transform:translateY(100%); transition-duration:.25s; } }
   @media (min-width:640px){ .overlay{ align-items:center; } .sheet{ border-radius:22px; } }
+  /* La barrette qui dit que la fiche se tire */
+  @media (pointer:coarse){
+    .sheet-head{ position:relative; }
+    .sheet-head::before{ content:""; position:absolute; top:7px; left:50%; width:40px; height:5px; margin-left:-20px; border-radius:3px; background:currentColor; opacity:.5; }
+  }
   @media (prefers-reduced-motion: reduce){ .overlay, .sheet{ transition:none; } }
   .sheet-head{ padding:8px 16px 20px; }
   .sheet-head .line{ display:flex; align-items:center; justify-content:space-between; font-weight:700; }
@@ -812,7 +821,7 @@
     });
   }
   function reloadApp(){
-    if(sheetEvent) history.replaceState(null, "", "#"+sheetEvent); // la fiche ouverte se rouvrira
+    if(sheetEvent) history.replaceState(history.state, "", "#"+sheetEvent); // la fiche ouverte se rouvrira
     location.reload();
   }
 
@@ -1743,9 +1752,16 @@
     sheet.innerHTML = sheetHtml(e);
     sheet.setAttribute("aria-label", oneLine(e));
     sheet.scrollTop = 0;
-    document.getElementById("overlay").classList.add("open");
+    // Fermée en glissant, la fiche est restée sur le côté : elle repart d'en bas.
+    var overlay = document.getElementById("overlay");
+    overlay.classList.add("pulling");
+    placeSheet("", 1);
+    sheet.getBoundingClientRect();
+    overlay.classList.remove("pulling");
+    overlay.classList.add("open");
     document.body.classList.add("locked");
     sheet.focus({preventScroll:true});
+    addSheetEntry();
     if(startsLater(e) && !notifOn()) showReminders(e);
   }
   function closeSheet(){
@@ -1754,7 +1770,80 @@
     document.getElementById("overlay").classList.remove("open");
     document.body.classList.remove("locked");
     if(sheetOpener && sheetOpener.isConnected) sheetOpener.focus({preventScroll:true});
+    if(history.state && history.state.sheet && !goingBack){ goingBack = true; history.back(); }
   }
+
+  /* La fiche ouverte compte comme une page dans l'historique : le retour du téléphone (bouton
+     d'Android, glissement depuis le bord gauche sur iPhone) la ferme au lieu de quitter l'appli. */
+  var goingBack = false; // retour demandé par closeSheet, pas encore fait
+  function addSheetEntry(){
+    if(goingBack || (history.state && history.state.sheet)) return;
+    history.scrollRestoration = "manual"; // sinon le retour déplacerait la page affichée derrière
+    history.pushState({sheet:true}, "");
+  }
+  window.addEventListener("popstate", function(ev){
+    if(goingBack){
+      goingBack = false;
+      if(sheetEvent) addSheetEntry(); // une autre fiche a été ouverte entre-temps
+      return;
+    }
+    if(!sheetEvent || (ev.state && ev.state.sheet)) return;
+    if(ev.hasUAVisualTransition){ // le téléphone a déjà animé le retour
+      var overlay = document.getElementById("overlay");
+      overlay.style.transition = "none";
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ overlay.style.transition = ""; }); });
+    }
+    closeSheet();
+  });
+
+  function placeSheet(transform, dim){
+    document.getElementById("sheet").style.transform = transform;
+    document.getElementById("overlay").style.setProperty("--dim", dim);
+  }
+
+  /* Fermer en glissant : vers le bas quand la fiche est tout en haut (sinon le doigt la fait
+     défiler), ou vers la droite n'importe où. La fiche suit le doigt ; relâchée trop tôt ou
+     ramenée en arrière, elle reprend sa place. */
+  (function(){
+    var overlay = document.getElementById("overlay"), sheet = document.getElementById("sheet"), drag = null;
+    function stop(){
+      if(drag && drag.axis){ overlay.classList.remove("pulling"); placeSheet("", 1); }
+      drag = null;
+    }
+    overlay.addEventListener("touchstart", function(ev){
+      if(ev.touches.length>1 || !sheetEvent){ stop(); return; }
+      var t = ev.touches[0];
+      drag = {x:t.clientX, y:t.clientY, axis:"", far:0, points:[[ev.timeStamp, 0]]};
+    }, {passive:true});
+    overlay.addEventListener("touchmove", function(ev){
+      if(!drag) return;
+      var t = ev.touches[0], dx = t.clientX-drag.x, dy = t.clientY-drag.y;
+      if(!drag.axis){
+        if(Math.max(Math.abs(dx), Math.abs(dy))<4) return; // un simple toucher tremble un peu
+        if(dx>Math.abs(dy)) drag.axis = "x";
+        else if(dy>Math.abs(dx) && sheet.scrollTop<=0) drag.axis = "y";
+        if(!drag.axis || !ev.cancelable){ drag = null; return; }
+        overlay.classList.add("pulling");
+      }
+      ev.preventDefault();
+      var side = drag.axis==="x";
+      drag.far = Math.max(0, side ? dx : dy);
+      drag.points.push([ev.timeStamp, drag.far]);
+      while(ev.timeStamp-drag.points[0][0]>100) drag.points.shift(); // vitesse sur le dernier dixième de seconde
+      placeSheet(side ? "translateX("+drag.far+"px)" : "translateY("+drag.far+"px)",
+        Math.max(0, 1-drag.far/(side ? window.innerWidth : sheet.offsetHeight)));
+    }, {passive:false});
+    overlay.addEventListener("touchend", function(ev){
+      if(!drag || !drag.axis){ drag = null; return; }
+      var first = drag.points[0], time = ev.timeStamp-first[0], speed = time>0 ? (drag.far-first[1])/time : 0; // px par ms
+      if(speed<-0.2 || !(drag.far>110 || (drag.far>30 && speed>0.4))){ stop(); return; }
+      overlay.classList.remove("pulling");
+      placeSheet(drag.axis==="x" ? "translateX(100vw)" : "translateY(100vh)", 0);
+      drag = null;
+      closeSheet();
+    });
+    overlay.addEventListener("touchcancel", stop);
+  })();
 
   // Les fichiers sont écrits par maj/rappels.py. Lien simple, sans target ni
   // download : c'est ainsi que l'iPhone propose « Ajouter au calendrier ».
@@ -1789,7 +1878,7 @@
   function openSharedEvent(){
     var id = decodeURIComponent(location.hash.slice(1));
     if(!id || !eventById(id)) return;
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(history.state, "", location.pathname);
     openSheet(id);
   }
 
