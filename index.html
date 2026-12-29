@@ -2282,9 +2282,9 @@
     document.body.classList.toggle("welcome", welcome);
     if(welcome) bar.innerHTML = (state.welcomeStep ? '<button class="round-btn" id="welcomeBack" aria-label="Étape précédente">'+icon(LEFT)+'</button>' : LOGO)+
       '<h1>'+["Vos sports", "Vos équipes", "Vos chaînes"][state.welcomeStep]+'</h1><small>'+(state.welcomeStep+1)+' sur 3</small><button class="link-btn" id="welcomeSkip">Passer</button>';
+    else if(!wide.matches && depth && /^(search|teams|notif)$/.test(state.view)) bar.innerHTML = '<button class="back" id="back">'+icon(LEFT)+'Retour</button>';
     else if(wide.matches && state.view!=="calendar") // pas de retour : la navigation est toujours visible à gauche
       bar.innerHTML = '<h1>'+(sport ? sport.label : {home:homeTitle, settings:"Réglages", search:"Recherche", teams:"Choisir mes équipes", notif:"Notifications", tables:"Classements"}[state.view])+'</h1>';
-    else if(depth && /^(search|teams|notif)$/.test(state.view)) bar.innerHTML = '<button class="back" id="back">'+icon(LEFT)+'Retour</button>';
     else if(state.view==="search") bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="teams" && state.teamsFromMine) bar.innerHTML = '<button class="back" data-go="mine">'+icon(LEFT)+'Mes équipes</button>';
     else if(state.view==="teams" || state.view==="notif") bar.innerHTML = '<button class="back" data-go="settings">'+icon(LEFT)+'Réglages</button>';
