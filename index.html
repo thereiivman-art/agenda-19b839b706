@@ -264,6 +264,27 @@
   .search input::placeholder{ color:var(--muted); font-weight:500; }
   .wide-btn{ width:100%; min-height:48px; margin-top:10px; border-radius:14px; background:var(--surface); font-weight:700; text-align:center; }
 
+  /* ---------- Résultats : une ligne serrée par match, rangée par jour puis par compétition ---------- */
+  .find{ display:flex; align-items:center; gap:4px; max-width:760px; }
+  .find .search{ flex:1; margin-bottom:8px; }
+  .find .eye-btn{ margin:0 -10px 8px 0; }
+  .filters button{ display:inline-flex; align-items:center; gap:7px; }
+  .filters button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
+  .chips-box + #found > .section:first-child{ margin-top:6px; }
+  .groups{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap:8px; align-items:start; }
+  .group.many{ grid-column:1/-1; }
+  .group{ border-radius:14px; background:var(--surface); overflow:hidden; }
+  .group h3{ display:flex; align-items:center; gap:8px; padding:10px 12px 5px; font-size:14px; line-height:18px; font-weight:700; }
+  .group h3 i{ flex:none; width:13px; height:13px; border-radius:4px; }
+  .lines{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(340px, 100%), 1fr)); column-gap:24px; }
+  .line-row{ display:flex; align-items:stretch; min-width:0; border-top:1px solid var(--line-soft); }
+  .line-row .hit{ flex:1; min-width:0; min-height:50px; padding:6px 8px 6px 12px; display:flex; flex-direction:column; justify-content:center; font-weight:600; line-height:19px; }
+  .line-row .heart{ color:var(--accent); }
+  .line-row .heart .ic{ width:12px; height:12px; margin-left:5px; vertical-align:-1px; }
+  .line-row .free-result{ margin-top:0; font-size:14px; }
+  .line-row .reveal{ flex:none; width:44px; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); }
+  .group .unfold{ width:100%; min-height:44px; padding:0 12px; border-top:1px solid var(--line-soft); font-size:14px; font-weight:700; color:var(--ink-soft); }
+
   /* ---------- Classements ---------- */
   .standing{ border-radius:14px; background:var(--surface); overflow:hidden; }
   .standing + .standing{ margin-top:8px; }
@@ -544,6 +565,7 @@
   <div class="brand side-only"><img class="logo" src="logo.svg" alt="">Matchenda</div>
   <button data-go="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>À la une</button>
   <button data-go="calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendrier</button>
+  <button data-go="results"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h9M4 18h6M14 17l2.5 2.5L21 14"/></svg>Résultats</button>
   <button class="phone-only" data-go="tables"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-7h5v7M9 20V5h6v15M15 20v-10h5v10M3 20h18"/></svg>Classements</button>
   <button class="side-only" data-go="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Recherche</button>
   <button class="side-only" data-go="mine"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.7c0 6.1-8.5 11.2-8.5 11.2z"/></svg>Mes équipes</button>
@@ -957,7 +979,7 @@
   }
   applyColors();
   var state = {
-    view: "home",        // "home", "tables", "sport", "calendar", "settings", "search", "teams", "notif" ou "welcome"
+    view: "home",        // "home", "tables", "sport", "calendar", "results", "settings", "search", "teams", "notif" ou "welcome"
     events: [],
     welcomeStep: 0,      // écran de bienvenue : sports, équipes, chaînes
     mine: false,         // accueil : onglet Mes équipes au lieu de À la une
@@ -967,6 +989,12 @@
     teamComp: null,      // compétition dépliée ; null = la première, "" = aucune
     teamQuery: "",
     sport: null,         // page d'un sport
+    resultQuery: "",     // page Résultats : recherche et filtres
+    resultSport: null,
+    resultComp: null,
+    resultVideo: false,  // seulement avec un résumé
+    resultMine: false,   // seulement les équipes suivies
+    openGroups: {},      // compétitions d'un jour dépliées, {"2026-12-27 rugby::top14": true}
     sportPast: false,
     sportTable: false,   // page d'un sport, sur téléphone : ses classements
     tableSport: null,    // onglet Classements : sport choisi ; null = le premier
@@ -1337,6 +1365,7 @@
     }
     yesterday = recapList("Hier <small>"+longDate(addDays(TODAY, -1))+"</small> ", "yesterday", past.filter(function(e){ return daysUntil(e)===-1; }));
     catchUp = recapList("À rattraper ", "older", past.filter(function(e){ return daysUntil(e)!==-1; }));
+    if(yesterday || catchUp) catchUp += '<button class="wide-btn" data-go="results">Voir tous les résultats</button>';
 
     [[0,"Aujourd'hui",6],[1,"Demain",3]].forEach(function(d){
       var date = addDays(TODAY, d[0]), events = eventsForDate(iso(date));
@@ -1437,6 +1466,11 @@
   }
   // Seuls les résultats sont redessinés, pas le champ : le clavier reste ouvert.
   document.addEventListener("input", function(ev){
+    if(ev.target.id==="resultQuery"){
+      state.resultQuery = ev.target.value;
+      state.sportLimit = 30;
+      document.getElementById("found").innerHTML = resultList();
+    }
     if(ev.target.id==="query"){
       state.query = ev.target.value;
       state.sportLimit = 30;
@@ -1489,6 +1523,81 @@
   }
   function renderTeams(){
     return searchField("teamQuery", "Équipe, pilote ou joueur", "Chercher une équipe, un pilote ou un joueur", state.teamQuery)+'<div id="teamResults">'+teamResults()+'</div>';
+  }
+
+  /* ---------- Résultats ---------- */
+
+  function clearResults(){
+    state.resultQuery = "";
+    state.resultSport = state.resultComp = null;
+    state.resultVideo = state.resultMine = false;
+    state.openGroups = {};
+    state.sportLimit = 30;
+  }
+  function playedEvents(){ return state.events.filter(function(e){ return isEnabled(e) && isDone(e) && (e.result || recaps[e.id]); }); }
+  function lineRow(e){
+    var d = duelLines(e), extra = d.result || cap(d.detail), t = splitTitle(e), names = d.html;
+    if(isFollowed(e)){
+      // Le cœur va à l'équipe suivie, ou à la première ligne pour une course.
+      var mine = t.lines.map(function(l){ return t.duel && prefs.teams.indexOf(e.sport+"::"+(SAME_TEAM[l] || l))>=0; });
+      if(mine.indexOf(true)<0) mine[0] = true;
+      names = names.split('<span class="duel">').slice(1).map(function(line, i){
+        return '<span class="duel">'+(mine[i] ? line.replace("</span>", '<span class="heart" role="img" aria-label="Suivi">'+icon(HEART,"full")+'</span></span>') : line);
+      }).join("");
+    }
+    return '<div class="line-row"><button class="hit" data-open="'+e.id+'">'+names+
+      (extra ? '<span class="free-result">'+esc(extra)+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div>';
+  }
+  /* Sans filtre, une compétition chargée ne montre que trois matchs par jour (équipes suivies,
+     matchs à ne pas manquer, puis ceux qui ont un résumé) : un gros week-end tient en quelques écrans. */
+  var GROUP_MAX = 3;
+  function resultGroup(day, key, events, whole){
+    var id = day+" "+key, kept = events;
+    if(!whole && !state.openGroups[id] && events.length>GROUP_MAX+1){
+      var weight = function(e){ return (isFollowed(e) ? 4 : 0)+(e.important ? 2 : 0)+(recaps[e.id] ? 1 : 0); };
+      var best = events.slice().sort(function(a,b){ return weight(b)-weight(a); }).slice(0, GROUP_MAX);
+      kept = events.filter(function(e){ return best.indexOf(e)>=0; });
+    }
+    var label = compLabel(events[0]), sport = sportOf(events[0].sport);
+    return '<section class="group'+(kept.length>GROUP_MAX+1 ? " many" : "")+'"><h3><i style="background:'+sport.color+'"></i>'+(label.indexOf(sport.label)===0 ? '' : sport.label+', ')+label+'</h3><div class="lines">'+kept.map(lineRow).join("")+'</div>'+
+      (kept.length<events.length ? '<button class="unfold" data-unfold="'+id+'">Voir les '+(events.length-kept.length)+' autres</button>' : '')+'</section>';
+  }
+  function resultList(){
+    var words = fold(state.resultQuery).trim().split(" ");
+    var found = chronological(playedEvents().filter(function(e){
+      return (!state.resultSport || e.sport===state.resultSport) && (!state.resultComp || e.competition===state.resultComp) && (!state.resultVideo || recaps[e.id]) && (!state.resultMine || isFollowed(e)) &&
+        (!words[0] || matches(words, searchable(e)));
+    }));
+    var filtered = !!(state.resultSport || state.resultVideo || state.resultMine || words[0]);
+    if(!found.length) return '<p class="notice">'+(filtered ? 'Aucun résultat avec ces filtres.' : 'Aucun match joué pour le moment.')+'</p>'+
+      (filtered ? '<button class="wide-btn" data-go="results">Effacer les filtres</button>' : '');
+    var days = [], byDay = {};
+    found.forEach(function(e){ if(!byDay[e.day]){ byDay[e.day] = []; days.unshift(e.day); } byDay[e.day].push(e); });
+    // Des jours entiers, jusqu'à la limite.
+    var html = "", shown = 0, i = 0;
+    for(; i<days.length && shown<state.sportLimit; i++){
+      var d = new Date(days[i]+"T00:00:00"), ago = Math.round((TODAY-d)/86400000), groups = {}, keys = [];
+      sortByPreference(byDay[days[i]].slice()).forEach(function(e){ var k = compKey(e.sport, e.competition); if(!groups[k]){ groups[k] = []; keys.push(k); } });
+      byDay[days[i]].forEach(function(e){ groups[compKey(e.sport, e.competition)].push(e); });
+      shown += byDay[days[i]].length;
+      html += '<h2 class="section">'+(ago===0 ? "Aujourd'hui" : ago===1 ? "Hier" : cap(longDate(d)))+(ago<2 ? ' <small>'+longDate(d)+'</small>' : d.getFullYear()!==TODAY.getFullYear() ? ' <small>'+d.getFullYear()+'</small>' : '')+'</h2>'+
+        '<div class="groups">'+keys.map(function(k){ return resultGroup(days[i], k, groups[k], filtered); }).join("")+'</div>';
+    }
+    return html+(i<days.length ? '<button class="wide-btn" id="more">Voir les jours précédents</button>' : '');
+  }
+  function renderResults(){
+    if(dataMode!=="live") return '<p class="notice">'+(dataMode==="loading" ? 'Chargement des résultats…' : 'Impossible de charger les résultats. Vérifiez votre connexion, puis rouvrez l\'appli.')+'</p>';
+    var played = playedEvents();
+    var sports = enabledSports().filter(function(s){ return s.id===state.resultSport || played.some(function(e){ return e.sport===s.id; }); });
+    var comps = !state.resultSport ? [] : orderedComps(sportOf(state.resultSport)).filter(function(c){ return played.some(function(e){ return e.sport===state.resultSport && e.competition===c.id; }); });
+    function filter(attr, on, text){ return '<button '+attr+' aria-pressed="'+on+'">'+text+'</button>'; }
+    return '<div class="find">'+searchField("resultQuery", "Toulouse, Top 14, 27 décembre…", "Chercher un résultat", state.resultQuery)+allScoresButton(played)+'</div>'+
+      chips(state.resultSport, "data-result-sport", '<button class="main-chip" data-result-sport="" aria-pressed="'+!state.resultSport+'">Tous</button>', sports)+
+      '<div class="chips-box"><div class="chips filters">'+filter('data-result-only="resultVideo"', state.resultVideo, icon(PLAY,"full s")+'Avec résumé')+
+      (prefs.teams.length ? filter('data-result-only="resultMine"', state.resultMine, icon(HEART,"full s")+'Mes équipes') : '')+
+      (comps.length>1 ? comps.map(function(c){ return filter('data-result-comp="'+c.id+'"', c.id===state.resultComp, c.label); }).join("") : '')+
+      '</div><button class="chips-next" hidden aria-label="Voir les filtres suivants">'+icon(RIGHT)+'</button></div>'+
+      '<div id="found">'+resultList()+'</div>';
   }
 
   /* ---------- Page d'un sport ---------- */
@@ -2284,17 +2393,17 @@
       '<h1>'+["Vos sports", "Vos équipes", "Vos chaînes"][state.welcomeStep]+'</h1><small>'+(state.welcomeStep+1)+' sur 3</small><button class="link-btn" id="welcomeSkip">Passer</button>';
     else if(!wide.matches && depth && /^(search|teams|notif)$/.test(state.view)) bar.innerHTML = '<button class="back" id="back">'+icon(LEFT)+'Retour</button>';
     else if(wide.matches && state.view!=="calendar") // pas de retour : la navigation est toujours visible à gauche
-      bar.innerHTML = '<h1>'+(sport ? sport.label : {home:homeTitle, settings:"Réglages", search:"Recherche", teams:"Choisir mes équipes", notif:"Notifications", tables:"Classements"}[state.view])+'</h1>';
+      bar.innerHTML = '<h1>'+(sport ? sport.label : {home:homeTitle, settings:"Réglages", search:"Recherche", teams:"Choisir mes équipes", notif:"Notifications", tables:"Classements", results:"Résultats"}[state.view])+'</h1>';
     else if(state.view==="search") bar.innerHTML = '<button class="back" data-go="home">'+icon(LEFT)+'À la une</button>';
     else if(state.view==="teams" && state.teamsFromMine) bar.innerHTML = '<button class="back" data-go="mine">'+icon(LEFT)+'Mes équipes</button>';
     else if(state.view==="teams" || state.view==="notif") bar.innerHTML = '<button class="back" data-go="settings">'+icon(LEFT)+'Réglages</button>';
     else if(state.view==="calendar") bar.innerHTML = '<h1 class="period'+(calendarTitle().length>13 ? ' long' : '')+'">'+calendarTitle()+'</h1>'+
       '<button class="link-btn" id="today">Aujourd\'hui</button>'+
       '<button class="round-btn" data-month="-1" aria-label="Période précédente">'+icon(LEFT)+'</button><button class="round-btn" data-month="1" aria-label="Période suivante">'+icon(RIGHT)+'</button>';
-    else bar.innerHTML = (state.view==="home" || sport ? LOGO : '')+'<h1>'+(state.view==="settings" ? "Réglages" : state.view==="tables" ? "Classements" : sport ? sport.label : homeTitle)+'</h1>'+
+    else bar.innerHTML = (state.view==="home" || sport ? LOGO : '')+'<h1>'+(state.view==="settings" ? "Réglages" : state.view==="tables" ? "Classements" : state.view==="results" ? "Résultats" : sport ? sport.label : homeTitle)+'</h1>'+
       (state.view==="home" || sport ? '<button class="round-btn" data-go="search" aria-label="Rechercher">'+icon(SEARCH)+'</button>' : '');
 
-    main.innerHTML = welcome ? renderWelcome() : sport ? renderSport() : state.view==="calendar" ? renderCalendar() : state.view==="settings" ? renderSettings() : state.view==="tables" ? renderTables() :
+    main.innerHTML = welcome ? renderWelcome() : sport ? renderSport() : state.view==="calendar" ? renderCalendar() : state.view==="settings" ? renderSettings() : state.view==="tables" ? renderTables() : state.view==="results" ? renderResults() :
       state.view==="search" ? renderSearch() : state.view==="teams" ? renderTeams() : state.view==="notif" ? (wide.matches ? '' : '<h1 class="page-title">Notifications</h1>')+renderNotif() : renderHome();
     var chosen = main.querySelector('.chips [aria-pressed="true"]');
     if(chosen && chosen.offsetLeft+chosen.offsetWidth>chosen.parentNode.clientWidth-64) // 64 : la flèche
@@ -2311,8 +2420,8 @@
 
   // La page est redessinée à chaque action : on rend le focus au même bouton, et sa position aux listes.
   function refresh(selector){
-    if(!selector && document.activeElement && /^(query|teamQuery)$/.test(document.activeElement.id)) selector = "#"+document.activeElement.id;
-    var lists = [".yesterday", ".older"], lefts = lists.map(function(l){ var list = document.querySelector(l); return list ? list.scrollLeft : 0; });
+    if(!selector && document.activeElement && /^(query|teamQuery|resultQuery)$/.test(document.activeElement.id)) selector = "#"+document.activeElement.id;
+    var lists = [".yesterday", ".older", ".filters"], lefts = lists.map(function(l){ var list = document.querySelector(l); return list ? list.scrollLeft : 0; });
     render();
     lists.forEach(function(l, i){ var list = document.querySelector(l); if(list) list.scrollLeft = lefts[i]; });
     var el = selector && document.querySelector(selector);
@@ -2359,6 +2468,7 @@
       if(v("data-go")==="calendar"){ state.calView = prefs.calView; showMonth(TODAY); }
       if(v("data-go")==="home") state.mine = false;
       if(v("data-go")==="search"){ state.query = ""; state.sportLimit = 30; }
+      if(v("data-go")==="results")clearResults();
       if(v("data-go")==="mine") state.mine = true;
       if(v("data-go")==="teams"){ state.teamQuery = ""; state.teamsFromMine = state.view==="home"; }
       go(v("data-go")==="mine" ? "home" : v("data-go"));
@@ -2428,6 +2538,24 @@
     else if(v("data-table-sport")){ state.tableSport = v("data-table-sport"); refresh('[data-table-sport="'+state.tableSport+'"]'); }
     else if(v("data-table")){ state.openTables[v("data-table")] = v("aria-expanded")!=="true"; refresh('[data-table="'+v("data-table")+'"]'); }
     else if(v("data-past")){ state.sportPast = v("data-past")==="1"; state.sportTable = v("data-past")==="2"; state.sportLimit = 30; refresh('[data-past="'+v("data-past")+'"]'); }
+    else if(btn.hasAttribute("data-result-sport")){
+      state.resultSport = v("data-result-sport") || null;
+      state.resultComp = null;
+      state.sportLimit = 30;
+      refresh('[data-result-sport="'+v("data-result-sport")+'"]');
+      document.querySelector(".filters").scrollLeft = 0;
+    }
+    else if(v("data-result-comp")){ // un second toucher retire le filtre
+      state.resultComp = state.resultComp===v("data-result-comp") ? null : v("data-result-comp");
+      state.sportLimit = 30;
+      refresh('[data-result-comp="'+v("data-result-comp")+'"]');
+    }
+    else if(v("data-result-only")){
+      state[v("data-result-only")] = !state[v("data-result-only")];
+      state.sportLimit = 30;
+      refresh('[data-result-only="'+v("data-result-only")+'"]');
+    }
+    else if(v("data-unfold")){ state.openGroups[v("data-unfold")] = true; refresh(); }
     else if(btn.id==="more"){ state.sportLimit += 30; refresh(); }
     else if(v("data-cal-view")){
       state.calView = prefs.calView = v("data-cal-view");
