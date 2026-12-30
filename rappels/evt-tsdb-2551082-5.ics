@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-tsdb-2551082@matchenda
+DTSTAMP:20270116T173000Z
+DTSTART:20270116T173000Z
+DTEND:20270116T193000Z
+SUMMARY:Benetton Rugby – Sharks (Challenge Cup\, J4)
+LOCATION:Stadio di Monigo\, Trévise\, Italie
+URL:https://thereiivman-art.github.io/matchenda/#evt-tsdb-2551082
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Benetton Rugby – Sharks (Challenge Cup\, J4)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

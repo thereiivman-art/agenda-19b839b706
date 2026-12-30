@@ -3,7 +3,7 @@
    Il ne garde que l'adresse de notification de l'appareil et ses réglages.
    Mis en ligne par .github/workflows/notifications.yml. */
 import {DurableObject} from "cloudflare:workers";
-import {aEnvoyer, aParis, nettoie, resumesAEnvoyer} from "./choix.js";
+import {actionsALancer, aEnvoyer, aParis, nettoie, resumesAEnvoyer} from "./choix.js";
 import {envoie, nouvellesCles} from "./push.js";
 import {compOf} from "./partage.js";
 
@@ -122,10 +122,26 @@ export class Service extends DurableObject {
   }
 }
 
+/* Lance les actions GitHub qui mettent à jour le calendrier : les horaires de GitHub ont souvent des heures
+   de retard. Demande le secret DECLENCHEUR_TOKEN ; sans lui, rien n'est lancé d'ici. */
+async function lanceActions(env, maintenant){
+  if(!env.DECLENCHEUR_TOKEN) return;
+  for(const action of actionsALancer(maintenant)){
+    const r = await fetch(`https://api.github.com/repos/${env.DEPOT}/actions/workflows/${action}.yml/dispatches`, {
+      method:"POST", body:JSON.stringify({ref:"main"}),
+      headers:{Authorization:"Bearer " + env.DECLENCHEUR_TOKEN, Accept:"application/vnd.github+json", "User-Agent":"matchenda"}
+    }).catch(erreur => ({ok:false, status:erreur.message}));
+    if(!r.ok) console.error("action non lancée", action, r.status); // jeton expiré ? les horaires de GitHub restent en secours
+  }
+}
+
 function service(env){ return env.SERVICE.get(env.SERVICE.idFromName("matchenda")); }
 
 export default {
-  async scheduled(passage, env){ await service(env).passage(passage.scheduledTime); },
+  async scheduled(passage, env, ctx){
+    ctx.waitUntil(lanceActions(env, passage.scheduledTime)); // ne retarde pas les notifications
+    await service(env).passage(passage.scheduledTime);
+  },
 
   async fetch(requete, env, ctx){
     const entetes = {"Access-Control-Allow-Origin":new URL(env.SITE).origin, "Access-Control-Allow-Methods":"GET, PUT, POST, DELETE", "Access-Control-Allow-Headers":"Content-Type", "Access-Control-Max-Age":"86400"};

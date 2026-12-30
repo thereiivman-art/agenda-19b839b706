@@ -2,7 +2,8 @@
 """Met à jour events.json à partir d'API gratuites, sans IA.
 
 Sources : TheSportsDB (rugby, Ligue des Champions) et l'API du site MotoGP.
-ESPN (API non officielle) vérifie les scores et fournit toute la Formule 1, le tennis et la Ligue 1.
+ESPN (API non officielle) vérifie les scores et fournit toute la Formule 1, le tennis, la Ligue 1 et l'UFC.
+Wikipédia donne les affiches et les scores du Mondial de handball.
 PandaScore (LoL) demande une clé gratuite, lue dans la variable PANDASCORE_TOKEN ;
 sans elle, le LoL est ignoré. Ne jamais écrire la clé ici : le dépôt est public.
 
@@ -43,17 +44,18 @@ MOTOGP = "https://api.motogp.pulselive.com/motogp/v1/"
 PAUSE_TSDB = 2.1  # clé gratuite : 30 requêtes par minute
 
 # À revoir à chaque nouvelle saison (fait par la revue hebdomadaire).
+# ajoute : toutes les affiches sont voulues, celles qui manquent sont ajoutées (sinon, seulement signalées).
 # tours : phases finales, {numéro du tour chez TheSportsDB: (nom, nombre de matchs)}.
 COMPETITIONS = {
     "six-nations": {"ligue": 4714, "espn": "rugby/180659", "saison": "2027", "journees": range(1, 6),
         "tours": {}},
     "top14": {"ligue": 4430, "espn": "rugby/270559", "saison": "2026-2027", "journees": range(13, 27),
-        "nom": "Top 14", "tours": {125: ("barrage", 2), 150: ("demi-finale", 2), 200: ("finale", 1)}},
+        "nom": "Top 14", "ajoute": True, "tours": {125: ("barrage", 2), 150: ("demi-finale", 2), 200: ("finale", 1)}},
     "champcup": {"ligue": 4550, "espn": "rugby/271937", "saison": "2026-2027", "journees": range(3, 5),
-        "nom": "Champions Cup", "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
+        "nom": "Champions Cup", "ajoute": True, "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
                   150: ("demi-finale", 2), 200: ("finale", 1)}},
     "challengecup": {"ligue": 5418, "espn": "rugby/272073", "saison": "2026-2027", "journees": range(3, 5),
-        "nom": "Challenge Cup", "tours": {200: ("finale", 1)}},
+        "nom": "Challenge Cup", "ajoute": True, "tours": {200: ("finale", 1)}},
     "cdm-rugby": {"ligue": 4574, "espn": "rugby/164205", "saison": "2027", "journees": range(1, 4),
         "nom": "Coupe du monde 2027", "tours": {16: ("8e de finale", 8), 125: ("quart de finale", 4),
                   150: ("demi-finale", 2), 200: ("finale", 1)}},
@@ -239,6 +241,36 @@ def compare(evenements, comp, matchs, ecarts):
             e["status"] = "finished"
 
 
+def ajoute_absents(evenements, comp, config, journee, matchs, ecarts):
+    """Ajoute les matchs d'une journée que le calendrier n'a pas, ou les signale.
+
+    Une équipe ne joue pas deux fois en trois jours : ce serait une affiche mal saisie, seulement signalée.
+    """
+    connus = [(affiche(e), e["date"]) for e in evenements if e["competition"] == comp and affiche(e)]
+    for m in matchs:
+        if not all(m["paire"]):
+            ecarts.append(f"{comp}, J{journee} : équipe inconnue du script ({m['brut']})")
+            continue
+        if any(set(p) == set(m["paire"]) and jours(j, m["date"]) <= 20 for p, j in connus):
+            continue
+        nom = f"{m['date']} {' – '.join(m['paire'])}"
+        if not config.get("ajoute") or any(set(p) & set(m["paire"]) and jours(j, m["date"]) <= 2 for p, j in connus):
+            ecarts.append(f"{comp}, J{journee} : {nom} chez TheSportsDB, absent ici")
+            continue
+        domicile = [e["venue"] for e in evenements if (affiche(e) or [None])[0] == m["paire"][0]
+                    and "finale" not in e["title"].lower() and "confirmer" not in e["venue"]]
+        etape = f"J{journee}" if comp == "top14" else f"{config['nom']}, J{journee}"
+        evenement = {"id": f"evt-tsdb-{m['id']}", "sport": "rugby", "competition": comp,
+                     "title": f"{' – '.join(m['paire'])} ({etape}{'' if m['heure'] else ' ; jour et horaire à confirmer'})",
+                     "venue": domicile[-1] if domicile else m["lieu"], "date": m["date"], "time": m["heure"] or INCONNU,
+                     "status": "finished" if m["score"] or m.get("conteste") else "upcoming"}
+        if m["score"]:
+            evenement["result"] = m["score"]
+        evenement["important"] = False
+        evenements.append(evenement)
+        connus.append((m["paire"], m["date"]))
+
+
 def scores_espn(config, sport, mois, cache):
     """{(domicile, extérieur): [(date, score)]} des matchs terminés du mois, vide si ESPN ne répond pas."""
     cle = (config["espn"], mois)
@@ -306,7 +338,7 @@ def ajoute_tour(evenements, comp, config, tour, matchs, ecarts):
             etape += " retour" if cle in vus else " aller"
             vus.add(cle)
         domicile = [e for e in evenements if (affiche(e) or [None])[0] == m["paire"][0]
-                    and e["competition"] in COMPETITIONS and "finale" not in e["title"].lower()]
+                    and e["competition"] in COMPETITIONS and "finale" not in e["title"].lower() and "confirmer" not in e["venue"]]
         if attendus == 1:
             lieu = provisoires[0]["venue"]
         elif domicile and nom not in ("demi-finale", "finale") and comp != "cdm-rugby":
@@ -354,6 +386,8 @@ def maj_tsdb(evenements, aujourdhui, ecarts):
             if tour in config["tours"]:
                 ajoute_tour(evenements, comp, config, tour, matchs, ecarts)
             compare(evenements, comp, matchs, ecarts)
+            if tour in config["journees"]:
+                ajoute_absents(evenements, comp, config, tour, matchs, ecarts)
 
 
 # ---------- MotoGP ----------
@@ -750,6 +784,196 @@ def maj_ligue1(evenements, aujourdhui, ecarts):
         matchs_ligue1(evenements, calendrier, ecarts)
 
 
+# ---------- Mondial de handball (Wikipédia) ----------
+
+# Page et genre des prochains Mondiaux. TheSportsDB les couvre aussi, mais ses horaires sont provisoires.
+MONDIAUX_HAND = {"2027 World Men's Handball Championship": "hommes",
+                 "2027 World Women's Handball Championship": "femmes"}
+WIKIPEDIA = "https://en.wikipedia.org/w/api.php?"
+# Code de Wikipédia : nom affiché dans l'appli.
+NATIONS_HAND = {
+    "ALG": "Algérie", "ANG": "Angola", "ARG": "Argentine", "AUT": "Autriche", "BHR": "Bahreïn", "BRA": "Brésil",
+    "CGO": "Congo", "CHI": "Chili", "CHN": "Chine", "CPV": "Cap-Vert", "CRO": "Croatie", "CUB": "Cuba",
+    "CZE": "Tchéquie", "DEN": "Danemark", "DRC": "RD Congo", "EGY": "Égypte", "ESP": "Espagne", "FRA": "France",
+    "FRO": "Îles Féroé", "GER": "Allemagne", "GRE": "Grèce", "GRL": "Groenland", "GUI": "Guinée", "HUN": "Hongrie",
+    "IRI": "Iran", "ISL": "Islande", "ITA": "Italie", "JPN": "Japon", "KAZ": "Kazakhstan", "KOR": "Corée du Sud",
+    "KSA": "Arabie saoudite", "KUW": "Koweït", "MKD": "Macédoine du Nord", "MNE": "Monténégro", "NED": "Pays-Bas",
+    "NOR": "Norvège", "PAR": "Paraguay", "POL": "Pologne", "POR": "Portugal", "QAT": "Qatar", "ROU": "Roumanie",
+    "SEN": "Sénégal", "SLO": "Slovénie", "SRB": "Serbie", "SUI": "Suisse", "SVK": "Slovaquie", "SWE": "Suède",
+    "TUN": "Tunisie", "TUR": "Turquie", "URU": "Uruguay", "USA": "États-Unis"}
+# Partie de la page : étape affichée, et mots de l'évènement « à confirmer » qu'elle remplace.
+# Le reste (Coupe du Président, matchs de classement) n'est pas dans l'appli.
+TOURS_HAND = {"Main round": ("tour principal", "Tour principal"), "Quarterfinals": ("quart de finale", "Quarts de finale"),
+              "Semifinals": ("demi-finale", "Demi-finales"), "Third place game": ("3e place", None), "Final": ("finale", "— Finale")}
+
+
+def matchs_hand(page, ecarts):
+    """Matchs d'une page : étape, date, heure, équipes, score et salle. Les équipes pas encore connues valent None."""
+    matchs = []
+    for section in re.split(r"^==(?!=)", page, flags=re.M)[1:]:
+        grande = section.split("==")[0].strip()
+        for partie in re.split(r"^===(?!=)", section, flags=re.M):
+            petite = partie.split("===")[0].strip()
+            etape = (f"groupe {petite[-1]}" if grande == "Preliminary round" and re.fullmatch(r"Group [A-H]", petite)
+                     else grande if grande == "Main round" else petite if grande == "Final round" and petite in TOURS_HAND else None)
+            if not etape:
+                continue
+            for boite in re.split(r"\{\{handballbox", partie, flags=re.I)[1:]:
+                champs = {c: v.strip() for c, v in re.findall(r"^\|\s*(date|time|team1|team2|score|stadium)\s*=(.*)$", boite, re.M)}
+                try:
+                    jour = datetime.strptime(champs["date"], "%d %B %Y").date().isoformat()
+                except (KeyError, ValueError):
+                    continue
+                noms = []
+                for c in ("team1", "team2"):
+                    code = re.match(r"\{\{hbw?(?:-rt)?\|([A-Z]{3})\b", champs.get(c, ""))
+                    if code and code.group(1) not in NATIONS_HAND:
+                        ecarts.append(f"Mondial de handball : code inconnu du script ({code.group(1)})")
+                    noms.append(NATIONS_HAND.get(code.group(1)) if code else None)
+                heure = re.match(r"([01]?\d|2[0-3]):[0-5]\d", champs.get("time", ""))
+                score = re.match(r"(\d\d)\s*[–-]\s*(\d\d)\b", champs.get("score", ""))
+                matchs.append({"etape": etape, "date": jour, "heure": heure.group().zfill(5) if heure else None, "noms": noms,
+                               "score": score.groups() if score else None,
+                               "salle": re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]|<.*", r"\1", champs.get("stadium", "")).strip() or "Lieu à confirmer"})
+    return matchs
+
+
+def reporte_hand(evenements, matchs, genre, aujourdhui, ecarts):
+    """Scores des matchs connus, et vraies affiches à la place des lignes « à confirmer »."""
+    def notre(e):
+        return e["competition"] == "mondial-hand" and f"Mondial {genre}" in e["title"]
+    connus = [(e, e["title"].split(" (")[0].split(" – ")) for e in evenements if notre(e)]
+    annee = matchs[0]["date"][:4] if matchs else ""
+    for m in matchs:
+        if None in m["noms"]:
+            continue
+        e, noms = next(((e, n) for e, n in connus if len(n) == 2 and set(n) == set(m["noms"]) and jours(e["date"], m["date"]) <= 1),
+                       (None, None))
+        if e is None:
+            if m["etape"] not in TOURS_HAND:
+                ecarts.append(f"Mondial {genre} : {m['date']} {' – '.join(m['noms'])} chez Wikipédia, absent ici")
+                continue
+            etape, noms = TOURS_HAND[m["etape"]][0], m["noms"]
+            identifiant = "-".join(simplifie(" ".join([etape, *noms])).split())
+            e = {"id": f"evt-hand{annee[2:]}{genre[0]}-{identifiant}", "sport": "handball", "competition": "mondial-hand",
+                 "title": f"{' – '.join(noms)} (Mondial {genre}, {etape}{'' if m['heure'] else ' ; horaire à confirmer'})",
+                 "venue": next((x["venue"] for x in evenements if x["sport"] == "handball" and simplifie(x["venue"]).startswith(simplifie(m["salle"].split(",")[0]))),
+                               m["salle"]), "date": m["date"], "time": m["heure"] or INCONNU, "status": "upcoming",
+                 "important": "France" in noms or etape in ("demi-finale", "finale")}
+            evenements.append(e)
+            connus.append((e, noms))
+        if e["status"] == "finished" and e.get("result"):
+            continue
+        if m["heure"] and e["time"] == INCONNU:
+            e.update(date=m["date"], time=m["heure"], title=titre_confirme(e["title"]))
+        elif m["heure"] and (e["date"], e["time"]) != (m["date"], m["heure"]):
+            ecarts.append(f"{e['id']} : {e['date']} {e['time']} ici, {m['date']} {m['heure']} chez Wikipédia")
+        if m["score"] and m["date"] <= aujourdhui.isoformat():
+            buts = m["score"] if noms == m["noms"] else m["score"][::-1]
+            e.update(status="finished", result=" – ".join(buts), title=titre_confirme(e["title"]))
+    for tour, (_, mots) in TOURS_HAND.items():
+        for e in [e for e in evenements if mots and notre_provisoire(e, genre, mots)]:
+            du_jour = [m for m in matchs if m["etape"] == tour and m["date"] == e["date"]]
+            if du_jour and all(None not in m["noms"] for m in du_jour):
+                evenements.remove(e)
+
+
+def notre_provisoire(e, genre, mots):
+    return e["competition"] == "mondial-hand" and e["title"].startswith(f"Mondial {genre} ") and mots in e["title"]
+
+
+def maj_handball(evenements, aujourdhui, ecarts):
+    for page, genre in MONDIAUX_HAND.items():
+        if not any(e["competition"] == "mondial-hand" and f"Mondial {genre}" in e["title"] and not e.get("result")
+                   and jours(e["date"], aujourdhui.isoformat()) <= 20 for e in evenements):
+            continue
+        texte = lire(WIKIPEDIA + urllib.parse.urlencode({"action": "parse", "prop": "wikitext", "format": "json", "formatversion": 2,
+                                                         "redirects": 1, "page": page}))["parse"]["wikitext"]
+        matchs = matchs_hand(re.sub(r"<!--.*?-->", "", texte, flags=re.S), ecarts)
+        if len(matchs) < 40:
+            raise ValueError(f"mise en forme inattendue, {len(matchs)} matchs lus")
+        reporte_hand(evenements, matchs, genre, aujourdhui, ecarts)
+
+
+# ---------- UFC (ESPN) ----------
+
+def cle_ufc(titre):
+    """Numéro d'une soirée (« UFC 336 »), ou None pour une Fight Night."""
+    numero = re.match(r"UFC (\d+)", titre)
+    return numero.group(1) if numero else None
+
+
+def resultat_ufc(combat, duel):
+    """« Kopylov bat Adesanya (décision) » : noms de l'affiche, méthode, round et temps."""
+    combattants = combat["competitors"]
+    gagnant = next((c for c in combattants if c.get("winner")), None)
+    if not gagnant:
+        return None
+    perdant = next(c for c in combattants if c is not gagnant)
+    methode = next((texte for d in combat.get("details") or [] for mot, texte in (
+        ("Decision", "décision"), ("Submission", "soumission"), ("Kotko", "KO/TKO"), ("KO", "KO/TKO"))
+        if d["type"]["text"].startswith("Unofficial Winner") and mot in d["type"]["text"]), "")
+    if methode in ("KO/TKO", "soumission"):
+        methode += f", round {combat['status']['period']}, {combat['status']['displayClock']}"
+    affiche_ufc = noms_ufc(duel)
+    noms = [next((n for n in affiche_ufc if f" {simplifie(n)} " in f" {simplifie(c['athlete']['displayName'])} "),
+                 c["athlete"]["displayName"]) for c in (gagnant, perdant)]
+    return " bat ".join(noms) + (f" ({methode})" if methode else "")
+
+
+def noms_ufc(duel):
+    """« Strickland vs. Imavov 2 » : les deux noms, sans le numéro de la revanche."""
+    return re.sub(r" \d$", "", duel).split(" vs. ")
+
+
+def soirees_ufc(evenements, calendrier, ecarts):
+    """Date, heure de la carte principale, affiche et résultat des soirées de l'UFC.
+
+    Tant que l'affiche n'est pas connue, l'horaire d'ESPN est provisoire : il n'est pas repris.
+    """
+    connus = [e for e in evenements if e["competition"] == "ufc"]
+    for soiree in calendrier:
+        tete, _, duel = soiree["name"].partition(": ")
+        combat = soiree["competitions"][-1]
+        if " vs" not in duel or any("TBA" in c["athlete"]["displayName"] for c in combat["competitors"]):
+            continue
+        duel = re.sub(r" vs\.? ", " vs. ", duel)
+        # ESPN donne à chaque combat l'heure de sa partie de soirée : celle du dernier est la carte principale.
+        jour, heure = heure_paris(combat["date"])
+        if not combat.get("timeValid", True):
+            heure = INCONNU
+        numero = cle_ufc(tete)
+        e = next((x for x in connus if jours(x["date"], jour) <= (15 if numero else 1) and cle_ufc(x["title"]) == numero), None)
+        etat = combat["status"]["type"]
+        if e is None:
+            if etat.get("completed"):
+                continue
+            lieu = combat.get("venue") or {}
+            adresse = lieu.get("address") or {}
+            e = {"id": f"evt-ufc-{soiree['id']}", "sport": "mma", "competition": "ufc", "title": f"{tete} — {duel}",
+                 "venue": ", ".join(filter(None, (lieu.get("fullName"), adresse.get("city")))),
+                 "date": jour, "time": heure, "status": "upcoming", "important": bool(numero)}
+            evenements.append(e)
+            connus.append(e)
+        if e["status"] == "finished":
+            continue
+        if not all(f" {simplifie(nom)} " in f" {simplifie(e['title'])} " for nom in noms_ufc(duel)):
+            if "affiche" not in e["title"]:
+                ecarts.append(f"{e['id']} : affiche changée, {duel} chez ESPN")
+            e["title"] = f"{tete} — {duel}"
+        if heure != INCONNU:
+            e.update(date=jour, time=heure, title=re.sub(r" [—;] horaire[^—;()]*confirmer$", "", titre_confirme(e["title"])))
+        if etat.get("completed"):
+            e["status"], resultat = "finished", resultat_ufc(combat, duel)
+            if resultat:
+                e["result"] = resultat
+
+
+def maj_ufc(evenements, aujourdhui, ecarts):
+    periode = f"{aujourdhui - timedelta(days=10):%Y%m%d}-{aujourdhui + timedelta(days=150):%Y%m%d}"
+    soirees_ufc(evenements, lire(f"{ESPN}mma/ufc/scoreboard?limit=100&dates={periode}").get("events", []), ecarts)
+
+
 # ---------- LoL (PandaScore) ----------
 
 # LCK et LPL jouent presque chaque jour : seules leurs phases finales sont ajoutées.
@@ -901,7 +1125,7 @@ def main():
     evenements = json.loads(json.dumps(avant))
     ecarts, pannes = [], {}
     sources = {"MotoGP": maj_motogp, "Formule 1": maj_f1, "Ligue 1": maj_ligue1, "Tennis": maj_tennis,
-               "PandaScore": maj_lol, "TheSportsDB": maj_tsdb}
+               "PandaScore": maj_lol, "UFC": maj_ufc, "Handball": maj_handball, "TheSportsDB": maj_tsdb}
     seulement_tennis = "--tennis" in sys.argv
     if seulement_tennis:
         sources = {"Tennis": lambda *args: maj_tennis(*args, en_cours=True)}

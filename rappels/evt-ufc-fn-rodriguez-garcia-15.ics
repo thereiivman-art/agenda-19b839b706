@@ -7,14 +7,13 @@ UID:evt-ufc-fn-rodriguez-garcia@matchenda
 DTSTAMP:20270117T010000Z
 DTSTART:20270117T010000Z
 DTEND:20270117T030000Z
-SUMMARY:UFC Fight Night — Rodríguez vs. Garcia (horaire à confirmer)
+SUMMARY:UFC Fight Night — Rodríguez vs. Garcia
 LOCATION:American Airlines Center\, Dallas\, États-Unis
 URL:https://thereiivman-art.github.io/matchenda/#evt-ufc-fn-rodriguez-garci
  a
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:UFC Fight Night — Rodríguez vs. Garcia (horaire à confirmer
- )
+DESCRIPTION:UFC Fight Night — Rodríguez vs. Garcia
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT

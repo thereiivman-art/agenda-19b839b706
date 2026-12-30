@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-tsdb-2550834@matchenda
+DTSTAMP:20270116T200000Z
+DTSTART:20270116T200000Z
+DTEND:20270116T220000Z
+SUMMARY:Leicester Tigers – Leinster (Champions Cup\, J4)
+LOCATION:Welford Road\, Leicester\, Angleterre
+URL:https://thereiivman-art.github.io/matchenda/#evt-tsdb-2550834
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Leicester Tigers – Leinster (Champions Cup\, J4)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

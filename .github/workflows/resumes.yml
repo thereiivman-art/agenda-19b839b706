@@ -3,7 +3,9 @@ name: Résumés vidéo
 
 on:
   schedule:
-    - cron: "17 6,11,18 * * *"   # 7h17, 12h17 et 19h17 à Paris l'hiver, une heure plus tard l'été
+    # GitHub lance souvent ces horaires avec des heures de retard, ou pas du tout. Ils servent de secours :
+    # le service de notifications demande les mises à jour à l'heure (HORAIRES dans notifications/worker.js).
+    - cron: "17 6,11,18,22 * * *"   # 7h17, 12h17, 19h17 et 23h17 à Paris l'hiver, une heure plus tard l'été
   workflow_dispatch:
   push:
     branches: [main]

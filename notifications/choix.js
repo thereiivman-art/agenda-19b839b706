@@ -115,3 +115,18 @@ export function resumesAEnvoyer(evenements, r, nouveaux){
   if(vus.length >= 3) return [{cles:vus.map(e => "resume|" + e.id), titre:`${vus.length} résumés disponibles`, corps:enListe(vus.map(oneLine))}];
   return vus.map(e => ({cles:["resume|" + e.id], titre:"Résumé disponible", corps:`${oneLine(e)} (${competition(e)})`, id:e.id}));
 }
+
+/* ---------- Mises à jour du calendrier ---------- */
+
+// Heures de Paris où lancer chaque action de .github/workflows : après les matchs du soir, au réveil
+// (nuits américaines), à midi et avant la soirée.
+const HORAIRES = {
+  maj: ["06:30", "12:40", "18:40", "23:25"],
+  resumes: ["07:10", "12:15", "19:10", "23:40"],
+  tennis: ["00:50", "03:50", "06:50", "09:50", "13:20", "15:50", "19:20", "21:50"]
+};
+const MOIS_TENNIS = [1, 2, 5, 6, 7, 8, 9]; // l'action s'arrête d'elle-même hors d'un Grand Chelem
+export function actionsALancer(maintenant){
+  const paris = aParis(maintenant), heure = paris.slice(11), mois = Number(paris.slice(5, 7));
+  return Object.keys(HORAIRES).filter(a => HORAIRES[a].includes(heure) && (a !== "tennis" || MOIS_TENNIS.includes(mois)));
+}

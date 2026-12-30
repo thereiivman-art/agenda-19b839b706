@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-tsdb-2551086@matchenda
+DTSTAMP:20270117T151500Z
+DTSTART:20270117T151500Z
+DTEND:20270117T171500Z
+SUMMARY:Cheetahs – USA Perpignan (Challenge Cup\, J4)
+LOCATION:Toyota Stadium\, Bloemfontein\, Afrique du Sud
+URL:https://thereiivman-art.github.io/matchenda/#evt-tsdb-2551086
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cheetahs – USA Perpignan (Challenge Cup\, J4)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

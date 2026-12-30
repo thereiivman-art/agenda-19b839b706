@@ -346,6 +346,97 @@ class LoL(unittest.TestCase):
         self.assertEqual([e["title"] for e in es], ["LCK Hiver 2027 — T1 – KT (playoffs)"])
 
 
+class MatchsAbsents(unittest.TestCase):
+    def ajoute(self, es, comp, *bruts):
+        ecarts = []
+        maj.ajoute_absents(es, comp, maj.COMPETITIONS[comp], 14, rugby(*bruts), ecarts)
+        return ecarts
+
+    def test_ajoute_le_match_absent(self):
+        es = [ev("a", "top14", "Stade Toulousain – RC Toulon (J12)", "2026-12-19", venue="Stade Ernest-Wallon, Toulouse")]
+        self.assertEqual(self.ajoute(es, "top14", brut("9", "Stade Toulousain", "Stade Rochelais", "2027-01-02")), [])
+        self.assertEqual((es[1]["id"], es[1]["title"], es[1]["date"], es[1]["time"], es[1]["venue"], es[1]["status"]),
+                         ("evt-tsdb-9", "Stade Toulousain – Stade Rochelais (J14)", "2027-01-02", "21:00",
+                          "Stade Ernest-Wallon, Toulouse", "upcoming"))
+
+    def test_ne_double_pas(self):
+        es = [ev("a", "top14", "Stade Toulousain – Stade Rochelais (J14)", "2027-01-03")]
+        self.assertEqual(self.ajoute(es, "top14", brut("9", "Stade Toulousain", "Stade Rochelais", "2027-01-02")), [])
+        self.assertEqual(len(es), 1)
+
+    def test_signale_sans_ajouter(self):
+        es = [ev("a", "top14", "Stade Toulousain – RC Toulon (J14)", "2027-01-03")]
+        self.assertEqual(len(self.ajoute(es, "top14", brut("9", "Stade Toulousain", "Stade Rochelais", "2027-01-02"))), 1)
+        self.assertEqual(len(self.ajoute(es, "top14", brut("8", "Équipe Inventée", "Stade Rochelais", "2027-01-02"))), 1)
+        self.assertEqual(len(es), 1)
+
+
+def boite(jour, heure, e1, e2, score=""):
+    return (f"{{{{handballbox\n|date={jour}\n|time={heure}\n|team1={{{{hb-rt|{e1}}}}}\n|score={score}\n"
+            f"|team2={{{{hb|{e2}}}}}\n|stadium=[[ZAG-Arena]], [[Hanover]]\n}}}}\n")
+
+
+class Handball(unittest.TestCase):
+    def reporte(self, es, page):
+        ecarts = []
+        maj.reporte_hand(es, maj.matchs_hand(page, ecarts), "hommes", date(2027, 1, 28), ecarts)
+        return ecarts
+
+    def test_score_de_groupe_dans_notre_ordre(self):
+        es = [ev("g", "mondial-hand", "France – Japon (Mondial hommes, groupe C)", "2027-01-14", "20:30", "handball")]
+        page = "==Preliminary round==\n===Group C===\n" + boite("14 January 2027", "20:30", "JPN", "FRA", "25–33")
+        self.assertEqual(self.reporte(es, page), [])
+        self.assertEqual((es[0]["status"], es[0]["result"]), ("finished", "33 – 25"))
+
+    def test_quarts_remplacent_la_ligne_provisoire(self):
+        provisoire = ev("q", "mondial-hand", "Mondial hommes 2027 — Quarts de finale, horaire à confirmer", "2027-01-27",
+                        sport="handball", venue="ZAG Arena, Hanovre")
+        debut = "==Final round==\n===Quarterfinals===\n" + boite("27 January 2027", "18:00", "FRA", "DEN")
+        es = [dict(provisoire)]
+        self.reporte(es, debut + boite("27 January 2027", "20:30", "GER", ""))
+        self.assertIn(provisoire, es)  # une affiche manque encore
+        self.reporte(es, debut + boite("27 January 2027", "20:30", "GER", "ESP"))
+        self.assertEqual([(e["title"], e["time"], e["venue"]) for e in es], [
+            ("France – Danemark (Mondial hommes, quart de finale)", "18:00", "ZAG Arena, Hanovre"),
+            ("Allemagne – Espagne (Mondial hommes, quart de finale)", "20:30", "ZAG Arena, Hanovre")])
+
+    def test_match_de_groupe_inconnu_signale(self):
+        es = []
+        page = "==Preliminary round==\n===Group C===\n" + boite("14 January 2027", "20:30", "JPN", "FRA")
+        self.assertEqual((len(self.reporte(es, page)), es), (1, []))
+
+
+def soiree(nom, quand, fini=False):
+    return {"id": "600", "name": nom, "competitions": [{
+        "date": quand, "status": {"type": {"completed": fini}, "period": 2, "displayClock": "3:10"},
+        "details": [{"type": {"text": "Unofficial Winner Submission"}}] if fini else [],
+        "competitors": [{"winner": fini and i == 1, "athlete": {"displayName": n}}
+                        for i, n in enumerate(nom.split(": ")[-1].split(" vs. "))]}]}
+
+
+class UFC(unittest.TestCase):
+    def test_horaire_puis_resultat(self):
+        es = [ev("u", "ufc", "UFC 336 — Jones vs. Smith, horaire à confirmer", "2027-01-23", sport="mma")]
+        maj.soirees_ufc(es, [soiree("UFC 336: Jones vs. Smith", "2027-01-24T02:00Z")], [])
+        self.assertEqual((es[0]["date"], es[0]["time"]), ("2027-01-24", "03:00"))
+        maj.soirees_ufc(es, [soiree("UFC 336: Jones vs. Smith", "2027-01-24T02:00Z", fini=True)], [])
+        self.assertEqual((es[0]["status"], es[0]["result"]), ("finished", "Smith bat Jones (soumission, round 2, 3:10)"))
+
+    def test_nouvelle_soiree_et_affiche_changee(self):
+        es, ecarts = [], []
+        maj.soirees_ufc(es, [soiree("UFC Fight Night: Jones vs. Smith", "2027-02-06T22:00Z")], ecarts)
+        self.assertEqual((es[0]["title"], es[0]["date"], es[0]["time"]),
+                         ("UFC Fight Night — Jones vs. Smith", "2027-02-06", "23:00"))
+        maj.soirees_ufc(es, [soiree("UFC Fight Night: Jones vs. Brown", "2027-02-06T22:00Z")], ecarts)
+        self.assertEqual((len(es), es[0]["title"], len(ecarts)), (1, "UFC Fight Night — Jones vs. Brown", 1))
+
+    def test_affiche_inconnue_ignoree(self):
+        es = []
+        maj.soirees_ufc(es, [soiree("UFC Fight Night: TBA vs. TBA", "2027-02-06T22:00Z"),
+                             soiree("UFC Fight Night", "2027-02-06T22:00Z")], [])
+        self.assertEqual(es, [])
+
+
 class Controles(unittest.TestCase):
     def test_panne_signalee_apres_trois_jours(self):
         depuis, alerte = maj.suivi_pannes({}, {"MotoGP": "401"}, date(2027, 1, 1))

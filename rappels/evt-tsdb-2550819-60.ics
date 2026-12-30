@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-tsdb-2550819@matchenda
+DTSTAMP:20270109T200000Z
+DTSTART:20270109T200000Z
+DTEND:20270109T220000Z
+SUMMARY:Connacht – Stade Toulousain (Champions Cup\, J3)
+LOCATION:Dexcom Stadium\, Galway\, Irlande
+URL:https://thereiivman-art.github.io/matchenda/#evt-tsdb-2550819
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Connacht – Stade Toulousain (Champions Cup\, J3)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

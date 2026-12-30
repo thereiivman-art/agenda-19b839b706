@@ -2,7 +2,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {aEnvoyer, aParis, depuisParis, jourDe, nettoie, resumesAEnvoyer} from "./choix.js";
+import {actionsALancer, aEnvoyer, aParis, depuisParis, jourDe, nettoie, resumesAEnvoyer} from "./choix.js";
 import {chiffre, depuisBase64url, versBase64url} from "./push.js";
 import {compOf, oneLine} from "./partage.js";
 
@@ -119,4 +119,12 @@ test("message chiffré lisible par le seul téléphone", async () => {
   assert.equal(clair.at(-1), 2);
   assert.equal(new TextDecoder().decode(clair.slice(0, -1)), "Début à 21:05");
   assert.equal(depuisBase64url(versBase64url(auth)).length, 16);
+});
+
+test("mises à jour lancées à l'heure de Paris, été comme hiver", () => {
+  assert.deepEqual(actionsALancer(a("2027-01-02", "23:25")), ["maj"]);
+  assert.deepEqual(actionsALancer(a("2027-07-02", "23:25")), ["maj"]);
+  assert.deepEqual(actionsALancer(a("2027-01-02", "23:26")), []);
+  assert.deepEqual(actionsALancer(a("2027-01-20", "03:50")), ["tennis"]);
+  assert.deepEqual(actionsALancer(a("2027-03-20", "03:50")), []);
 });
