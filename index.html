@@ -461,6 +461,7 @@
   .comps{ padding:0 0 6px 26px; }
   .comps .item-line{ min-height:46px; border-top:1px solid var(--line-soft); font-weight:600; color:var(--ink-soft); }
   .comps .item-line > span{ flex:1; }
+  .comps .item-line > span i{ display:inline-block; width:14px; height:14px; margin-right:9px; border-radius:4px; vertical-align:-2px; }
   .colors{ display:grid; grid-template-columns:repeat(7, minmax(0, 50px)); gap:4px; padding:10px 14px 4px 0; border-top:1px solid var(--line-soft); }
   .colors b{ grid-column:1/-1; display:flex; align-items:center; min-height:32px; font-weight:700; }
   .colors .link-btn{ min-height:32px; margin:0 -8px 0 auto; }
@@ -970,6 +971,7 @@
 
   function savePrefs(){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); }catch(e){}
+    applyColors(); // l'ordre et le choix des compétitions décident des nuances
     if(notifOn()) syncSoon();
   }
 
@@ -987,10 +989,51 @@
     var l = 0.2126*light[0]+0.7152*light[1]+0.0722*light[2];
     return 1.05/(l+0.05) >= (l+0.05)/0.0585 ? "#FFFFFF" : "#14171C";
   }
+  // Clarté, intensité et teinte d'une couleur (OKLCH), et l'inverse : changer la clarté
+  // seule y donne une nuance de la même couleur, à écart égal pour l'œil.
+  function toLch(hex){
+    var c = [1,3,5].map(function(i){ var v = parseInt(hex.slice(i, i+2), 16)/255; return v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); });
+    var l = Math.cbrt(0.4122214708*c[0]+0.5363325363*c[1]+0.0514459929*c[2]), m = Math.cbrt(0.2119034982*c[0]+0.6806995451*c[1]+0.1073969566*c[2]), s = Math.cbrt(0.0883024619*c[0]+0.2817188376*c[1]+0.6299787005*c[2]);
+    var a = 1.9779984951*l-2.428592205*m+0.4505937099*s, b = 0.0259040371*l+0.7827717662*m-0.808675766*s;
+    return [0.2104542553*l+0.793617785*m-0.0040720468*s, Math.hypot(a, b), Math.atan2(b, a)];
+  }
+  function toHex(light, chroma, hue){
+    // Une couleur trop vive pour l'écran perd de l'intensité jusqu'à y entrer.
+    for(;; chroma = Math.max(0, chroma-0.004)){
+      var a = chroma*Math.cos(hue), b = chroma*Math.sin(hue);
+      var l = Math.pow(light+0.3963377774*a+0.2158037573*b, 3), m = Math.pow(light-0.1055613458*a-0.0638541728*b, 3), s = Math.pow(light-0.0894841775*a-1.291485548*b, 3);
+      var c = [4.0767416621*l-3.3077115913*m+0.2309699292*s, -1.2684380046*l+2.6097574011*m-0.3413193965*s, -0.0041960863*l-0.7034186147*m+1.707614701*s];
+      if(!chroma || c.every(function(v){ return v>-0.001 && v<1.001; })) return "#"+c.map(function(v){
+        v = Math.min(1, Math.max(0, v));
+        return ("0"+Math.round(255*(v<=0.0031308 ? 12.92*v : 1.055*Math.pow(v, 1/2.4)-0.055)).toString(16)).slice(-2);
+      }).join("").toUpperCase();
+    }
+  }
+  /* n nuances, de la plus à la moins importante : la couleur du sport, puis de plus en plus
+     foncé, puis du clair au pâle, pour des écarts bien visibles. Une couleur déjà claire ne
+     va que vers le foncé, une couleur déjà très foncée que vers le clair. */
+  function tones(hex, n){
+    var c = toLch(hex), list = [hex], dark = c[0]>0.7 ? n-1 : c[0]<0.42 ? 0 : Math.max(1, Math.round((n-1)*0.4)), light = n-1-dark, i;
+    var down = Math.min(0.17, (c[0]-(c[0]>0.7 ? 0.36 : 0.29))/dark), up = Math.min(0.17, (0.88-c[0])/light);
+    for(i=1;i<=dark && i<n;i++) list.push(toHex(c[0]-down*i, c[1], c[2]));
+    for(i=1;i<=light;i++) list.push(toHex(c[0]+up*i, c[1]*(1-0.45*i/light), c[2]));
+    return list;
+  }
+  // Les compétitions décochées ne comptent pas : celles qui restent sont mieux distinguées.
   function applyColors(){
+    var style = document.documentElement.style;
     SPORTS.forEach(function(s){
-      document.documentElement.style.setProperty("--"+s.id, colorOf(s.id));
+      var comps = orderedComps(s), on = function(c){ return prefs.enabledComps[compKey(s.id, c.id)]; };
+      var list = tones(colorOf(s.id), comps.filter(on).length), i = 0;
+      style.setProperty("--"+s.id, colorOf(s.id));
       s.ink = inkOn(colorOf(s.id));
+      comps.forEach(function(c){
+        var hex = list[Math.min(i, list.length-1)];
+        if(on(c)) i++;
+        c.color = "var(--"+s.id+"-"+c.id+")";
+        c.ink = inkOn(hex);
+        style.setProperty("--"+s.id+"-"+c.id, hex);
+      });
     });
   }
   function setColor(id, hex){
@@ -1067,9 +1110,9 @@
   var SEARCH = '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>';
   var GRIP = '<path d="M5 9h14M5 15h14"/>';
 
-  // Couleur du sport ; gris pour un match déjà joué.
-  function paint(sportId, done){
-    var s = sportOf(sportId);
+  // Couleur de la compétition, ou du sport sans compId ; gris pour un match déjà joué.
+  function paint(sportId, compId, done){
+    var s = compOf(sportId, compId) || sportOf(sportId);
     return done ? 'style="background:var(--done);color:var(--ink)"' : 'style="background:'+s.color+';color:'+s.ink+'"';
   }
   function isDone(e){ return e.status==="finished"; }
@@ -1278,7 +1321,7 @@
   // Ligne : une tuile à la couleur du sport (heure, ou jours restants), puis le match.
   function row(e, tile, when, attr){
     if(isDone(e)) return doneRow(e, tile, when);
-    return '<button class="row" '+(attr || 'data-open="'+e.id+'"')+'><span class="tile" '+paint(e.sport)+'>'+tile+'</span>'+
+    return '<button class="row" '+(attr || 'data-open="'+e.id+'"')+'><span class="tile" '+paint(e.sport, e.competition)+'>'+tile+'</span>'+
       '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+channelTag(e)+'</span><span class="name">'+esc(oneLine(e))+'</span>'+
       (when ? '<span class="when">'+when+'</span>' : '')+'</span>'+
       (isFollowed(e) ? '<span class="star heart" role="img" aria-label="Suivi">'+icon(HEART,"full s")+'</span>' : '')+
@@ -1287,7 +1330,7 @@
   // Match joué : la ligne ouvre la fiche, le bouton de droite affiche ou masque le score sur place.
   function doneRow(e, tile, when){
     var d = duelLines(e);
-    return '<div class="row"><button class="hit" data-open="'+e.id+'"><span class="tile" '+paint(e.sport, true)+'>'+tile+'</span>'+
+    return '<div class="row"><button class="hit" data-open="'+e.id+'"><span class="tile" '+paint(e.sport, e.competition, true)+'>'+tile+'</span>'+
       '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+(isFollowed(e) ? '<span class="heart" role="img" aria-label="Suivi">'+icon(HEART,"full s")+'</span>' : '')+'</span>'+
       '<span class="name">'+d.html+'</span>'+(d.result ? '<span class="when">'+esc(d.result)+'</span>' : '')+(when ? '<span class="when">'+when+'</span>' : '')+'</span></button>'+
       recapLink(e)+revealButton(e)+'</div>';
@@ -1335,7 +1378,7 @@
     var n = daysUntil(e), channels = channelsOf(e), timed = hasTime(e);
     var left = n===0 ? todayWord(e) : n===1 ? "demain" : (timed && !e.night ? DOW_LONG[dayOf(e).getDay()]+", " : "")+"dans "+n+" jours";
     var count = e.status==="live" ? "<b>Direct</b>" : (timed ? "<b>"+e.time+"</b>" : "")+left;
-    return '<section class="hero" '+paint(e.sport)+'><button class="open" data-open="'+e.id+'" aria-label="Voir la fiche : '+esc(oneLine(e))+'"></button>'+
+    return '<section class="hero" '+paint(e.sport, e.competition)+'><button class="open" data-open="'+e.id+'" aria-label="Voir la fiche : '+esc(oneLine(e))+'"></button>'+
       '<div class="comp">'+compLabel(e)+'</div><h2'+longClass(e)+'>'+splitTitle(e).lines.map(function(l){ return '<span>'+esc(l)+'</span>'; }).join("")+'</h2>'+
       '<div class="low"><div class="when">'+(timed ? cap(dateText(e, longDate)) : whenText(e, longDate))+'</div><div class="foot-line">'+
       (channels.list.length ? '<div class="channels">'+channelLink(channels.list[0], "channel", "")+'</div>' : '')+'<div class="count">'+count+'</div></div></div></section>';
@@ -1350,7 +1393,7 @@
   function recapCard(e){
     var d = duelLines(e), n = -daysUntil(e);
     var day = n===0 ? "aujourd'hui" : n===1 ? "hier" : DOW_LONG[dayOf(e).getDay()];
-    return '<div class="recap"><div class="top" '+paint(e.sport, true)+'>'+compLabel(e)+', '+day+'</div>'+
+    return '<div class="recap"><div class="top" '+paint(e.sport, e.competition, true)+'>'+compLabel(e)+', '+day+'</div>'+
       '<div class="match"><button class="names" data-open="'+e.id+'">'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div></div>';
   }
 
@@ -1626,7 +1669,7 @@
       kept = events.filter(function(e){ return best.indexOf(e)>=0; });
     }
     var label = compLabel(events[0]), sport = sportOf(events[0].sport);
-    return '<section class="group'+(kept.length>GROUP_MAX+1 ? " many" : "")+'"><h3><i style="background:'+sport.color+'"></i>'+(label.indexOf(sport.label)===0 ? '' : sport.label+', ')+label+'</h3><div class="lines">'+kept.map(lineRow).join("")+'</div>'+
+    return '<section class="group'+(kept.length>GROUP_MAX+1 ? " many" : "")+'"><h3><i style="background:'+compOf(sport.id, events[0].competition).color+'"></i>'+(label.indexOf(sport.label)===0 ? '' : sport.label+', ')+label+'</h3><div class="lines">'+kept.map(lineRow).join("")+'</div>'+
       (kept.length<events.length ? '<button class="unfold" data-unfold="'+id+'">Voir les '+(events.length-kept.length)+' autres</button>' : '')+'</section>';
   }
   function resultList(){
@@ -1694,18 +1737,18 @@
       var open = c.id in state.openTables ? state.openTables[c.id] : i===0 && !prefs.hideScores, t = standings[c.id];
       return '<div class="standing"><button data-table="'+c.id+'" aria-expanded="'+open+'"><span>'+c.label+'<small>'+esc(t.saison)+'</small></span>'+
         (t.groupes.some(function(g){ return g.lignes.some(function(l){ return inStanding(sport.id, l); }); }) ? icon(HEART, "full s")+'<span class="sr">Vous y suivez quelqu\'un</span>' : '')+icon(RIGHT, "s")+'</button>'+
-        (open ? t.groupes.map(function(g){ return standingTable(sport.id, t, g); }).join("") : '')+'</div>';
+        (open ? t.groupes.map(function(g){ return standingTable(sport.id, c.id, t, g); }).join("") : '')+'</div>';
     }).join("");
   }
   var COLUMN_NAMES = {J:"Joués", Diff:"Différence", Pts:"Points", V:"Victoires", D:"Défaites", "V–D":"Victoires et défaites"};
-  function standingTable(sportId, t, group){
+  function standingTable(sportId, compId, t, group){
     var unranked = !group.lignes.some(function(l){ return l.rang; }); // champions, groupes avant le premier match
     return '<table'+(unranked ? ' class="unranked"' : '')+'>'+(group.nom ? '<caption>'+esc(group.nom)+'</caption>' : '')+
       '<thead><tr><th scope="col"><span class="sr">Rang</span></th><th scope="col"><span class="sr">Nom</span></th>'+
       t.colonnes.map(function(c){ return '<th scope="col"><abbr title="'+COLUMN_NAMES[c]+'">'+c+'</abbr></th>'; }).join("")+'</tr></thead><tbody>'+
       group.lignes.map(function(l, i){
         var mine = inStanding(sportId, l), cut = t.paliers.find(function(p){ return p.rang===i+1; });
-        return '<tr'+(mine ? ' class="mine" '+paint(sportId) : '')+'><td>'+l.rang+'</td><td>'+(mine ? icon(HEART, "full s")+'<span class="sr">Suivi : </span>' : '')+(l.pays ? flag(l.pays)+' ' : '')+esc(l.nom)+(l.detail ? '<small>'+esc(l.detail)+'</small>' : '')+'</td>'+
+        return '<tr'+(mine ? ' class="mine" '+paint(sportId, compId) : '')+'><td>'+l.rang+'</td><td>'+(mine ? icon(HEART, "full s")+'<span class="sr">Suivi : </span>' : '')+(l.pays ? flag(l.pays)+' ' : '')+esc(l.nom)+(l.detail ? '<small>'+esc(l.detail)+'</small>' : '')+'</td>'+
           l.valeurs.map(function(v){ return '<td>'+String(v).replace(".", ",").replace("-", "−")+'</td>'; }).join("")+'</tr>'+
           (cut ? '<tr class="cut"><td colspan="'+(t.colonnes.length+2)+'">↑ '+esc(cut.texte)+'</td></tr>' : '');
       }).join("")+'</tbody></table>';
@@ -1790,7 +1833,7 @@
     for(var n=1;n<=length;n++){
       var d = new Date(y, m, n), key = iso(d), events = sortByPreference((byDay[key] || []).slice()), sports = [], tag = mini || "button", tags = !mini && wide.matches;
       events.forEach(function(e){ if(sports.indexOf(e.sport)<0) sports.push(e.sport); });
-      html += '<'+tag+' class="cell'+(events.length ? "" : " none")+(key===iso(TODAY) ? " today" : "")+'"'+(sports.length && !tags ? ' '+paint(sports[0], events.every(isDone)) : '')+
+      html += '<'+tag+' class="cell'+(events.length ? "" : " none")+(key===iso(TODAY) ? " today" : "")+'"'+(sports.length && !tags ? ' '+paint(sports[0], events[0].competition, events.every(isDone)) : '')+
         (tag==="button" ? ' data-day="'+key+'" aria-pressed="'+(key===state.day)+'" aria-label="'+longDate(d)+', '+(events.length ? plural(events.length, "évènement") : "rien de suivi")+'"' : '')+'>'+n+
         (mini ? '' : tags ? dayTags(events) : '<span class="dots">'+sports.slice(1,5).map(function(){ return '<i></i>'; }).join("")+'</span>')+'</'+tag+'>';
     }
@@ -1828,7 +1871,7 @@
   }
   function weekCard(e){
     var d = duelLines(e);
-    return '<div class="week-card"><button data-open="'+e.id+'"><span class="top" '+paint(e.sport, isDone(e))+'><b>'+(e.status==="live" ? "Direct" : hasTime(e) ? e.time : "À confirmer")+'</b></span>'+
+    return '<div class="week-card"><button data-open="'+e.id+'"><span class="top" '+paint(e.sport, e.competition, isDone(e))+'><b>'+(e.status==="live" ? "Direct" : hasTime(e) ? e.time : "À confirmer")+'</b></span>'+
       '<span class="body"><span class="comp">'+compLabel(e).replace(/ \(.*/, "")+'</span>'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</span></button>'+revealButton(e)+'</div>';
   }
 
@@ -1837,11 +1880,11 @@
     var comps = [];
     events.forEach(function(e){
       var c = comps.find(function(x){ return x.sport===e.sport && x.label===compLabel(e); });
-      if(c){ c.n++; c.done = c.done && isDone(e); } else comps.push({sport:e.sport, label:compLabel(e), n:1, done:isDone(e)});
+      if(c){ c.n++; c.done = c.done && isDone(e); } else comps.push({sport:e.sport, id:e.competition, label:compLabel(e), n:1, done:isDone(e)});
     });
     var shown = comps.length>4 ? 3 : 4;
     return '<span class="tags">'+comps.slice(0, shown).map(function(c){
-      return '<span '+paint(c.sport, c.done)+' title="'+c.label+'"><span>'+c.label.replace(/ (\(.*|H\/F)/, "").replace("des Champions", "des Ch.")+'</span>'+(c.n>1 ? '<b>'+c.n+'</b>' : '')+'</span>';
+      return '<span '+paint(c.sport, c.id, c.done)+' title="'+c.label+'"><span>'+c.label.replace(/ (\(.*|H\/F)/, "").replace("des Champions", "des Ch.")+'</span>'+(c.n>1 ? '<b>'+c.n+'</b>' : '')+'</span>';
     }).join("")+(comps.length>shown ? '<small>et '+plural(comps.length-shown, "autre")+'</small>' : '')+'</span>';
   }
   function showMonth(date){
@@ -1908,7 +1951,7 @@
   }
   function sheetHtml(e){
     var d = duelLines(e), t = splitTitle(e), channels = channelsOf(e), recap = e.status==="finished" && recaps[e.id], note = noteOf(e);
-    var html = '<div class="sheet-head" '+paint(e.sport, isDone(e))+'><div class="line"><span>'+compLabel(e)+(t.stage ? ", "+esc(t.stage) : "")+'</span>'+
+    var html = '<div class="sheet-head" '+paint(e.sport, e.competition, isDone(e))+'><div class="line"><span>'+compLabel(e)+(t.stage ? ", "+esc(t.stage) : "")+'</span>'+
       '<button class="round-btn" id="closeSheet" aria-label="Fermer">'+icon(CLOSE)+'</button></div>'+
       '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
     if(hasScore(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(scoreShown(e) ? icon(EYE_OFF)+"Masquer le résultat" : icon(EYE)+"Afficher le résultat")+'</button>';
@@ -2213,7 +2256,7 @@
       : '<p class="note">Leurs matchs passent en premier sur l\'accueil.</p>')+
       '<button class="wide-btn" data-go="teams">Choisir mes équipes et sportifs</button>';
     html += '<h2 class="section">Mes chaînes</h2><p class="note" style="margin-bottom:10px">Cochez vos abonnements pour repérer ce que vous pouvez regarder. Les chaînes gratuites sont déjà comptées.</p>'+channelPanel();
-    var sports = '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre : les premiers passent devant à la une. Touchez un sport pour choisir sa couleur et ses compétitions. L\'étoile fait passer une compétition avant les autres dans « À l\'affiche ».</p>';
+    var sports = '<h2 class="section">Mes sports</h2><p class="note" style="margin-bottom:10px">Glissez la poignée pour changer l\'ordre : les premiers passent devant à la une. Touchez un sport pour choisir sa couleur et ses compétitions : la première a la couleur du sport, les suivantes d\'autres nuances, d\'abord foncées, puis claires. L\'étoile fait passer une compétition avant les autres dans « À l\'affiche ».</p>';
     sports += '<div class="panel" data-list="sports">'+orderedSports().map(function(s){
       var open = state.openSport===s.id;
       var item = '<div class="sport-item" data-item="'+s.id+'"><div class="item-line">'+gripButton(s.label)+
@@ -2221,7 +2264,7 @@
         switchButton('data-sport-switch="'+s.id+'"', prefs.enabledSports[s.id], s.label)+'</div>';
       if(open) item += '<div class="comps">'+colorPicker(s)+'</div><div class="comps" data-list="'+s.id+'">'+orderedComps(s).map(function(c){
         var key = compKey(s.id, c.id), fav = !!prefs.favComps[key];
-        return '<div class="item-line" data-item="'+c.id+'">'+gripButton(c.label)+'<span>'+c.label+'</span>'+
+        return '<div class="item-line" data-item="'+c.id+'">'+gripButton(c.label)+'<span><i style="background:'+c.color+'"></i>'+c.label+'</span>'+
           '<button class="fav" data-fav="'+key+'" aria-pressed="'+fav+'" aria-label="Favori : '+c.label+'">'+icon(STAR,"full")+'</button>'+
           switchButton('data-comp-switch="'+key+'"', prefs.enabledComps[key], c.label)+'</div>';
       }).join("")+'</div>';
@@ -2673,7 +2716,7 @@
     else if(v("data-color")){ setColor.apply(null, v("data-color").split(" ")); savePrefs(); refresh('[data-color="'+v("data-color")+'"]'); }
     else if(v("data-color-reset")){ setColor(v("data-color-reset"), BASE_COLORS[v("data-color-reset")]); savePrefs(); refresh('[data-color="'+v("data-color-reset")+' '+BASE_COLORS[v("data-color-reset")]+'"]'); }
     else if(btn.id==="reset"){
-      if(state.confirmReset){ var kept = prefs.notif.on; prefs = defaultPrefs(); prefs.notif.on = kept; applyColors(); savePrefs(); revealed = {}; }
+      if(state.confirmReset){ var kept = prefs.notif.on; prefs = defaultPrefs(); prefs.notif.on = kept; savePrefs(); revealed = {}; }
       state.confirmReset = !state.confirmReset;
       refresh("#reset");
     }
