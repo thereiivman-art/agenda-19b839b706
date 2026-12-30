@@ -12,6 +12,7 @@ crons = ["* * * * *"]
 
 [vars]
 SITE = "https://thereiivman-art.github.io/matchenda/"
+DEPOT = "thereiivman-art/matchenda"
 
 [[durable_objects.bindings]]
 name = "SERVICE"

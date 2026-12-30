@@ -1,6 +1,8 @@
 # Met en ligne le service de notifications (notifications/) chez Cloudflare, offre gratuite,
 # puis écrit son adresse dans notifications.json, que l'appli lit.
 # Demande le secret CLOUDFLARE_API_TOKEN (modèle « Edit Cloudflare Workers »).
+# Secret facultatif DECLENCHEUR_TOKEN : jeton GitHub limité à ce dépôt (Actions : lecture et écriture), avec lequel
+# le service lance les mises à jour du calendrier à l'heure. Après l'avoir créé ou changé, relancer cette action.
 name: Notifications
 
 on:
@@ -54,6 +56,17 @@ jobs:
         if: steps.compte.outputs.url
         working-directory: notifications
         run: npx --yes wrangler@4.177.0 deploy
+      - name: Jeton pour lancer les mises à jour à l'heure
+        if: steps.compte.outputs.url
+        working-directory: notifications
+        env:
+          DECLENCHEUR_TOKEN: ${{ secrets.DECLENCHEUR_TOKEN }}
+        run: |
+          if [ -z "$DECLENCHEUR_TOKEN" ]; then
+            echo "::notice::Secret DECLENCHEUR_TOKEN absent : les mises à jour gardent les horaires irréguliers de GitHub."
+            exit 0
+          fi
+          printf %s "$DECLENCHEUR_TOKEN" | npx --yes wrangler@4.177.0 secret put DECLENCHEUR_TOKEN
       - name: Adresse pour l'appli
         if: steps.compte.outputs.url
         run: |

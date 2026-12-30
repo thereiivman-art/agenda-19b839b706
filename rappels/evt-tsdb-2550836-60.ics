@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-tsdb-2550836@matchenda
+DTSTAMP:20270117T173000Z
+DTSTART:20270117T173000Z
+DTEND:20270117T193000Z
+SUMMARY:Bath Rugby – Stade Français Paris (Champions Cup\, J4)
+LOCATION:The Recreation Ground\, Bath (Angleterre)
+URL:https://thereiivman-art.github.io/matchenda/#evt-tsdb-2550836
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Bath Rugby – Stade Français Paris (Champions Cup\, J4)
+TRIGGER:-PT60M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

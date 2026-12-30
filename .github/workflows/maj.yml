@@ -3,7 +3,9 @@ name: Mise à jour du calendrier
 
 on:
   schedule:
-    - cron: "41 4 * * *"   # 5h41 à Paris l'hiver, 6h41 l'été
+    # GitHub lance souvent ces horaires avec des heures de retard, ou pas du tout. Ils servent de secours :
+    # le service de notifications demande les mises à jour à l'heure (HORAIRES dans notifications/worker.js).
+    - cron: "41 4,10,16,22 * * *"   # 5h41, 11h41, 17h41 et 23h41 à Paris l'hiver, une heure plus tard l'été
   workflow_dispatch:
   push:
     branches: [main]

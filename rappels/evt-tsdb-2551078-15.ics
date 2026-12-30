@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-tsdb-2551078@matchenda
+DTSTAMP:20270115T200000Z
+DTSTART:20270115T200000Z
+DTEND:20270115T220000Z
+SUMMARY:Harlequins – RC Toulon (Challenge Cup\, J4)
+LOCATION:Twickenham Stoop\, Londres\, Angleterre
+URL:https://thereiivman-art.github.io/matchenda/#evt-tsdb-2551078
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Harlequins – RC Toulon (Challenge Cup\, J4)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -7,12 +7,12 @@ UID:evt-cc-r3-bat-bul@matchenda
 DTSTAMP:20270109T151500Z
 DTSTART:20270109T151500Z
 DTEND:20270109T171500Z
-SUMMARY:Bath Rugby – Bulls (Champions Cup\, J3)
-LOCATION:The Recreation Ground\, Bath\, Angleterre
+SUMMARY:Bulls – Bath Rugby (Champions Cup\, J3)
+LOCATION:Loftus Versfeld\, Pretoria\, Afrique du Sud
 URL:https://thereiivman-art.github.io/matchenda/#evt-cc-r3-bat-bul
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Bath Rugby – Bulls (Champions Cup\, J3)
+DESCRIPTION:Bulls – Bath Rugby (Champions Cup\, J3)
 TRIGGER:-PT5M
 END:VALARM
 END:VEVENT

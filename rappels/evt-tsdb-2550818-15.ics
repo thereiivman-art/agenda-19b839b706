@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-tsdb-2550818@matchenda
+DTSTAMP:20270109T173000Z
+DTSTART:20270109T173000Z
+DTEND:20270109T193000Z
+SUMMARY:Montpellier HR – Northampton Saints (Champions Cup\, J3)
+LOCATION:Septeo Stadium\, Montpellier
+URL:https://thereiivman-art.github.io/matchenda/#evt-tsdb-2550818
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Montpellier HR – Northampton Saints (Champions Cup\, J3)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -177,6 +177,7 @@
     min-height:48px; padding:0 16px; border-radius:14px; background:var(--ink); color:var(--paper); font-weight:700; text-align:center;
   }
   .sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .offline{ margin:0 0 12px; font-weight:600; }
   .notice{ padding:16px; border-radius:14px; background:var(--surface); color:var(--ink-soft); }
 
   /* ---------- Match à la une ---------- */
@@ -899,12 +900,17 @@
     }).catch(function(err){ console.error("classements.json", err); });
   }
 
+  var offline = false; // calendrier relu dans la mémoire du téléphone (voir sw.js)
+  function offlineNote(){
+    return offline ? '<p class="notice offline" role="status">Hors ligne. Calendrier du '+fmtUpdated(metaInfo.updatedAt)+'.</p>' : '';
+  }
   function loadEvents(){
     TODAY = startOfToday();
     loadRecaps();
     loadStandings();
     fetch("events.json", {cache:"no-cache"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
+      offline = r.headers.has("X-Hors-Ligne");
       return r.json();
     }).then(function(data){
       dataMode = "live";
@@ -1149,8 +1155,19 @@
   // Début de l'évènement ; les heures d'events.json sont celles de Paris.
   function parisNow(){ return new Date().toLocaleString("sv-SE", {timeZone:"Europe/Paris"}).slice(0,16); } // "2027-01-02 21:00"
   function startsLater(e){ return e.status==="upcoming" && hasTime(e) && e.date+" "+e.time > parisNow(); }
-  // À venir, ou sans horaire connu mais pas encore passé.
-  function isNext(e){ return e.status==="upcoming" && (hasTime(e) ? startsLater(e) : e.day>=iso(TODAY)); }
+  /* Commencé d'après l'horaire, tant que le résultat n'est pas arrivé : "on" pendant la durée habituelle
+     (en minutes, large), puis "over". Un repère, pas un score en direct. Au tennis, l'horaire est trop
+     indicatif pour le dire. Les heures passent en UTC fictif : seul l'écart compte. */
+  var LASTS = {moto:60, rugby:115, football:120, handball:100, boxe:240, mma:210, esport:150, f1:130, natation:150, volley:150};
+  function phase(e){
+    if(e.status!=="upcoming" || !hasTime(e) || !LASTS[e.sport] || startsLater(e)) return "";
+    var since = (Date.parse(parisNow().replace(" ", "T")+"Z")-Date.parse(e.date+"T"+e.time+"Z"))/60000;
+    return since<LASTS[e.sport] ? "on" : "over";
+  }
+  function isOn(e){ return e.status==="live" || phase(e)==="on"; }
+  function isOver(e){ return phase(e)==="over"; }
+  // À venir ou en cours, ou sans horaire connu mais pas encore passé.
+  function isNext(e){ return isOn(e) || e.status==="upcoming" && (hasTime(e) ? startsLater(e) : e.day>=iso(TODAY)); }
 
   function isHidden(e){ return e.followOnly && !isFollowed(e); }
   function isEnabled(e){ return prefs.enabledSports[e.sport] && prefs.enabledComps[compKey(e.sport, e.competition)] && !isHidden(e); }
@@ -1240,7 +1257,7 @@
   }
   function channelTag(e){
     var list = channelsOf(e).list, a = access(e);
-    if(e.status==="finished" || !list.length) return "";
+    if(e.status==="finished" || isOver(e) || !list.length) return "";
     return '<span class="chan '+a+'">'+(a==="no" ? icon(LOCK,"s") : a ? icon(CHECK,"s") : '')+
       (a==="no" ? '<span class="sr">Pas dans vos chaînes : </span>' : '')+list[0].label.replace(/ \(.*/, "")+'</span>';
   }
@@ -1321,7 +1338,7 @@
   // Ligne : une tuile à la couleur du sport (heure, ou jours restants), puis le match.
   function row(e, tile, when, attr){
     if(isDone(e)) return doneRow(e, tile, when);
-    return '<button class="row" '+(attr || 'data-open="'+e.id+'"')+'><span class="tile" '+paint(e.sport, e.competition)+'>'+tile+'</span>'+
+    return '<button class="row" '+(attr || 'data-open="'+e.id+'"')+'><span class="tile" '+paint(e.sport, e.competition, isOver(e))+'>'+tile+'</span>'+
       '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+channelTag(e)+'</span><span class="name">'+esc(oneLine(e))+'</span>'+
       (when ? '<span class="when">'+when+'</span>' : '')+'</span>'+
       (isFollowed(e) ? '<span class="star heart" role="img" aria-label="Suivi">'+icon(HEART,"full s")+'</span>' : '')+
@@ -1338,12 +1355,12 @@
   function timeTile(e){
     if(e.status==="live") return '<b>'+esc(e.liveMinute || "Direct")+'</b>en direct';
     if(e.status==="finished") return (hasTime(e) ? '<b>'+e.time+'</b>' : '')+'terminé';
-    return hasTime(e) ? '<b>'+e.time+'</b>'+(e.night ? "dans la nuit" : "") : 'heure à confirmer';
+    return hasTime(e) ? '<b>'+e.time+'</b>'+(isOn(e) ? "en cours" : isOver(e) ? "résultat à venir" : e.night ? "dans la nuit" : "") : 'heure à confirmer';
   }
   function todayWord(e){ return e.night ? "cette nuit" : "aujourd'hui"; }
   function daysTile(e){
     var n = daysUntil(e);
-    if(n===0) return (hasTime(e) ? '<b>'+e.time+'</b>' : '')+todayWord(e);
+    if(n===0 || isOn(e)) return (hasTime(e) ? '<b>'+e.time+'</b>' : '')+(isOn(e) ? "en cours" : todayWord(e));
     return '<b class="big">'+n+'</b>'+(n>1 ? "jours" : "jour");
   }
   // "samedi 2 janvier", ou "nuit du samedi 30 au dimanche 31 janvier".
@@ -1363,7 +1380,7 @@
      sports décide, puis les équipes suivies, puis la date. */
   function headline(sportId){
     var next = chronological(state.events.filter(function(e){
-      return isEnabled(e) && (e.status==="live" || isNext(e)) && (!sportId || e.sport===sportId);
+      return isEnabled(e) && isNext(e) && (!sportId || e.sport===sportId);
     }));
     var big = next.filter(function(e){ return isFollowed(e) || e.important; });
     if(!big.length) return next[0];
@@ -1377,7 +1394,7 @@
   function heroCard(e){
     var n = daysUntil(e), channels = channelsOf(e), timed = hasTime(e);
     var left = n===0 ? todayWord(e) : n===1 ? "demain" : (timed && !e.night ? DOW_LONG[dayOf(e).getDay()]+", " : "")+"dans "+n+" jours";
-    var count = e.status==="live" ? "<b>Direct</b>" : (timed ? "<b>"+e.time+"</b>" : "")+left;
+    var count = e.status==="live" ? "<b>Direct</b>" : (timed ? "<b>"+e.time+"</b>" : "")+(isOn(e) ? "en cours" : left);
     return '<section class="hero" '+paint(e.sport, e.competition)+'><button class="open" data-open="'+e.id+'" aria-label="Voir la fiche : '+esc(oneLine(e))+'"></button>'+
       '<div class="comp">'+compLabel(e)+'</div><h2'+longClass(e)+'>'+splitTitle(e).lines.map(function(l){ return '<span>'+esc(l)+'</span>'; }).join("")+'</h2>'+
       '<div class="low"><div class="when">'+(timed ? cap(dateText(e, longDate)) : whenText(e, longDate))+'</div><div class="foot-line">'+
@@ -1394,7 +1411,7 @@
     var d = duelLines(e), n = -daysUntil(e);
     var day = n===0 ? "aujourd'hui" : n===1 ? "hier" : DOW_LONG[dayOf(e).getDay()];
     return '<div class="recap"><div class="top" '+paint(e.sport, e.competition, true)+'>'+compLabel(e)+', '+day+'</div>'+
-      '<div class="match"><button class="names" data-open="'+e.id+'">'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div></div>';
+      '<div class="match"><button class="names" data-open="'+e.id+'">'+d.html+(isOver(e) ? '<span class="free-result">Résultat à venir</span>' : d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div></div>';
   }
 
   // Onglets du haut, sur téléphone, et le contenu (.page) qu'on glisse de côté pour en changer.
@@ -1465,7 +1482,7 @@
 
     var since = iso(addDays(TODAY, -3));
     var past = chronological(state.events.filter(function(e){
-      return isEnabled(e) && e.status==="finished" && e.day>=since && e.day<=today && (e.result || recaps[e.id]);
+      return isEnabled(e) && e.day>=since && e.day<=today && (e.status==="finished" && (e.result || recaps[e.id]) || isOver(e) && e.day<today);
     })).reverse();
     // Les vidéos d'abord : c'est ce qui se rattrape.
     past = past.filter(function(e){ return recaps[e.id]; }).concat(past.filter(function(e){ return !recaps[e.id]; }));
@@ -1481,7 +1498,7 @@
       var date = addDays(TODAY, d[0]), events = eventsForDate(iso(date));
       if(!events.length) return;
       // Jour chargé : les plus importants seulement, la suite est dans le calendrier.
-      var weight = function(e){ return (e.status==="live" ? 8 : 0)+(e.status==="finished" ? 0 : 4)+(isFollowed(e) ? 3 : 0)+(e.important ? 2 : 0)+(isFav(e) ? 1 : 0); };
+      var weight = function(e){ return (isOn(e) ? 8 : 0)+(e.status==="finished" || isOver(e) ? 0 : 4)+(isFollowed(e) ? 3 : 0)+(e.important ? 2 : 0)+(isFav(e) ? 1 : 0); };
       var kept = sortByPreference(events.slice()).sort(function(a,b){ return weight(b)-weight(a); }).slice(0, d[2]);
       days += '<h2 class="section">'+d[1]+' <small>'+longDate(date)+'</small></h2><div class="rows">'+
         events.filter(function(e){ return kept.indexOf(e)>=0; }).map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
@@ -1523,7 +1540,7 @@
     var events = chronological(state.events.filter(isEnabled));
     var blocks = prefs.teams.map(function(k){
       var own = events.filter(function(e){ return followKeys(e).indexOf(k)>=0; });
-      return {key:k, next:own.find(function(e){ return e.status==="live" || isNext(e); }) || nextOpening(k.split("::")[0], events), last:own.filter(isDone).pop()};
+      return {key:k, next:own.find(isNext) || nextOpening(k.split("::")[0], events), last:own.filter(isDone).pop()};
     });
     // Celle qui joue le plus tôt d'abord.
     blocks.sort(function(a,b){ return (a.next ? events.indexOf(a.next) : Infinity)-(b.next ? events.indexOf(b.next) : Infinity) || byName(a.key, b.key); });
@@ -1546,22 +1563,43 @@
   function fold(s){ return " "+s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ø/g, "o").replace(/[^a-z0-9]+/g, " ").trim(); }
   function searchable(e){
     if(!e.search) e.search = fold([e.title, e.venue || "", compLabel(e), sportOf(e.sport).label, sportOf(e.sport).names || "", longDate(new Date(e.date+"T00:00:00")), e.date.slice(0,4)]
-      .concat(teamKeys(e).map(function(k){ return teamName(k)+" "+(NICKNAMES[teamName(k)] || ""); }), channelsOf(e).list.map(function(b){ return b.label; })).join(" "));
+      .concat(/ GP /.test(e.title) ? "grand prix" : "", teamKeys(e).map(function(k){ return teamName(k)+" "+(NICKNAMES[teamName(k)] || ""); }), channelsOf(e).list.map(function(b){ return b.label; })).join(" "));
     return e.search;
+  }
+  /* Mots de la recherche. Les mots de liaison ne comptent pas (« grand prix de France »), et « demain »,
+     « ce soir », « hier » ou « ce week-end » deviennent des dates. past : le dernier week-end commencé. */
+  var LINKS = /^(d|de|du|des|l|le|la|les|a|au|aux|et|en|contre|vs)$/;
+  function readQuery(text, past){
+    var q = fold(text), from = null, to = null, evening = false, n = (TODAY.getDay()+6)%7; // lundi = 0
+    function day(pattern, a, b, late){
+      if(from!==null || !pattern.test(q)) return;
+      q = q.replace(pattern, " "); from = iso(addDays(TODAY, a)); to = iso(addDays(TODAY, b)); evening = !!late;
+    }
+    day(/ (ce soir|cette nuit)(?= |$)/, 0, 0, true);
+    day(/ aujourd ?hui(?= |$)/, 0, 0);
+    day(/ apres demain(?= |$)/, 2, 2);
+    day(/ demain(?= |$)/, 1, 1);
+    day(/ hier(?= |$)/, -1, -1);
+    day(/ (ce )?week ?end(?= |$)/, past && n<5 ? -2-n : 5-n, past && n<5 ? -1-n : 6-n);
+    day(/ cette semaine(?= |$)/, -n, 6-n);
+    var all = q.trim().split(/ +/).filter(Boolean), words = all.filter(function(w){ return !LINKS.test(w); });
+    if(!words.length && from===null) words = all;
+    return {words:words, any:words.length>0 || from!==null, day:function(e){
+      return from===null || e.day>=from && e.day<=to && (!evening || e.night || hasTime(e) && e.time>="18:00");
+    }};
   }
   // Chaque mot tapé doit commencer un mot du texte.
   function matches(words, text){ return words.every(function(w){ return text.indexOf(" "+w)>=0; }); }
   function findTeams(words){ return allTeams().filter(function(k){ return matches(words, fold(teamName(k)+" "+(NICKNAMES[teamName(k)] || ""))); }); }
   function searchResults(){
-    var words = fold(state.query).trim().split(" ");
-    function match(text){ return matches(words, text); }
-    if(!words[0]) return '<p class="notice">Une équipe, une compétition, une ville, une chaîne ou un mois.</p>'+
+    var query = readQuery(state.query), words = query.words;
+    if(!query.any) return '<p class="notice">Une équipe, une compétition, une ville, une chaîne, un mois, ou « demain », « ce soir », « ce week-end ».</p>'+
       (prefs.teams.length ? '<h2 class="section">Mes équipes</h2>'+teamList(prefs.teams.slice().sort(byName), true) : '');
-    var teams = findTeams(words).slice(0, 8);
-    var found = chronological(state.events.filter(function(e){ return !isHidden(e) && match(searchable(e)); }));
-    var next = found.filter(function(e){ return e.status==="live" || isNext(e); });
-    var past = found.filter(function(e){ return e.status==="finished"; }).reverse();
-    if(!found.length && !teams.length) return '<p class="notice">Rien trouvé pour « '+esc(state.query.trim())+' ».</p>';
+    var teams = words.length ? findTeams(words).slice(0, 8) : [];
+    var found = chronological(state.events.filter(function(e){ return !isHidden(e) && (words.length || isEnabled(e)) && query.day(e) && matches(words, searchable(e)); }));
+    var next = found.filter(isNext);
+    var past = found.filter(function(e){ return e.status==="finished" || isOver(e); }).reverse();
+    if(!next.length && !past.length && !teams.length) return '<p class="notice">Rien trouvé pour « '+esc(state.query.trim())+' ».</p>';
     var nextHtml = (next.length ? '<h2 class="section">À venir <small>'+next.length+'</small></h2><div class="rows">'+next.slice(0, state.sportLimit).map(function(e){ return dateRow(e); }).join("")+'</div>' : '')+
       (next.length>state.sportLimit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '');
     var pastHtml = (past.length ? '<h2 class="section">Résultats <small>'+past.length+'</small> '+allScoresButton(past)+'</h2><div class="rows">'+past.slice(0, 15).map(function(e){ return dateRow(e, true); }).join("")+'</div>' : '');
@@ -1609,8 +1647,8 @@
     return Object.keys(seen).sort(byName);
   }
   function teamResults(){
-    var words = fold(state.teamQuery).trim().split(" ");
-    if(words[0]){
+    var words = readQuery(state.teamQuery).words;
+    if(words.length){
       var found = findTeams(words);
       if(!found.length) return '<p class="notice">Rien trouvé pour « '+esc(state.teamQuery.trim())+' ».</p>';
       return orderedSports().map(function(s){
@@ -1673,12 +1711,12 @@
       (kept.length<events.length ? '<button class="unfold" data-unfold="'+id+'">Voir les '+(events.length-kept.length)+' autres</button>' : '')+'</section>';
   }
   function resultList(){
-    var words = fold(state.resultQuery).trim().split(" ");
+    var query = readQuery(state.resultQuery, true), words = query.words;
     var found = chronological(playedEvents().filter(function(e){
       return (!state.resultSport || e.sport===state.resultSport) && (!state.resultComp || e.competition===state.resultComp) && (!state.resultVideo || recaps[e.id]) && (!state.resultMine || isFollowed(e)) &&
-        (!words[0] || matches(words, searchable(e)));
+        query.day(e) && matches(words, searchable(e));
     }));
-    var filtered = !!(state.resultSport || state.resultVideo || state.resultMine || words[0]);
+    var filtered = !!(state.resultSport || state.resultVideo || state.resultMine || query.any);
     if(!found.length) return '<p class="notice">'+(filtered ? 'Aucun résultat avec ces filtres.' : 'Aucun match joué pour le moment.')+'</p>'+
       (filtered ? '<button class="wide-btn" data-go="results">Effacer les filtres</button>' : '');
     var days = [], byDay = {};
@@ -1722,7 +1760,7 @@
 
   // Les matchs d'un sport, à venir ou passés.
   function sportEvents(s, past, top){
-    var events = chronological(state.events.filter(function(e){ return e.sport===s.id && e!==top && isEnabled(e) && (past ? e.status==="finished" : e.status==="live" || isNext(e)); }));
+    var events = chronological(state.events.filter(function(e){ return e.sport===s.id && e!==top && isEnabled(e) && (past ? e.status==="finished" || isOver(e) : isNext(e)); }));
     if(past) events.reverse();
     if(!events.length && top) return ""; // le seul match est déjà dans l'encadré
     return (events.length ? '' : '<p class="notice">'+(past ? "Aucun résultat pour le moment." : "Aucune date connue.")+'</p>')+
@@ -1871,7 +1909,7 @@
   }
   function weekCard(e){
     var d = duelLines(e);
-    return '<div class="week-card"><button data-open="'+e.id+'"><span class="top" '+paint(e.sport, e.competition, isDone(e))+'><b>'+(e.status==="live" ? "Direct" : hasTime(e) ? e.time : "À confirmer")+'</b></span>'+
+    return '<div class="week-card"><button data-open="'+e.id+'"><span class="top" '+paint(e.sport, e.competition, isDone(e) || isOver(e))+'><b>'+(e.status==="live" ? "Direct" : hasTime(e) ? e.time : "À confirmer")+'</b>'+(isOn(e) ? " en cours" : isOver(e) ? " résultat à venir" : "")+'</span>'+
       '<span class="body"><span class="comp">'+compLabel(e).replace(/ \(.*/, "")+'</span>'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</span></button>'+revealButton(e)+'</div>';
   }
 
@@ -1953,10 +1991,10 @@
     var d = duelLines(e), t = splitTitle(e), channels = channelsOf(e), recap = e.status==="finished" && recaps[e.id], note = noteOf(e);
     var html = '<div class="sheet-head" '+paint(e.sport, e.competition, isDone(e))+'><div class="line"><span>'+compLabel(e)+(t.stage ? ", "+esc(t.stage) : "")+'</span>'+
       '<button class="round-btn" id="closeSheet" aria-label="Fermer">'+icon(CLOSE)+'</button></div>'+
-      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
+      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(isOn(e) ? 'En cours<br>' : isOver(e) ? 'Résultat à venir<br>' : '')+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
     if(hasScore(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(scoreShown(e) ? icon(EYE_OFF)+"Masquer le résultat" : icon(EYE)+"Afficher le résultat")+'</button>';
     if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+''+RECAP_LABEL+'</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le résultat dans le titre.'+(recap.journee ? " "+WHOLE_ROUND : "")+'</p>';
-    if(e.status!=="finished"){
+    if(e.status!=="finished" && !isOver(e)){
       html += channels.list.map(function(b){ return channelLink(b, "main-btn", "Regarder sur "); }).join("");
       if(!channels.list.length) html += '<p class="note">Diffuseur en France pas encore connu.</p>';
       if(access(e)) html += '<p class="note">'+{mine:"Compris dans vos chaînes.", free:"Chaîne gratuite.", no:"Pas dans vos chaînes."}[access(e)]+'</p>';
@@ -2532,8 +2570,8 @@
     else bar.innerHTML = (state.view==="home" || sport ? LOGO : '')+'<h1>'+(state.view==="settings" ? "Réglages" : state.view==="tables" ? "Classements" : state.view==="results" ? "Résultats" : sport ? sport.label : homeTitle)+'</h1>'+
       (state.view==="home" || sport ? '<button class="round-btn" data-go="search" aria-label="Rechercher">'+icon(SEARCH)+'</button>' : '');
 
-    main.innerHTML = welcome ? renderWelcome() : sport ? renderSport() : state.view==="calendar" ? renderCalendar() : state.view==="settings" ? renderSettings() : state.view==="tables" ? renderTables() : state.view==="results" ? renderResults() :
-      state.view==="search" ? renderSearch() : state.view==="teams" ? renderTeams() : state.view==="notif" ? (wide.matches ? '' : '<h1 class="page-title">Notifications</h1>')+renderNotif() : renderHome();
+    main.innerHTML = offlineNote()+(welcome ? renderWelcome() : sport ? renderSport() : state.view==="calendar" ? renderCalendar() : state.view==="settings" ? renderSettings() : state.view==="tables" ? renderTables() : state.view==="results" ? renderResults() :
+      state.view==="search" ? renderSearch() : state.view==="teams" ? renderTeams() : state.view==="notif" ? (wide.matches ? '' : '<h1 class="page-title">Notifications</h1>')+renderNotif() : renderHome());
     var chosen = main.querySelector('.chips [aria-pressed="true"]');
     if(chosen && chosen.offsetLeft+chosen.offsetWidth>chosen.parentNode.clientWidth-64) // 64 : la flèche
       chosen.parentNode.scrollLeft = chosen.offsetLeft-(chosen.parentNode.clientWidth-chosen.offsetWidth)/2;
@@ -2757,6 +2795,16 @@
   render();
   startEventStream();
   loadPush();
+  // Garde la dernière version reçue pour l'ouvrir sans réseau (voir sw.js).
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(err){ console.error("sw.js", err); });
+  // Appli restée ouverte : « en cours » et « résultat à venir » suivent l'heure.
+  var phases = "";
+  setInterval(function(){
+    if(document.hidden || sheetEvent || !/^(home|sport|calendar)$/.test(state.view)) return;
+    var now = state.events.map(phase).join();
+    if(phases && now!==phases) refresh();
+    phases = now;
+  }, 60000);
 
 })();
 </script>
