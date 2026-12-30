@@ -1,7 +1,5 @@
 {
-  "ecarts": [
-    "evt-cc-r3-bat-bul : domicile et extérieur inversés chez TheSportsDB"
-  ],
+  "ecarts": [],
   "passes_non_termines": [],
   "pannes": {}
 }
