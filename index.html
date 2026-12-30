@@ -1661,13 +1661,13 @@
     var sport = sportOf(state.teamSport);
     var groups = (sport.tables || orderedComps(sport)).map(function(c){ return {comp:c, keys:teamsIn(sport, c)}; }).filter(function(g){ return g.keys.length; });
     var openId = state.teamComp===null && groups[0] ? groups[0].comp.id : state.teamComp;
-    return html+groups.map(function(g){
+    return html+'<div class="page">'+groups.map(function(g){
       var open = wide.matches || g.comp.id===openId, count = '<small>'+g.keys.length+'</small>';
       return '<section class="team-group" data-group="'+g.comp.id+'">'+
         (wide.matches ? '<h3>'+g.comp.label+' '+count+'</h3>'
           : '<h3><button data-team-comp="'+g.comp.id+'" aria-expanded="'+open+'">'+g.comp.label+' '+count+icon(RIGHT)+'</button></h3>')+
         (open ? teamGrid(g.keys) : '')+'</section>';
-    }).join("");
+    }).join("")+'</div>';
   }
   function renderTeams(){
     return searchField("teamQuery", "Équipe, pilote ou joueur", "Chercher une équipe, un pilote ou un joueur", state.teamQuery)+'<div id="teamResults">'+teamResults()+'</div>';
@@ -2173,8 +2173,8 @@
   })();
 
   /* Glisser de côté : dans le calendrier, vers la gauche pour avancer d'une période, vers la droite
-     pour reculer ; sur un écran à onglets (accueil, sport, Résultats, Classements : le contenu est
-     dans .page), pour passer à l'onglet du haut suivant ou précédent.
+     pour reculer ; sur un écran à onglets (accueil, sport, Résultats, Classements, choix des équipes :
+     le contenu est dans .page), pour passer à l'onglet du haut suivant ou précédent.
      Le bord gauche de l'écran est laissé au retour de l'iPhone. */
   (function(){
     var main = document.getElementById("main");
@@ -2190,6 +2190,12 @@
         if(el.scrollWidth>el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
       return false;
     }
+    // Le nouvel onglet s'ouvre en haut. Choix des équipes : les onglets sont sous les équipes suivies, on remonte juste jusqu'à eux.
+    function showTabs(){
+      if(!page().closest("#teamResults")){ scroller().scrollTop = 0; return; }
+      var hidden = document.getElementById("topbar").getBoundingClientRect().bottom-main.querySelector(".chips-box").getBoundingClientRect().top;
+      if(hidden>0) scroller().scrollTop -= hidden;
+    }
     function place(x, animated){
       var part = page() || main; // les onglets restent en place, seul leur contenu glisse
       part.style.transition = animated ? "" : "none";
@@ -2203,7 +2209,7 @@
       end:function(axis, far, speed){
         var way = far<0 ? 1 : -1, tab = page() && nextTab(way);
         if(!goesThrough(Math.abs(far), -way*speed) || (page() && !tab)){ place(0, true); return; }
-        if(tab){ tab.click(); scroller().scrollTop = 0; }
+        if(tab){ tab.click(); showTabs(); }
         else { moveCalendar(way); refresh(); }
         place(far+way*window.innerWidth); // le nouveau contenu arrive de l'autre côté
         main.getBoundingClientRect();
