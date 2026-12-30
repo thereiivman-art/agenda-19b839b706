@@ -1664,7 +1664,7 @@
       (prefs.teams.length ? filter('data-result-only="resultMine"', state.resultMine, icon(HEART,"full s")+'Mes équipes') : '')+
       (comps.length>1 ? comps.map(function(c){ return filter('data-result-comp="'+c.id+'"', c.id===state.resultComp, c.label); }).join("") : '')+
       '</div><button class="chips-next" hidden aria-label="Voir les filtres suivants">'+icon(RIGHT)+'</button></div>'+
-      '<div id="found">'+resultList()+'</div>';
+      '<div id="found" class="page">'+resultList()+'</div>';
   }
 
   /* ---------- Page d'un sport ---------- */
@@ -1716,9 +1716,9 @@
     var sports = enabledSports().filter(renderStandings);
     if(!sports.length) return '<p class="notice">Aucun classement pour les sports et compétitions que vous suivez.</p>';
     var sport = sports.find(function(s){ return s.id===state.tableSport; }) || sports[0];
-    return chips(sport.id, "data-table-sport", "", sports)+
+    return chips(sport.id, "data-table-sport", "", sports)+'<div class="page">'+
       (prefs.hideScores ? '<p class="note" style="margin-bottom:12px">Touchez une compétition pour ouvrir son classement. Ils restent fermés pour ne pas dévoiler un résultat.</p>' : '')+
-      renderStandings(sport);
+      renderStandings(sport)+'</div>';
   }
 
   function renderSport(){
@@ -2092,7 +2092,8 @@
   })();
 
   /* Glisser de côté : dans le calendrier, vers la gauche pour avancer d'une période, vers la droite
-     pour reculer ; à l'accueil et dans un sport, pour passer à l'onglet du haut suivant ou précédent.
+     pour reculer ; sur un écran à onglets (accueil, sport, Résultats, Classements : le contenu est
+     dans .page), pour passer à l'onglet du haut suivant ou précédent.
      Le bord gauche de l'écran est laissé au retour de l'iPhone. */
   (function(){
     var main = document.getElementById("main");
@@ -2101,8 +2102,9 @@
       var tab = main.querySelector('.chips [aria-pressed="true"]');
       return tab && (way>0 ? tab.nextElementSibling : tab.previousElementSibling);
     }
-    // Les listes qui défilent de côté (onglets, résumés) gardent leur propre glissement.
+    // Les listes qui défilent de côté (onglets, résumés) et le champ de recherche gardent leur propre glissement.
     function inSideList(el){
+      if(el.tagName==="INPUT") return true;
       for(; el && el!==main; el = el.parentElement)
         if(el.scrollWidth>el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
       return false;
@@ -2120,7 +2122,7 @@
       end:function(axis, far, speed){
         var way = far<0 ? 1 : -1, tab = page() && nextTab(way);
         if(!goesThrough(Math.abs(far), -way*speed) || (page() && !tab)){ place(0, true); return; }
-        if(tab) tab.click();
+        if(tab){ tab.click(); scroller().scrollTop = 0; }
         else { moveCalendar(way); refresh(); }
         place(far+way*window.innerWidth); // le nouveau contenu arrive de l'autre côté
         main.getBoundingClientRect();
