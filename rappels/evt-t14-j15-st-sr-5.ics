@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-t14-j15-st-sr@matchenda
+DTSTAMP:20270124T200500Z
+DTSTART:20270124T200500Z
+DTEND:20270124T220500Z
+SUMMARY:Stade Toulousain – Stade Rochelais (J15)
+LOCATION:Stade à confirmer (domicile Stade Toulousain)
+URL:https://thereiivman-art.github.io/matchenda/#evt-t14-j15-st-sr
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Stade Toulousain – Stade Rochelais (J15)
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
