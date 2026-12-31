@@ -278,6 +278,23 @@
   .place{ display:flex; align-items:center; gap:12px; padding:11px 14px; }
   button.place{ width:100%; text-align:left; }
   .place > .ic{ flex:none; color:var(--muted); }
+  .squad{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap:6px; }
+  .mate{ display:flex; align-items:center; gap:10px; min-width:0; padding:8px 12px; border-radius:12px; background:var(--surface); line-height:19px; }
+  .mate span{ min-width:0; }
+  .mate b{ display:block; font-weight:700; }
+  .mate span small{ display:block; font-size:13px; font-weight:500; color:var(--muted); }
+  .mate .shirt{ flex:none; width:22px; }
+  .coach{ margin-bottom:10px; }
+  .squad + .squad{ margin-top:6px; }
+  .squad + .note{ margin-top:14px; }
+  .lineup{ display:grid; grid-template-columns:1fr 1fr; gap:14px; font-size:14px; line-height:18px; }
+  .lineup > div{ min-width:0; }
+  .lineup h4{ display:flex; align-items:flex-end; font-weight:700; margin:0 0 6px; min-height:36px; }
+  .lineup h5{ margin:10px 0 4px; font-size:13px; font-weight:700; color:var(--muted); }
+  .lineup ol{ list-style:none; margin:0; padding:0; }
+  .lineup li{ display:flex; gap:7px; padding:3px 0; }
+  .lineup li small{ flex:none; width:17px; text-align:right; font-weight:700; color:var(--muted); }
+  .lineup li span{ min-width:0; overflow-wrap:break-word; }
   .place .year{ flex:none; width:44px; }
   .stats.facts{ margin-top:14px; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); }
   .facts + .note{ margin-top:10px; }
@@ -2024,6 +2041,73 @@
     }).then(function(){ if(state.view==="team") refresh(); });
   }
 
+  // Effectifs de rugby, LoL, hand et volley : effectifs.json (maj/effectifs.py), chargé de la même façon.
+  var squads = null, squadsState = "", squadsDay = "";
+  function hasSquad(key){ return /^(rugby|esport|handball|volley)::/.test(key); }
+  function loadSquads(){
+    var today = iso(TODAY);
+    if(squadsState==="loading" || (squadsState==="live" && squadsDay===today)) return;
+    squadsState = "loading";
+    fetch("effectifs.json", {cache:"no-cache"}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(function(data){ squads = data.equipes; squadsState = "live"; squadsDay = today; }, function(err){
+      console.error("effectifs.json", err);
+      squadsState = "failed";
+    }).then(function(){ if(state.view==="team") refresh(); });
+  }
+  function ageOf(born){ return TODAY.getFullYear()-Number(born.slice(0,4))-(iso(TODAY).slice(5)<born.slice(5) ? 1 : 0); }
+  function squadsHtml(key){
+    var list = squads && squads[key], sport = key.split("::")[0];
+    if(!hasSquad(key)) return "";
+    if(!list) return squadsState==="loading" ? '<h2 class="section">Effectif</h2><p class="notice">Chargement…</p>' : squadsState==="failed" ? '<h2 class="section">Effectif</h2><p class="notice">L\'effectif n\'a pas pu être chargé. Vérifiez votre connexion, puis rouvrez cette fiche.</p>' : "";
+    return list.map(function(x, i){
+      var posts = [], id = "effectif "+key+(x.genre || ""), open = id in state.openGroups ? state.openGroups[id] : wide.matches || (list.length===1 && x.joueurs.length<20);
+      x.joueurs.forEach(function(p){ if(posts.indexOf(p.poste || "")<0) posts.push(p.poste || ""); });
+      var body = posts.map(function(post){
+        return (post && sport!=="esport" ? '<h3 class="post">'+esc(post)+'</h3>' : '')+'<div class="squad">'+x.joueurs.filter(function(p){ return (p.poste || "")===post; }).map(function(p){
+          var facts = [sport==="esport" && p.poste, p.pseudo && p.nom!==p.pseudo ? p.nom : "", p.ne ? ageOf(p.ne)+" ans" : "", p.taille ? metres(p.taille) : "", p.equipe || "",
+            p.selections ? plural(p.selections, "sélection") : "", p.club || ""].filter(Boolean).join(", ");
+          return '<div class="mate">'+(p.numero ? '<small class="shirt">'+p.numero+'</small>' : '')+'<span><b>'+esc(p.pseudo || p.nom)+(p.pays ? ' '+flag(p.pays) : '')+'</b>'+(facts ? '<small>'+esc(facts)+'</small>' : '')+'</span></div>';
+        }).join("")+'</div>';
+      }).join("");
+      return '<h2 class="section">'+(x.genre && list.length>1 ? "Effectif "+(x.genre==="Femmes" ? "féminin" : "masculin") : "Effectif")+(x.saison ? ' <small>'+esc(x.saison)+'</small>' : '')+'</h2>'+
+        (x.coach ? '<p class="note coach">Coach : <b>'+esc(x.coach)+'</b></p>' : '')+
+        (open ? body : '<button class="wide-btn" data-unfold="'+esc(id)+'">Voir les '+x.joueurs.length+' '+(x.genre==="Femmes" ? "joueuses" : "joueurs")+'</button>')+
+        (open && x.page ? '<p class="note">Source : <a href="https://en.wikipedia.org/wiki/'+encodeURIComponent(x.page.replace(/ /g, "_"))+'" target="_blank" rel="noopener">Wikipédia</a>.</p>' : '');
+    }).join("");
+  }
+
+  /* Compositions d'un match de rugby : lues chez ESPN à l'ouverture de la fiche du match, pour avoir la dernière
+     version jusqu'au coup d'envoi. compos.json donne le numéro ESPN des matchs proches (maj/effectifs.py). */
+  var lineupIds = null, lineups = {};
+  function getJson(url){ return fetch(url).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }); }
+  function showLineup(e){
+    if(e.sport!=="rugby" || !document.getElementById("lineup")) return;
+    var ready = lineupIds ? Promise.resolve() : getJson("compos.json").then(function(data){ lineupIds = data; });
+    ready.then(function(){
+      if(!lineupIds[e.id]) return null;
+      return getJson("https://site.api.espn.com/apis/site/v2/sports/rugby/"+lineupIds[e.id].split("/")[0]+"/summary?event="+lineupIds[e.id].split("/")[1]);
+    }).then(function(data){
+      if(!data) return;
+      lineups[e.id] = (data.rosters || []).slice().sort(function(a,b){ return (b.homeAway==="home")-(a.homeAway==="home"); }).map(function(side){
+        return (side.roster || []).filter(function(p){ return Number(p.jersey) && p.athlete; }).map(function(p){ return {no:Number(p.jersey), name:p.athlete.displayName, captain:p.captain}; }).sort(function(a,b){ return a.no-b.no; });
+      });
+      var box = document.getElementById("lineup");
+      if(sheetEvent===e.id && box) box.innerHTML = lineupHtml(e);
+    }).catch(function(err){ console.error("composition", err); }); // sans réseau : pas de composition
+  }
+  function lineupHtml(e){
+    var sides = lineups[e.id], names = splitTitle(e).lines;
+    if(!sides) return "";
+    if(sides.length!==2 || sides.some(function(s){ return s.length<15; })) return isDone(e) ? "" : '<div class="box"><div class="t">Compositions</div><p class="note">Pas encore publiées.</p></div>';
+    function column(list){ return '<ol>'+list.map(function(p){ return '<li><small>'+p.no+'</small><span>'+esc(p.name)+(p.captain ? " (c)" : "")+'</span></li>'; }).join("")+'</ol>'; }
+    return '<div class="box"><div class="t">Compositions</div><div class="lineup">'+sides.map(function(s, i){
+      var bench = s.filter(function(p){ return p.no>15; });
+      return '<div><h4>'+esc(names[i])+'</h4>'+column(s.filter(function(p){ return p.no<16; }))+(bench.length ? '<h5>Remplaçants</h5>'+column(bench) : '')+'</div>';
+    }).join("")+'</div></div>';
+  }
+
   // Équipes et sportifs qui ont une fiche, gardés tant que les données ne changent pas.
   var known = {}, knownFor = [];
   function hasSheet(key){
@@ -2044,7 +2128,7 @@
     state.team = key;
     state.player = player || "";
     state.sportLimit = wide.matches ? 5 : 3;
-    if(isFighter(key)) loadBouts(); else loadExtra();
+    if(isFighter(key)) loadBouts(); else if(hasSquad(key)) loadSquads(); else loadExtra();
     go("team");
   }
 
@@ -2188,8 +2272,9 @@
     else if(done.length) past = '<h2 class="section">Derniers résultats '+allScoresButton(done)+'</h2><div class="rows">'+done.slice(0, limit).map(function(e){ return dateRow(e, true); }).join("")+'</div>'+
       (done.length>limit && next.length<=limit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '');
     else if(!waiting) past = '<h2 class="section">Résultats</h2><p class="notice">Aucun résultat enregistré.</p>';
+    var squad = squadHtml(key)+squadsHtml(key);
     if(waiting && (isRacing(sportId) || sportId==="tennis")) past += waiting;
-    return head+(wide.matches ? cols(coming+past, standing+squadHtml(key)) : coming+standing+past+squadHtml(key));
+    return head+(wide.matches ? cols(coming+past, standing+squad) : coming+standing+past+squad);
   }
   /* Fiche d'un combattant. Son physique se voit toujours ; bilan, titres et combats passés trahissent
      le dernier résultat : ils attendent l'œil quand les scores sont masqués. */
@@ -2614,6 +2699,7 @@
     if(e.sport==="tennis" && startsLater(e)) html += '<p class="note">Horaire indicatif : un match commence quand le précédent est fini sur son court.</p>';
     if(startsLater(e) && (!masked || notifOn())) html += '<div class="box"><div class="t">'+icon(BELL)+'Me rappeler avant le début</div><div id="reminder">'+(notifOn() ? pushReminders(e) : '')+'</div></div>';
     if(e.status!=="finished" && !masked) html += '<div id="form">'+formBox(e)+'</div>';
+    if(e.sport==="rugby" && !masked) html += '<div id="lineup">'+lineupHtml(e)+'</div>';
     html += '<button class="main-btn soft" data-share="'+e.id+'">'+icon(SHARE)+'<span aria-live="polite">Partager</span></button>';
     if(teamKeys(e).length && !masked) html += '<div class="box"><div class="t">'+(e.sport==="natation" ? "Mes nageurs" : "Fiches et suivi")+'</div>'+teamList(teamKeys(e))+'</div>';
     if(isRacing(e.sport) && riderKeys(e.sport, e.competition).length){
@@ -2645,6 +2731,7 @@
     sheet.focus({preventScroll:true});
     addSheetEntry();
     if(document.getElementById("reminder") && !notifOn()) showReminders(e);
+    showLineup(e);
   }
   // stay : l'historique n'est pas touché (retour déjà fait, ou un autre écran va suivre).
   function closeSheet(stay){
@@ -3261,6 +3348,7 @@
       sheet.setAttribute("aria-label", lineOf(unmasked));
       sheet.focus({preventScroll:true});
       if(document.getElementById("reminder") && !notifOn()) showReminders(unmasked);
+      showLineup(unmasked);
     }
     else if(v("data-form")){
       formShown[v("data-form")] = btn.getAttribute("aria-label").indexOf("Afficher")===0;
