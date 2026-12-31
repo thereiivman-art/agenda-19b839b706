@@ -34,6 +34,16 @@ TABLES = {"mma": ("ufc", "pfl", "one"), "boxe": ("wba", "wbc", "ibf", "wbo")}
 VIDES = {"script", "style"}
 
 
+# Nationalités des joueurs de LoL, pour effectifs.py : nom anglais → code des drapeaux.
+PAYS_NOMS = {"South Korea": "KR", "China": "CN", "Taiwan": "TW", "Japan": "JP", "Vietnam": "VN", "France": "FR", "Germany": "DE", "Spain": "ES", "Italy": "IT",
+             "Belgium": "BE", "Netherlands": "NL", "Denmark": "DK", "Sweden": "SE", "Norway": "NO", "Finland": "FI", "Poland": "PL", "Czech Republic": "CZ",
+             "Slovakia": "SK", "Slovenia": "SI", "Croatia": "HR", "Serbia": "RS", "Greece": "GR", "Turkey": "TR", "Portugal": "PT", "Romania": "RO",
+             "Bulgaria": "BG", "Lithuania": "LT", "Latvia": "LV", "Estonia": "EE", "Ukraine": "UA", "Russia": "RU", "United Kingdom": "GB", "England": "GB",
+             "Ireland": "IE", "Austria": "AT", "Switzerland": "CH", "Hungary": "HU", "Kosovo": "XK", "United States": "US", "Canada": "CA", "Mexico": "MX",
+             "Brazil": "BR", "Argentina": "AR", "Chile": "CL", "Colombia": "CO", "Peru": "PE", "Australia": "AU", "New Zealand": "NZ", "Hong Kong": "HK",
+             "Bosnia and Herzegovina": "BA", "Israel": "IL", "Iceland": "IS", "Malaysia": "MY", "Singapore": "SG", "Philippines": "PH"}
+
+
 # ---------- Page de Wikipédia ----------
 
 class Page(HTMLParser):

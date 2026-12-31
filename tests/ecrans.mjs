@@ -202,3 +202,35 @@ test("combattant : physique visible, palmarès et combats derrière l'œil", asy
   assert.match(await texte(), /victoires .*Titres gagnés 20\d\d UFC poids lourds.*Combats passés .*Alex Pereira KO technique, round 2/);
   assert.deepEqual(erreurs, []);
 });
+
+for(const [sport, equipe, recherche, attendu] of [
+  ["rugby", "Stade Toulousain", "toulouse", /Effectif 20\d\d-\d\d Coach : \S+ .*Piliers .*Talonneurs .*Demis de mêlée .*Source : Wikipédia/],
+  ["esport", "T1", "t1", /Effectif Coach : \S+ .*Top, .*Jungle, .*Mid, .*Bot, .*Support, /],
+  ["handball", "France", "france", /Effectif masculin .*Coach : \S+ .*But .*Pivot .*Effectif féminin .*Coach : /],
+  ["volley", "France", "france", /Effectif masculin .*Coach : \S+ .*Passe .*Libero .*Effectif féminin .*Coach : /],
+]) test(`effectif et coach : ${sport}`, async t => {
+  const {page, erreurs, texte} = await ouvre(t, PC);
+  await page.locator('[data-go="search"]').first().click();
+  await page.fill("#query", recherche);
+  await page.locator(`#results [data-fiche="${sport}::${equipe}"]`).first().click();
+  await page.locator(".mate").first().waitFor();
+  assert.match(await texte(), attendu);
+  assert.deepEqual(erreurs, []);
+});
+
+test("compositions d'un match de rugby", async t => {
+  const {page, erreurs} = await ouvre(t, TELEPHONE, {ajout:LIGNE});
+  const equipe = (cote, debut) => ({homeAway:cote, roster:Array.from({length:23}, (_, i) => ({jersey:String(23-i), captain:i===22, athlete:{displayName:`${debut} ${23-i}`}}))});
+  let rosters = [{homeAway:"home"}, {homeAway:"away"}];
+  await page.route("**/compos.json", r => r.fulfill({json:{essai:"270559/1"}}));
+  await page.route("https://site.api.espn.com/**", r => r.fulfill({json:{rosters}, headers:{"Access-Control-Allow-Origin":"*"}}));
+  const compo = page.locator("#lineup"), ouvreFiche = () => page.locator('[data-open="essai"]').first().click();
+  await ouvreFiche();
+  await compo.getByText("Pas encore publiées.").waitFor();
+  await page.locator("#closeSheet").click();
+  rosters = [equipe("away", "Visiteur"), equipe("home", "Local")];
+  await ouvreFiche();
+  await compo.getByText("Remplaçants").first().waitFor();
+  assert.match((await compo.innerText()).replace(/\s+/g, " "), /^Compositions Stade Toulousain 1 Local 1 \(c\) 2 Local 2 .* 15 Local 15 Remplaçants 16 Local 16 .*RC Toulon 1 Visiteur 1/);
+  assert.deepEqual(erreurs, []);
+});
