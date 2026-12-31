@@ -3,9 +3,8 @@
    Il ne garde que l'adresse de notification de l'appareil et ses réglages.
    Mis en ligne par .github/workflows/notifications.yml. */
 import {DurableObject} from "cloudflare:workers";
-import {actionsALancer, aEnvoyer, aParis, nettoie, resumesAEnvoyer} from "./choix.js";
+import {actionsALancer, aEnvoyer, aParis, fenetre, nettoie, resumesAEnvoyer} from "./choix.js";
 import {envoie, nouvellesCles} from "./push.js";
-import {compOf} from "./partage.js";
 
 const RELECTURE = 10 * 60000;   // le calendrier est relu toutes les 10 minutes
 const ATTENTE_ESSAI = 3000;     // le temps de fermer l'appli et de verrouiller le téléphone (l'appli annonce 3 secondes)
@@ -77,7 +76,7 @@ export class Service extends DurableObject {
     try{
       const [evenements, resumes] = await Promise.all([this.lis("events.json"), this.lis("resumes.json")]);
       const de = aParis(maintenant - 5 * 86400000).slice(0, 10), a = aParis(maintenant + 3 * 86400000).slice(0, 10);
-      c = {lu:maintenant, evenements:evenements.events.filter(e => e.date >= de && e.date <= a && compOf(e.sport, e.competition)), resumes:Object.keys(resumes)};
+      c = {lu:maintenant, evenements:fenetre(evenements.events, de, a), resumes:Object.keys(resumes)};
       await this.ctx.storage.put("calendrier", c);
     }catch(e){
       console.error("calendrier", e); // on garde le précédent

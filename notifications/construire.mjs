@@ -7,4 +7,4 @@ const passages = [...page.matchAll(/\/\/#partagé\n([\s\S]*?)\/\/#fin/g)].map(m 
 if(passages.length !== 6) throw new Error(`6 passages partagés attendus dans index.html, ${passages.length} trouvés`);
 writeFileSync(new URL("partage.js", import.meta.url),
   "// Fichier produit par construire.mjs, ne pas modifier.\n" + passages.join("\n") +
-  "\nexport {BROADCASTERS, compOf, compKey, compLabel, hasTime, oneLine, teamKeys};\n");
+  "\nexport {BROADCASTERS, compOf, compKey, compLabel, feedersOf, hasTime, joinTitle, maskedTitle, oneLine, teamKeys};\n");

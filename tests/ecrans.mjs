@@ -39,7 +39,7 @@ async function ouvre(t, ecran, {quand = "2027-01-02T10:00:00+01:00", ajout, cach
   await contexte.addInitScript(p => localStorage.setItem("agenda-sportif-prefs-v1", JSON.stringify(p)), PREFS);
   const page = await contexte.newPage(), erreurs = [];
   page.on("pageerror", e => erreurs.push(e.message));
-  if(ajout) await page.route("**/events.json*", r => r.fulfill({json:{updatedAt:quand, events:[...evenements, ajout]}}));
+  if(ajout) await page.route("**/events.json*", r => r.fulfill({json:{updatedAt:quand, events:[...evenements, ...[ajout].flat()]}}));
   if(quand) await page.clock.setFixedTime(new Date(quand));
   await page.goto(adresse);
   await page.locator("#main .hero").waitFor();
@@ -93,4 +93,69 @@ test("s'ouvre sans réseau", async t => {
   await page.reload();
   await page.locator("#main .hero").waitFor();
   assert.match(await texte(), /^Hors ligne\. Calendrier du /);
+});
+
+test("fiches : équipe depuis un match, pilote, joueur du club, retour", async t => {
+  const {page, erreurs, texte} = await ouvre(t, TELEPHONE, {ajout:{...LIGNE, date:"2027-01-03"}});
+  await page.locator('[data-go="search"]').first().click();
+  await page.fill("#query", "toulon demain");
+  await page.locator('#results [data-open="essai"]').click();
+  await page.locator("#sheet [data-share]").waitFor(); // la fiche finit de monter
+  assert.match(await page.locator(".sheet-head .line").innerText(), /Top 14, 99e journée/);
+  assert.doesNotMatch(await page.locator("#sheet").innerText(), /J99/);
+  await page.locator('.sheet-head [data-fiche="rugby::RC Toulon"]').click();
+  assert.match(await texte(), /RC Toulon Suivre Prochains matchs .*Classements Masqué/);
+  await page.locator("[data-fiche-eye]").click();
+  assert.match(await texte(), /Classements Top 14 2026-27 .* points \d+e/);
+  await page.locator("#main [data-follow]").click();
+  assert.match(await texte(), /RC Toulon Suivi /);
+  await page.locator("#back").click();
+  assert.equal(await page.locator("#query").inputValue(), "toulon demain");
+  for(const [mots, attendu] of [["quartararo", /Prochaines courses .*Résultats/], ["dembele", /Attaquant.*Ousmane Dembélé .*Ligue 1 .*matchs?/]]){
+    await page.fill("#query", mots);
+    await page.locator("#results [data-fiche]").first().click();
+    await page.waitForTimeout(300);
+    assert.match(await texte(), attendu);
+    await page.locator("#back").click();
+  }
+  assert.deepEqual(erreurs, []);
+});
+
+test("phases finales : le vainqueur est en face de son match suivant", async t => {
+  const {page, erreurs} = await ouvre(t, TELEPHONE);
+  await page.locator('[data-sport="esport"]:visible').first().click();
+  await page.locator('[data-past="2"]').click();
+  await page.locator('[data-table^="bracket worlds"]').click();
+  assert.equal(await page.locator(".won").count(), 0); // scores masqués au départ, et les qualifiés aussi
+  assert.deepEqual(await page.locator(".tie").evaluateAll(l => [...new Set(l.map(m => m.querySelector(".side").innerText))]), ["Affiche masquée"]);
+  await page.locator("[data-all-scores]").click();
+  const tours = await page.locator(".round").evaluateAll(l => l.map(r => [...r.querySelectorAll(".tie")].map(m => m.querySelector(".won > span")?.firstChild.textContent)));
+  assert.deepEqual(tours.map(l => l.length), [4, 2, 1]);
+  const affiches = await page.locator(".round").nth(1).locator(".tie").evaluateAll(l => l.map(m => m.innerText));
+  tours[0].forEach((gagnant, i) => assert.ok(affiches[Math.floor(i/2)].includes(gagnant), gagnant));
+  assert.deepEqual(erreurs, []);
+});
+
+test("aucun spoil : l'affiche d'une demi-finale reste masquée jusqu'au résultat du quart", async t => {
+  const cc = {sport:"rugby", competition:"champcup", venue:"Stade de Toulon", important:true};
+  const {page, erreurs, texte} = await ouvre(t, TELEPHONE, {quand:"2027-05-01T10:00:00+02:00", ajout:[
+    {...cc, id:"q1", title:"Stade Toulousain – Leinster (Champions Cup, quart de finale)", date:"2027-04-30", time:"16:00", status:"finished", result:"20 – 10"},
+    {...cc, id:"q2", title:"Ulster – RC Toulon (Champions Cup, quart de finale)", date:"2027-04-30", time:"18:00", status:"finished", result:"20 – 30"},
+    {...cc, id:"demi", title:"Stade Toulousain – RC Toulon (Champions Cup, demi-finale)", date:"2027-05-01", time:"21:00", status:"upcoming"}]});
+  const ligne = page.locator('[data-open="demi"]').first();
+  const lu = async () => (await page.locator("#main").innerHTML()).match(/<button class="row" data-open="demi".*?<\/button>/s)[0];
+  assert.match(await lu(), /Demi-finale, affiche masquée/);
+  assert.doesNotMatch(await lu(), /Toulo|Suivi/);
+  await page.locator('[data-go="mine"]').first().click();
+  assert.match(await texte(), /Champions Cup : suite masquée/);
+  assert.equal(await page.locator('[data-open="demi"]').count(), 0);
+  await page.locator('[data-go="search"]').first().click();
+  await page.fill("#query", "toulon");
+  assert.equal(await page.locator('#results [data-open="demi"]').count(), 0);
+  await page.fill("#query", "demi-finale");
+  await ligne.click();
+  assert.doesNotMatch(await page.locator("#sheet").innerHTML(), /Toulo/);
+  await page.locator("#sheet [data-unmask]").click();
+  assert.match((await page.locator("#sheet").innerText()).replace(/\s+/g, " "), /Stade Toulousain RC Toulon .*Stade de Toulon/i);
+  assert.deepEqual(erreurs, []);
 });

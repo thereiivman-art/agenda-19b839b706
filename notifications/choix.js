@@ -1,5 +1,5 @@
 // Quoi envoyer, à qui et quand. Aucun accès au réseau : tout se teste avec `node --test`.
-import {BROADCASTERS, compOf, compKey, compLabel, hasTime, oneLine, teamKeys} from "./partage.js";
+import {BROADCASTERS, compOf, compKey, compLabel, feedersOf, hasTime, joinTitle, maskedTitle, teamKeys} from "./partage.js";
 
 const MINUTE = 60000;
 const FIN_DE_NUIT = 5;    // comme NIGHT_END dans index.html : la nuit appartient à la veille
@@ -37,6 +37,7 @@ export function nettoie(r){
     pilotes: liste(r.pilotes, texte), // compétitions des pilotes suivis
     coupees: liste(r.coupees, texte),
     importants: !!r.importants, matin: !!r.matin, resumes: !!r.resumes, silence: !!r.silence,
+    masque: r.masque !== false, vus: liste(r.vus, texte), // résultats masqués dans l'appli, sauf ceux déjà vus
     evenements
   };
 }
@@ -53,6 +54,14 @@ function interesse(e, r){
 function choisi(e, r){ return e.id in r.evenements ? r.evenements[e.id].length > 0 : interesse(e, r); }
 
 /* ---------- Messages ---------- */
+
+// « Demi-finale, affiche masquée » tant que l'affiche dévoilerait un qualifié. Même règle que hiddenNames dans index.html.
+// Un abonnement enregistré avant ce réglage n'a ni masque ni vus : il est masqué.
+function ligne(e, r, evenements){
+  const vus = r.vus || [];
+  if(r.masque === false || vus.includes("t:" + e.id)) return joinTitle(maskedTitle(e, []));
+  return joinTitle(maskedTitle(e, feedersOf(e, evenements).map(f => !!f && !vus.includes(f.id))));
+}
 
 function chaine(e){
   const ids = (e.watch ? e : compOf(e.sport, e.competition)).watch || [];
@@ -90,10 +99,10 @@ export function aEnvoyer(evenements, r, maintenant){
   }
   for(const g of groupes.values()){
     if(g.length >= 3) messages.push({ // un samedi de Top 14 : un seul message
-      cles:g.map(x => x.cle), titre:`${g.length} rendez-vous`, corps:quand(g[0].e, g[0].delai) + "\n" + enListe(g.map(x => oneLine(x.e)))
+      cles:g.map(x => x.cle), titre:`${g.length} rendez-vous`, corps:quand(g[0].e, g[0].delai) + "\n" + enListe(g.map(x => ligne(x.e, r, evenements)))
     });
     else for(const {cle, e, delai} of g) messages.push({
-      cles:[cle], titre:oneLine(e), corps:`${quand(e, delai)}${chaine(e)} (${competition(e)})`, id:e.id
+      cles:[cle], titre:ligne(e, r, evenements), corps:`${quand(e, delai)}${chaine(e)} (${competition(e)})`, id:e.id
     });
   }
 
@@ -102,7 +111,7 @@ export function aEnvoyer(evenements, r, maintenant){
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     if(jour.length) messages.push({
       cles:[`matin|${aujourdhui}`], titre:jour.length > 1 ? `Aujourd'hui : ${jour.length} rendez-vous` : "Aujourd'hui",
-      corps:enListe(jour.map(e => (hasTime(e) ? e.time + " " : "") + oneLine(e))), id:jour.length === 1 ? jour[0].id : undefined
+      corps:enListe(jour.map(e => (hasTime(e) ? e.time + " " : "") + ligne(e, r, evenements))), id:jour.length === 1 ? jour[0].id : undefined
     });
   }
   return messages;
@@ -112,8 +121,15 @@ export function aEnvoyer(evenements, r, maintenant){
 export function resumesAEnvoyer(evenements, r, nouveaux){
   if(!r.resumes) return [];
   const vus = evenements.filter(e => nouveaux.includes(e.id) && choisi(e, r));
-  if(vus.length >= 3) return [{cles:vus.map(e => "resume|" + e.id), titre:`${vus.length} résumés disponibles`, corps:enListe(vus.map(oneLine))}];
-  return vus.map(e => ({cles:["resume|" + e.id], titre:"Résumé disponible", corps:`${oneLine(e)} (${competition(e)})`, id:e.id}));
+  if(vus.length >= 3) return [{cles:vus.map(e => "resume|" + e.id), titre:`${vus.length} résumés disponibles`, corps:enListe(vus.map(e => ligne(e, r, evenements)))}];
+  return vus.map(e => ({cles:["resume|" + e.id], titre:"Résumé disponible", corps:`${ligne(e, r, evenements)} (${competition(e)})`, id:e.id}));
+}
+
+// Les évènements des jours utiles. Le match qu'une affiche dévoilerait peut être plus ancien : on note
+// seulement son identifiant avant de couper, pour garder un calendrier léger.
+export function fenetre(evenements, de, a){
+  return evenements.filter(e => e.date >= de && e.date <= a && compOf(e.sport, e.competition))
+    .map(e => ({...e, feeders:feedersOf(e, evenements).map(f => f && {id:f.id})}));
 }
 
 /* ---------- Mises à jour du calendrier ---------- */

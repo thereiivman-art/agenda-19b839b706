@@ -2,7 +2,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {actionsALancer, aEnvoyer, aParis, depuisParis, jourDe, nettoie, resumesAEnvoyer} from "./choix.js";
+import {actionsALancer, aEnvoyer, aParis, depuisParis, fenetre, jourDe, nettoie, resumesAEnvoyer} from "./choix.js";
 import {chiffre, depuisBase64url, versBase64url} from "./push.js";
 import {compOf, oneLine} from "./partage.js";
 
@@ -127,4 +127,19 @@ test("mises à jour lancées à l'heure de Paris, été comme hiver", () => {
   assert.deepEqual(actionsALancer(a("2027-01-02", "23:26")), []);
   assert.deepEqual(actionsALancer(a("2027-01-20", "03:50")), ["tennis"]);
   assert.deepEqual(actionsALancer(a("2027-03-20", "03:50")), []);
+});
+
+test("affiche d'une phase finale : masquée tant qu'elle dévoile un qualifié", () => {
+  const e = [match("quart", {title:"Stade Toulousain – Leinster (Champions Cup, quart de finale)", competition:"champcup", date:"2027-04-10", time:"16:00", status:"finished", result:"20 – 10"}),
+    match("quart2", {title:"Ulster – RC Toulon (Champions Cup, quart de finale)", competition:"champcup", date:"2027-04-11", time:"16:00", status:"finished", result:"20 – 30"}),
+    match("demi", {title:"Stade Toulousain – RC Toulon (Champions Cup, demi-finale)", competition:"champcup", date:"2027-05-01", time:"21:00"})];
+  const titre = plus => aEnvoyer(e, regles(plus), a("2027-05-01", "20:45"))[0].titre;
+  assert.equal(titre({}), "Demi-finale, affiche masquée");
+  assert.equal(titre({vus:["quart"]}), "Stade Toulousain – Nom masqué");
+  assert.equal(titre({vus:["t:demi"]}), "Stade Toulousain – RC Toulon");
+  assert.equal(titre({masque:false}), "Stade Toulousain – RC Toulon");
+  // Le service ne garde que quelques jours : les quarts n'y sont plus.
+  const gardes = fenetre(e.map(({feeders, ...x}) => x), "2027-04-26", "2027-05-04");
+  assert.equal(gardes.length, 1);
+  assert.equal(aEnvoyer(gardes, regles({vus:["quart"]}), a("2027-05-01", "20:45"))[0].titre, "Stade Toulousain – Nom masqué");
 });
