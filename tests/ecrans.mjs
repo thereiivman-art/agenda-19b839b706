@@ -159,3 +159,46 @@ test("aucun spoil : l'affiche d'une demi-finale reste masquée jusqu'au résulta
   assert.match((await page.locator("#sheet").innerText()).replace(/\s+/g, " "), /Stade Toulousain RC Toulon .*Stade de Toulon/i);
   assert.deepEqual(erreurs, []);
 });
+
+test("de la fiche au classement entier, et retour", async t => {
+  const {page, erreurs, texte} = await ouvre(t, TELEPHONE);
+  await page.locator('[data-go="search"]').first().click();
+  await page.fill("#query", "toulouse");
+  await page.locator('#results [data-fiche="rugby::Stade Toulousain"]').first().click();
+  assert.equal(await page.locator("[data-standing]").count(), 0); // résultats masqués
+  await page.locator("[data-fiche-eye]").click();
+  await page.locator('[data-standing="top14"]').click();
+  assert.equal(await page.locator("#main tbody tr:not(.cut)").count(), 14);
+  assert.match(await page.locator("[data-here]").innerText(), /Stade Toulousain/);
+  await page.locator("#back").click();
+  assert.match(await texte(), /^Stade Toulousain|Rugby Stade Toulousain/);
+  assert.deepEqual(erreurs, []);
+});
+
+test("phases finales : une place à pourvoir ouvre ses poules", async t => {
+  const {page, erreurs, texte} = await ouvre(t, TELEPHONE);
+  await page.locator('#tabbar [data-go="tables"]').click();
+  await page.locator('[data-table-sport="rugby"]').click();
+  await page.locator('[data-table^="bracket cdm-rugby"]').click();
+  await page.locator('[data-pools$="3e CEF"]').click();
+  assert.match(await texte(), /place réservée au 3e de l'une des poules C, E ou F\..*Poule C Nom Argentine.*Poule E.*France.*Poule F/);
+  await page.locator('[data-pool="A"]').click();
+  assert.deepEqual(await page.locator("#main .section").allInnerTexts(), ["Poule A"]);
+  await page.locator('#main [data-fiche="rugby::Australie"]').first().click();
+  await page.locator("#back").click();
+  assert.deepEqual(await page.locator("#main .section").allInnerTexts(), ["Poule A"]);
+  assert.deepEqual(erreurs, []);
+});
+
+test("combattant : physique visible, palmarès et combats derrière l'œil", async t => {
+  const {page, erreurs, texte} = await ouvre(t, TELEPHONE);
+  await page.locator('[data-go="search"]').first().click();
+  await page.fill("#query", "ciryl");
+  await page.locator('#results [data-fiche="mma::Gane"]').first().click();
+  await page.locator(".facts").waitFor();
+  assert.match(await texte(), /Ciryl Gane .*36 ans .*1,96 m .*Palmarès Masqué/);
+  assert.doesNotMatch(await texte(), /victoire|défaite|[Cc]hampion|Pereira|titre/);
+  await page.locator("[data-fiche-eye]").click();
+  assert.match(await texte(), /victoires .*Titres gagnés 20\d\d UFC poids lourds.*Combats passés .*Alex Pereira KO technique, round 2/);
+  assert.deepEqual(erreurs, []);
+});

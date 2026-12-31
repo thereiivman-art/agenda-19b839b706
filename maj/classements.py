@@ -495,6 +495,13 @@ def sources(aujourdhui, evenements):
             "UFC": combat.ufc, "PFL": combat.pfl, "ONE": combat.one, "Boxe": combat.boxe}
 
 
+def enregistre(donnees, essai):
+    """Écrit classements.json : une ligne par classement, pour des changements lisibles."""
+    corps = ",\n".join(f"{json.dumps(c)}:{json.dumps(t, ensure_ascii=False)}" for c, t in sorted(donnees["classements"].items()))
+    tete = ",\n".join(f"{json.dumps(c)}:{json.dumps(v, ensure_ascii=False)}" for c, v in donnees.items() if c != "classements")
+    maj.ecrit(FICHIER, f'{{{tete},\n"classements":{{\n{corps}\n}}}}\n', essai)
+
+
 def main():
     aujourdhui = datetime.now(maj.PARIS).date()
     ancien = json.loads(FICHIER.read_text(encoding="utf-8")) if FICHIER.exists() else {}
@@ -520,10 +527,7 @@ def main():
         except Exception as erreur:
             pannes[nom] = f"{type(erreur).__name__} {erreur}"
     depuis, alerte = maj.suivi_pannes(ancien.get("pannes", {}), pannes, aujourdhui)
-    corps = ",\n".join(f"{json.dumps(c)}:{json.dumps(t, ensure_ascii=False)}" for c, t in sorted(tables.items()))
-    maj.ecrit(FICHIER, f'{{"pannes":{json.dumps(depuis, ensure_ascii=False)},"pilotes":{json.dumps(grille, ensure_ascii=False)},'
-              f'"pays":{json.dumps(pays, ensure_ascii=False)},"classements":{{\n{corps}\n}}}}\n',
-              "--essai" in sys.argv)
+    enregistre({**ancien, "pannes": depuis, "pilotes": grille, "pays": pays, "classements": tables}, "--essai" in sys.argv)
     for nom, erreur in pannes.items():
         print(f"::warning::classement {nom} en panne depuis le {depuis[nom]} : {erreur}")
     return 1 if alerte else 0
