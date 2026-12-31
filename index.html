@@ -460,6 +460,9 @@
   .sheet-head .line{ display:flex; align-items:center; justify-content:space-between; font-weight:700; }
   .sheet-head h2 .duel{ display:flex; }
   .sheet-head p{ font-weight:600; }
+  .sheet-head .to-fiche{ font:inherit; min-height:44px; margin:-3px 0; }
+  .sheet-head .to-fiche .ic{ width:22px; height:22px; margin-left:4px; stroke-width:3; vertical-align:-1px; }
+  .riders{ display:block; margin:6px 0 -8px -8px; }
   .sheet-body{ padding:16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:12px; }
   .main-btn{
     min-height:52px; width:100%; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:7px;
@@ -972,6 +975,7 @@
       dataMode = "live";
       metaInfo = {updatedAt:data.updatedAt};
       state.events = data.events.map(function(e){ return normalizeEvent(e.id, e); });
+      Object.keys(prefs.seen).forEach(function(id){ if(!eventById(id.replace(/^t:/, ""))) delete prefs.seen[id]; });
       refresh();
       openSharedEvent();
     }).catch(function(err){
@@ -1001,7 +1005,7 @@
     });
     return { enabledSports:enabledSports, enabledComps:enabledComps, favComps:favComps,
              sportOrder:[], compOrder:{}, hideScores:true, colors:{}, // colors : {sport: "#RRGGBB"}, seulement les couleurs changées
-             teams:[], channels:[], calView:"month", // teams : "rugby::Stade Toulousain"
+             seen: {}, teams:[], channels:[], calView:"month", // teams : "rugby::Stade Toulousain"
              // notifications : délais avant le début, et ce qui les déclenche ; events = {id: délais} pour un match réglé à part
              notif:{on:false, delays:[15], teams:true, important:true, comps:[], events:{}, morning:false, recap:false, quiet:true} };
   }
@@ -1023,6 +1027,7 @@
         hideScores: parsed.hideScores !== false,
         colors: parsed.colors || {},
         teams: parsed.teams || [],
+        seen: parsed.seen || {},
         channels: parsed.channels || [],
         calView: parsed.calView || "month",
         // Une compétition retirée de l'appli (la CAN) ne doit plus restreindre les notifications de son sport.
@@ -1201,10 +1206,74 @@
     return {lines:prefix ? [prefix, main] : [main], duel:false, stage:""};
   }
   function oneLine(e){ var t = splitTitle(e); return t.lines.join(t.duel ? " – " : ", "); }
+  /* Tours à élimination directe, lus dans le titre : 0 barrages, 1 8es, 2 quarts, 3 demies, 4 finale ; -1 sinon. */
+  var ROUNDS = [["Barrages", "Barrage", /\bbarrages?\b/], ["8es de finale", "8e de finale", /(\b8es?|huiti[eè]mes?) de finale/],
+    ["Quarts de finale", "Quart de finale", /quarts? de finale/], ["Demi-finales", "Demi-finale", /demi-finales?/], ["Finale", "Finale", /\bfinale\b/]];
+  var NO_BRACKET = /^(boxe|mma|moto|f1|natation)$/;
+  function roundOf(e){
+    if(e.round===undefined){
+      var t = e.title.toLowerCase();
+      e.round = NO_BRACKET.test(e.sport) || /phase finale|petite finale|3e place/.test(t) ? -1 : ROUNDS.findIndex(function(r){ return r[2].test(t); });
+    }
+    return e.round;
+  }
+  // Plus le tour est avancé, plus le nombre est grand ; 0 pour un match de poule ou de championnat.
+  function stageOf(e){
+    if(roundOf(e)>=0) return 10+e.round;
+    var t = e.title.toLowerCase(), tour = e.sport==="tennis" && t.match(/\b(\d)(er|e) tour\b/);
+    return tour ? Number(tour[1]) : NO_BRACKET.test(e.sport) ? 0 : /playoffs|phase finale/.test(t) ? 6 : /tour principal/.test(t) ? 5 : 0;
+  }
+  function lineKey(e, line){ return e.sport+"::"+(SAME_TEAM[line] || line); }
+  /* Une affiche de phase finale dit qui s'est qualifié. Pour chaque adversaire : le match du tour
+     d'avant dont elle trahit le résultat, ou null. */
+  function feedersOf(e, events){
+    if(e.feeders) return e.feeders;
+    var t = splitTitle(e), stage = t.duel ? stageOf(e) : 0;
+    e.feeders = !stage ? [] : t.lines.map(function(line){
+      if(isPlaceholder(e.sport, line)) return null;
+      var key = lineKey(e, line), best = null, any = null; // any : à défaut, un match des autres au tour d'avant
+      events.forEach(function(x){
+        if(x.sport!==e.sport || x.competition!==e.competition || x.status!=="finished" || x.date>e.date ||
+          Date.parse(e.date)-Date.parse(x.date)>100*86400000 || stageOf(x)>=stage) return;
+        if(!any || x.date>any.date) any = x;
+        if((!best || x.date>best.date) && teamKeys(x).indexOf(key)>=0) best = x;
+      });
+      return best || any;
+    });
+    return e.feeders;
+  }
+  // Titre dont on tait des noms : hidden dit lesquels, dans l'ordre du titre.
+  function maskedTitle(e, hidden){
+    var t = splitTitle(e);
+    if(!t.duel || !hidden.some(Boolean)) return t;
+    if(!hidden.every(Boolean)) return {lines:t.lines.map(function(l, i){ return hidden[i] ? "Nom masqué" : l; }), duel:true, stage:t.stage};
+    var tour = e.title.match(/\b\d(er|e) tour\b/i), extra = e.title.match(/\b(aller|retour|dames|messieurs|hommes|femmes)\b/i);
+    return {lines:[(roundOf(e)>=0 ? ROUNDS[e.round][1] : tour ? tour[0] : "Phase finale")+(extra ? " "+extra[0].toLowerCase() : ""), "affiche masquée"], duel:false, stage:""};
+  }
+  function joinTitle(t){ return t.lines.join(t.duel ? " – " : ", "); }
   //#fin
-  function noteOf(e){
-    if(e.title.indexOf(") ; ")>0) return e.title; // plusieurs combats à l'affiche
-    var m = e.title.match(/\(([^()]*(\([^()]*\)[^()]*)*)\)\s*$/); return m ? cap(m[1]) : "";
+  /* Résultats masqués : les noms qu'une affiche trahirait le sont aussi, jusqu'à ce qu'on affiche
+     le résultat du match d'avant, ou l'affiche elle-même. prefs.seen retient ce qui a été vu :
+     {id: résultat vu, "t:"+id: affiche vue}. */
+  function hiddenNames(e){
+    if(!prefs.hideScores || prefs.seen["t:"+e.id] || (isDone(e) && scoreShown(e))) return [];
+    return feedersOf(e, state.events).map(function(f){ return !!f && !prefs.seen[f.id] && !scoreShown(f); });
+  }
+  function isMasked(e){ return hiddenNames(e).some(Boolean); }
+  function shownTitle(e){ return maskedTitle(e, hiddenNames(e)); }
+  function lineOf(e){ return joinTitle(shownTitle(e)); }
+  // L'étoile d'un match masqué ne dit pas qu'un Français y joue.
+  function isBig(e){ return e.important && (!isMasked(e) || roundOf(e)>=3); }
+  /* La parenthèse d'un titre, « J14 ; jour et horaire à confirmer », en deux : le tour ou la journée,
+     écrit en haut de la fiche à côté de la compétition, et les précisions qui restent en bas. */
+  function detailsOf(e){
+    if(e.title.indexOf(") ; ")>0) return {stage:"", note:e.title}; // plusieurs combats à l'affiche
+    var m = e.title.match(/\(([^()]*(\([^()]*\)[^()]*)*)\)\s*$/), parts = m ? m[1].split(/ ; | — /) : [], first = (parts[0] || "").split(", ");
+    var at = first.findIndex(function(x){ return /^(J\d+|(groupe|poule) [A-Z]+|tour principal|barrages?.*|\d(er|e) tour.*|((8e|quart) de |demi-)?finale.*)$/.test(x); });
+    if(at<0) return {stage:"", note:parts.filter(function(x){ return !/^horaires? à confirmer$/.test(x) && fold(compLabel(e)).indexOf(fold(x))<0; }).join(" ; ")};
+    var side = first.slice(0, at).join(" ").match(/\b(hommes|femmes)$/), day = first[at].match(/^J(\d+)$/);
+    return {stage:(side ? side[0]+", " : "")+(day ? day[1]+(day[1]==="1" ? "re" : "e")+" journée" : first.slice(at).join(", ")),
+      note:parts.slice(1).filter(function(x){ return !/^horaires? à confirmer$/.test(x); }).join(" ; ")};
   }
   //#partagé
   function compLabel(e){ return compOf(e.sport, e.competition).label; }
@@ -1242,11 +1311,12 @@
      Les places à pourvoir ("1er A", "B2", "2e poule C") ne sont pas des équipes.
      Le champ athletes d'events.json nomme les nageurs d'une course, ou les équipes
      de volley d'une poule dont les matchs ne sont pas encore publiés. */
+  function isPlaceholder(sportId, line){ return sportId!=="esport" && /^(\d(er|e) |[A-Z]\d$)/.test(line); } // T1 est une équipe de LoL
   function teamKeys(e){
     if(e.athletes) return e.athletes.map(function(name){ return e.sport+"::"+name; });
     if(!e.teams){
       var t = splitTitle(e);
-      e.teams = !t.duel ? [] : t.lines.filter(function(l){ return !/^(\d(er|e) |[A-Z]\d$)/.test(l); }).map(function(l){
+      e.teams = !t.duel ? [] : t.lines.filter(function(l){ return !isPlaceholder(e.sport, l); }).map(function(l){
         if(e.sport==="mma") l = l.replace(/ \d$/, ""); // "Imavov 2" : deuxième combat
         return e.sport+"::"+(SAME_TEAM[l] || l);
       });
@@ -1266,7 +1336,14 @@
   var countryNames = new Intl.DisplayNames(["fr"], {type:"region"});
   function flag(code){ return code ? '<img class="flag" src="drapeaux/'+code.toLowerCase()+'.svg" width="18" height="18" alt="'+esc(countryNames.of(code))+'" title="'+esc(countryNames.of(code))+'">' : ''; }
   function followKeys(e){ return isRacing(e.sport) ? riderKeys(e.sport, e.competition) : teamKeys(e); }
-  function isFollowed(e){ return followKeys(e).some(function(k){ return prefs.teams.indexOf(k)>=0; }); }
+  // Sans celles qu'on tait : ni cœur, ni place dans Mes équipes pour un qualifié masqué.
+  function visibleKeys(e){
+    var hidden = hiddenNames(e);
+    if(!hidden.some(Boolean)) return followKeys(e);
+    var secret = splitTitle(e).lines.filter(function(l, i){ return hidden[i]; }).map(function(l){ return lineKey(e, l); });
+    return followKeys(e).filter(function(k){ return secret.indexOf(k)<0; });
+  }
+  function isFollowed(e){ return visibleKeys(e).some(function(k){ return prefs.teams.indexOf(k)>=0; }); }
   function byName(a,b){ return teamName(a).localeCompare(teamName(b), "fr"); }
   function allTeams(sportId){
     var seen = {};
@@ -1354,7 +1431,7 @@
   var formShown = {}; // {id: affiché ou non}, classement et derniers résultats dans une fiche
   var revealed = {}; // {id: affiché ou non}, seulement les matchs touchés
   function hasScore(e){ return !!e.result && isDone(e); }
-  function scoreShown(e){ return !!e.result && (!isDone(e) || (e.id in revealed ? revealed[e.id] : !prefs.hideScores)); }
+  function scoreShown(e){ return !!e.result && (e.id in revealed ? revealed[e.id] : !prefs.hideScores); }
   function setAllScores(shown){ prefs.hideScores = !shown; revealed = {}; formShown = {}; ficheShown = {}; state.openTables = {}; savePrefs(); }
   // Pour le titre d'une liste qui contient des résultats : tout afficher ou tout masquer.
   function allScoresButton(events){
@@ -1368,18 +1445,20 @@
     if(!hasScore(e)) return "";
     var shown = scoreShown(e);
     var label = (shown ? "Masquer" : "Afficher")+" le résultat";
-    return '<button class="reveal" data-reveal="'+e.id+'" aria-label="'+label+' : '+esc(oneLine(e))+'" title="'+label+'">'+icon(shown ? EYE_OFF : EYE)+'</button>';
+    return '<button class="reveal" data-reveal="'+e.id+'" aria-label="'+label+' : '+esc(lineOf(e))+'" title="'+label+'">'+icon(shown ? EYE_OFF : EYE)+'</button>';
   }
   // Les adversaires l'un sous l'autre, avec le score en face s'il est affiché.
   // result : ce qui n'est pas un score chiffré ; detail : la précision qui suit le score.
-  function duelLines(e){
-    var t = splitTitle(e), shown = scoreShown(e), score = shown && t.duel && e.result.match(/^(\d+) – (\d+)(?: \((.*)\))?$/);
+  function duelLines(e, linked){
+    var t = shownTitle(e), shown = scoreShown(e), score = shown && t.duel && e.result.match(/^(\d+) – (\d+)(?: \((.*)\))?$/);
     var html = t.lines.map(function(line, i){
-      return '<span class="duel"><span>'+esc(line)+'</span>'+(score ? '<span>'+score[i+1]+'</span>' : '')+'</span>';
+      // Dans la fiche du match, le nom ouvre la fiche de l'équipe ou du sportif.
+      var key = linked && t.duel && teamKeys(e).find(function(k){ return hasSheet(k) && (k===lineKey(e, line) || (e.sport==="mma" && k===lineKey(e, line.replace(/ \d$/, "")))); });
+      return '<span class="duel"><span>'+(key ? ficheButton(key, esc(line)+icon(RIGHT)) : esc(line))+'</span>'+(score ? '<span>'+score[i+1]+'</span>' : '')+'</span>';
     }).join("");
     return {html:html, result:shown && !score ? e.result : "", detail:(score && score[3]) || ""};
   }
-  function longClass(e){ return splitTitle(e).lines.some(function(l){ return l.length>19; }) ? ' class="long"' : ''; }
+  function longClass(e){ return shownTitle(e).lines.some(function(l){ return l.length>19; }) ? ' class="long"' : ''; }
 
   function chips(selected, attr, before, sports){
     return '<div class="chips-box"><div class="chips">'+(before || "")+(sports || enabledSports()).map(function(s){
@@ -1401,10 +1480,10 @@
   function row(e, tile, when, attr){
     if(isDone(e)) return doneRow(e, tile, when);
     return '<button class="row" '+(attr || 'data-open="'+e.id+'"')+'><span class="tile" '+paint(e.sport, e.competition, isOver(e))+'>'+tile+'</span>'+
-      '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+channelTag(e)+'</span><span class="name">'+esc(oneLine(e))+'</span>'+
+      '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+channelTag(e)+'</span><span class="name">'+esc(lineOf(e))+'</span>'+
       (when ? '<span class="when">'+when+'</span>' : '')+'</span>'+
       (isFollowed(e) ? '<span class="star heart" role="img" aria-label="Suivi">'+icon(HEART,"full s")+'</span>' : '')+
-      (e.important ? '<span class="star" role="img" aria-label="À ne pas manquer">'+icon(STAR,"full s")+'</span>' : '')+'</button>';
+      (isBig(e) ? '<span class="star" role="img" aria-label="À ne pas manquer">'+icon(STAR,"full s")+'</span>' : '')+'</button>';
   }
   // Match joué : la ligne ouvre la fiche, le bouton de droite affiche ou masque le score sur place.
   function doneRow(e, tile, when){
@@ -1444,7 +1523,7 @@
     var next = chronological(state.events.filter(function(e){
       return isEnabled(e) && isNext(e) && (!sportId || e.sport===sportId);
     }));
-    var big = next.filter(function(e){ return isFollowed(e) || e.important; });
+    var big = next.filter(function(e){ return isFollowed(e) || isBig(e); });
     if(!big.length) return next[0];
     var order = orderedSports().map(function(s){ return s.id; });
     function period(e){ var n = daysUntil(e); return n<=0 ? 0 : n===1 ? 1 : 1+Math.ceil(n/7); }
@@ -1457,8 +1536,8 @@
     var n = daysUntil(e), channels = channelsOf(e), timed = hasTime(e);
     var left = n===0 ? todayWord(e) : n===1 ? "demain" : (timed && !e.night ? DOW_LONG[dayOf(e).getDay()]+", " : "")+"dans "+n+" jours";
     var count = e.status==="live" ? "<b>Direct</b>" : (timed ? "<b>"+e.time+"</b>" : "")+(isOn(e) ? "en cours" : left);
-    return '<section class="hero" '+paint(e.sport, e.competition)+'><button class="open" data-open="'+e.id+'" aria-label="Voir la fiche : '+esc(oneLine(e))+'"></button>'+
-      '<div class="comp">'+compLabel(e)+'</div><h2'+longClass(e)+'>'+splitTitle(e).lines.map(function(l){ return '<span>'+esc(l)+'</span>'; }).join("")+'</h2>'+
+    return '<section class="hero" '+paint(e.sport, e.competition)+'><button class="open" data-open="'+e.id+'" aria-label="Voir la fiche : '+esc(lineOf(e))+'"></button>'+
+      '<div class="comp">'+compLabel(e)+'</div><h2'+longClass(e)+'>'+shownTitle(e).lines.map(function(l){ return '<span>'+esc(l)+'</span>'; }).join("")+'</h2>'+
       '<div class="low"><div class="when">'+(timed ? cap(dateText(e, longDate)) : whenText(e, longDate))+'</div><div class="foot-line">'+
       (channels.list.length ? '<div class="channels">'+channelLink(channels.list[0], "channel", "")+'</div>' : '')+'<div class="count">'+count+'</div></div></div></section>';
   }
@@ -1467,7 +1546,7 @@
   // En attendant le résumé du match (champ « journee » de resumes.json).
   var WHOLE_ROUND = "Vidéo de toute la journée, avec les autres matchs.";
   function recapLink(e){
-    return !recaps[e.id] ? "" : '<a class="reveal" href="'+recaps[e.id].url+'" target="_blank" rel="noopener" aria-label="'+RECAP_LABEL+' : '+esc(oneLine(e))+'" title="'+RECAP_LABEL+'">'+icon(PLAY,"full")+'</a>';
+    return !recaps[e.id] ? "" : '<a class="reveal" href="'+recaps[e.id].url+'" target="_blank" rel="noopener" aria-label="'+RECAP_LABEL+' : '+esc(lineOf(e))+'" title="'+RECAP_LABEL+'">'+icon(PLAY,"full")+'</a>';
   }
   function recapCard(e){
     var d = duelLines(e), n = -daysUntil(e);
@@ -1560,7 +1639,7 @@
       var date = addDays(TODAY, d[0]), events = eventsForDate(iso(date));
       if(!events.length) return;
       // Jour chargé : les plus importants seulement, la suite est dans le calendrier.
-      var weight = function(e){ return (isOn(e) ? 8 : 0)+(e.status==="finished" || isOver(e) ? 0 : 4)+(isFollowed(e) ? 3 : 0)+(e.important ? 2 : 0)+(isFav(e) ? 1 : 0); };
+      var weight = function(e){ return (isOn(e) ? 8 : 0)+(e.status==="finished" || isOver(e) ? 0 : 4)+(isFollowed(e) ? 3 : 0)+(isBig(e) ? 2 : 0)+(isFav(e) ? 1 : 0); };
       var kept = sortByPreference(events.slice()).sort(function(a,b){ return weight(b)-weight(a); }).slice(0, d[2]);
       days += '<h2 class="section">'+d[1]+' <small>'+longDate(date)+'</small></h2><div class="rows">'+
         events.filter(function(e){ return kept.indexOf(e)>=0; }).map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
@@ -1580,7 +1659,7 @@
     var after = iso(addDays(TODAY, 1)), soon = iso(addDays(TODAY, 21)), kept = [];
     var coming = chronological(state.events.filter(function(e){ return isEnabled(e) && isNext(e) && e.day>after && e!==top; }));
     function keep(events, max){ events.forEach(function(e){ if(kept.length<max && kept.indexOf(e)<0) kept.push(e); }); }
-    var near = coming.filter(function(e){ return e.day<=soon; }), big = near.filter(function(e){ return e.important; });
+    var near = coming.filter(function(e){ return e.day<=soon; }), big = near.filter(isBig);
     keep(near.filter(isFollowed), 5);
     keep(big.filter(isFav), 8);
     keep(big, 8);
@@ -1601,8 +1680,8 @@
     if(!prefs.teams.length) return '<p class="notice">Suivez vos équipes, vos pilotes et vos joueurs : leur prochain match et le dernier seront réunis ici.</p>'+choose;
     var events = chronological(state.events.filter(isEnabled));
     var blocks = prefs.teams.map(function(k){
-      var own = events.filter(function(e){ return followKeys(e).indexOf(k)>=0; });
-      return {key:k, next:own.find(isNext) || nextOpening(k.split("::")[0], events), last:own.filter(isDone).pop()};
+      var own = events.filter(function(e){ return visibleKeys(e).indexOf(k)>=0; });
+      return {key:k, wait:suspense(k, own), next:own.find(isNext) || nextOpening(k.split("::")[0], events), last:own.filter(isDone).pop()};
     });
     // Celle qui joue le plus tôt d'abord.
     blocks.sort(function(a,b){ return (a.next ? events.indexOf(a.next) : Infinity)-(b.next ? events.indexOf(b.next) : Infinity) || byName(a.key, b.key); });
@@ -1610,11 +1689,11 @@
     var groups = [];
     blocks.forEach(function(b){
       var same = groups.find(function(g){ return (isSolo(b.key.split("::")[0]) || isOpening(b.next)) && (b.next || b.last) && g.next===b.next && g.last===b.last; });
-      if(same) same.names.push(teamName(b.key)); else groups.push({key:b.key, names:[teamName(b.key)], next:b.next, last:b.last});
+      if(same) same.names.push(teamName(b.key)); else groups.push({key:b.key, names:[teamName(b.key)], next:b.next, last:b.last, wait:b.wait});
     });
     return '<div class="followed">'+groups.map(function(b){
       return '<section><h2 class="section">'+icon(HEART,"full s")+'<span>'+b.names.map(function(n){ return ficheButton(b.key.split("::")[0]+"::"+n, esc(n)); }).join(", ")+' <small>'+sportOf(b.key.split("::")[0]).label+'</small></span></h2><div class="rows">'+
-        (b.next ? (b.next.status==="live" ? row(b.next, timeTile(b.next)) : row(b.next, daysTile(b.next), whenText(b.next, shortDate))) : '<p class="notice">Pas de prochain rendez-vous connu.</p>')+
+        (b.next ? (b.next.status==="live" ? row(b.next, timeTile(b.next)) : row(b.next, daysTile(b.next), whenText(b.next, shortDate))) : b.wait ? '' : '<p class="notice">Pas de prochain rendez-vous connu.</p>')+b.wait+
         (b.last ? row(b.last, isSolo(b.last.sport) ? "dernière course" : "dernier match", cap(dateText(b.last, shortDate))) : '')+'</div></section>';
     }).join("")+'</div>'+choose;
   }
@@ -1624,6 +1703,8 @@
   // Sans accents ni ponctuation, pour comparer : "Bègles" et "begles", "Bodø/Glimt" et "bodo glimt".
   function fold(s){ return " "+s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ø/g, "o").replace(/[^a-z0-9]+/g, " ").trim(); }
   function searchable(e){
+    // Chercher une équipe ne doit pas faire apparaître sa finale masquée.
+    if(isMasked(e)) return fold([lineOf(e), compLabel(e), sportOf(e.sport).label, longDate(dayOf(e))].concat(visibleKeys(e).map(teamName)).join(" "));
     if(!e.search) e.search = fold([e.title, e.venue || "", compLabel(e), sportOf(e.sport).label, sportOf(e.sport).names || "", longDate(new Date(e.date+"T00:00:00")), e.date.slice(0,4)]
       .concat(/ GP /.test(e.title) ? "grand prix" : "", teamKeys(e).map(function(k){ return teamName(k)+" "+(NICKNAMES[teamName(k)] || ""); }), channelsOf(e).list.map(function(b){ return b.label; })).join(" "));
     return e.search;
@@ -1749,7 +1830,7 @@
   }
   function playedEvents(){ return state.events.filter(function(e){ return isEnabled(e) && isDone(e) && (e.result || recaps[e.id]); }); }
   function lineRow(e){
-    var d = duelLines(e), extra = d.result || cap(d.detail), t = splitTitle(e), names = d.html;
+    var d = duelLines(e), extra = d.result || cap(d.detail), t = shownTitle(e), names = d.html;
     if(isFollowed(e)){
       // Le cœur va à l'équipe suivie, ou à la première ligne pour une course.
       var mine = t.lines.map(function(l){ return t.duel && prefs.teams.indexOf(e.sport+"::"+(SAME_TEAM[l] || l))>=0; });
@@ -1767,7 +1848,7 @@
   function resultGroup(day, key, events, whole){
     var id = day+" "+key, kept = events;
     if(!whole && !state.openGroups[id] && events.length>GROUP_MAX+1){
-      var weight = function(e){ return (isFollowed(e) ? 4 : 0)+(e.important ? 2 : 0)+(recaps[e.id] ? 1 : 0); };
+      var weight = function(e){ return (isFollowed(e) ? 4 : 0)+(isBig(e) ? 2 : 0)+(recaps[e.id] ? 1 : 0); };
       var best = events.slice().sort(function(a,b){ return weight(b)-weight(a); }).slice(0, GROUP_MAX);
       kept = events.filter(function(e){ return best.indexOf(e)>=0; });
     }
@@ -1997,18 +2078,31 @@
       return list.length ? '<h3 class="post">'+posts[post]+'</h3><div class="team-grid">'+list.map(function(p){ return playerButton(key, p); }).join("")+'</div>' : '';
     }).join("");
   }
-  function playerStats(p){
+  var HIDDEN_NOTE = '<p class="notice">Masqué pour ne rien dévoiler. Touchez l\'œil pour afficher.</p>';
+  function playerStats(p, shown, eye){
     var n = p.chiffres;
     if(!n) return '<p class="notice">Pas encore de match cette saison en Ligue 1.</p>';
     var list = [[n[0], n[0]>1 ? "matchs" : "match"]].concat(n.length>5 ? [[n[5], "arrêts"], [n[6], "buts encaissés"]] : [[n[1], n[1]>1 ? "buts" : "but"], [n[2], n[2]>1 ? "passes décisives" : "passe décisive"]], [[n[3], n[3]>1 ? "cartons jaunes" : "carton jaune"], [n[4], n[4]>1 ? "cartons rouges" : "carton rouge"]]);
-    return '<h2 class="section">Ligue 1 <small>'+extra.foot.saison+'</small></h2><div class="stats">'+list.map(function(x){ return '<div><b>'+x[0]+'</b>'+x[1]+'</div>'; }).join("")+'</div>';
+    return '<h2 class="section">Ligue 1 <small>'+extra.foot.saison+'</small> '+eye+'</h2>'+(!shown ? HIDDEN_NOTE : '<div class="stats">'+list.map(function(x){ return '<div><b>'+x[0]+'</b>'+x[1]+'</div>'; }).join("")+'</div>');
   }
 
+  /* Une équipe dont le dernier résultat n'a pas été vu : peut-être qualifiée, peut-être éliminée.
+     Le message est le même dans les deux cas. */
+  function suspense(key, own){
+    var last = {}, today = iso(TODAY);
+    own.forEach(function(e){ last[e.competition] = e; }); // rangés par date
+    return Object.keys(last).filter(function(c){
+      var f = last[c];
+      return prefs.hideScores && isDone(f) && f.result && !scoreShown(f) && !prefs.seen[f.id] && state.events.some(function(e){
+        return e.sport===f.sport && e.competition===c && e.day>=today && stageOf(e)>stageOf(f) && dayOf(e)-dayOf(f)<100*86400000;
+      });
+    }).map(function(c){ return '<p class="notice">'+compLabel(last[c])+' : suite masquée. Affichez le résultat du dernier match pour la voir.</p>'; }).join("");
+  }
   function renderTeam(){
     var key = state.team, sportId = key.split("::")[0], sport = sportOf(sportId), name = teamName(key), country = countryOf(key);
     if(dataMode==="loading") return '<p class="notice">Chargement…</p>';
     var player = state.player && squadOf(key).find(function(p){ return p.nom===state.player; });
-    var own = chronological(state.events.filter(function(e){ return followKeys(e).indexOf(key)>=0; })), opening = nextOpening(sportId, chronological(state.events));
+    var own = chronological(state.events.filter(function(e){ return visibleKeys(e).indexOf(key)>=0; })), opening = nextOpening(sportId, chronological(state.events));
     var next = own.filter(isNext), done = own.filter(function(e){ return isDone(e) || isOver(e); }).reverse(), limit = state.sportLimit;
     if(!next.length && opening) next = [opening];
     var shown = ficheOpen(key), label = (shown ? "Masquer" : "Afficher")+" les classements et les résultats";
@@ -2020,16 +2114,15 @@
       (player ? '<div class="teams">'+teamButton(key)+'</div>' : '<div class="teams">'+followButton(key)+'</div>');
     var coming = '<h2 class="section">'+(player ? 'Prochains matchs de son club' : isSolo(sportId) ? 'Prochaines courses' : 'Prochains matchs')+'</h2>'+
       (next.length ? '<div class="rows">'+next.slice(0, limit).map(function(e){ return dateRow(e); }).join("")+'</div>'+(next.length>limit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '')
-        : '<p class="notice">Pas de prochain rendez-vous connu.</p>');
-    if(player) return head+cols(playerStats(player)+coming, "");
+        : suspense(key, own) ? '' : '<p class="notice">Pas de prochain rendez-vous connu.</p>')+suspense(key, own);
+    if(player) return head+cols(playerStats(player, shown, eye)+coming, "");
 
     var places = placesBox(key, done), races = isRacing(sportId) ? raceTables(key) : "", tennis = sportId==="tennis" ? tennisTable(key) : "";
     // Un Grand Chelem en cours est plus à jour dans le calendrier que dans fiches.json.
     if(tennis) done = done.filter(function(e){ return !extra.tennis[name].some(function(m){ return Math.abs(new Date(m[0])-new Date(e.date))<2*86400000 && teamKeys(e).indexOf("tennis::"+m[3])>=0; }); });
-    var hidden = '<p class="notice">Masqué pour ne rien dévoiler. Touchez l\'œil pour afficher.</p>';
-    var standing = places ? '<h2 class="section">Classements '+eye+'</h2>'+(shown ? places : hidden) : "";
+    var standing = places ? '<h2 class="section">Classements '+eye+'</h2>'+(shown ? places : HIDDEN_NOTE) : "";
     var past = "";
-    if(races || tennis) past = '<h2 class="section">Résultats '+(places ? '' : eye)+'</h2>'+(done.length && tennis ? '<div class="rows">'+done.map(function(e){ return dateRow(e, true); }).join("")+'</div>' : '')+(shown ? races || tennis : hidden);
+    if(races || tennis) past = '<h2 class="section">Résultats '+(places ? '' : eye)+'</h2>'+(done.length && tennis ? '<div class="rows">'+done.map(function(e){ return dateRow(e, true); }).join("")+'</div>' : '')+(shown ? races || tennis : HIDDEN_NOTE);
     else if(done.length) past = '<h2 class="section">Derniers résultats '+allScoresButton(done)+'</h2><div class="rows">'+done.slice(0, limit).map(function(e){ return dateRow(e, true); }).join("")+'</div>'+
       (done.length>limit && next.length<=limit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '');
     else if(!waiting) past = '<h2 class="section">Résultats</h2><p class="notice">Aucun résultat enregistré.</p>';
@@ -2049,16 +2142,7 @@
      Coupe du monde de rugby : calendrier de World Rugby (Q1 = 8e 2 et 4, Q2 = 1 et 3, Q3 = 5 et 6, Q4 = 7 et 8).
      Euro : calendrier de l'UEFA (matchs 45 = 39 et 37, 46 = 41 et 42, 47 = 44 et 43, 48 = 40 et 38). */
   var CROSSINGS = {"cdm-rugby 2027":[2,4,1,3,5,6,7,8], "euro 2028":[3,1,5,6,8,7,4,2]};
-  var ROUNDS = [["Barrages", /barrages?\b/], ["8es de finale", /(\b8es?|huitiemes?) de finale/], ["Quarts de finale", /quarts? de finale/],
-    ["Demi-finales", /demi finales?/], ["Finale", /\bfinale\b/]];
-  var ROUND_SIZE = [0, 8, 4, 2, 1], NO_BRACKET = /^(boxe|mma|moto|f1|natation)$/;
-  function roundOf(e){
-    if(e.round===undefined){
-      var t = fold(e.title);
-      e.round = NO_BRACKET.test(e.sport) || / phase finale|petite finale|3e place|debut de la phase/.test(t) ? -1 : ROUNDS.findIndex(function(r){ return r[1].test(t); });
-    }
-    return e.round;
-  }
+  var ROUND_SIZE = [0, 8, 4, 2, 1];
   // Les tableaux d'une compétition : hommes et femmes à part, l'édition en cours ou à venir, sinon la dernière.
   function bracketsOf(sportId, comp){
     var all = chronological(state.events.filter(function(e){ return e.sport===sportId && e.competition===comp.id && roundOf(e)>=0; }));
@@ -2132,7 +2216,9 @@
       var sums = goals.map(function(g){ return g.reduce(function(p, q){ return p+q; }, 0); });
       if(x.events.every(isDone)) winner = x.winner || (x.events.length===1 ? x.names.find(function(l){ return outcome(e, sportId+"::"+l)==="V"; }) : sums[0]!==sums[1] ? x.names[sums[0]>sums[1] ? 0 : 1] : "");
     }
-    var lines = x.names.length ? x.names.map(function(name, i){
+    var known = e ? visibleKeys(e) : [], masked = x.names.map(function(l){ return !isPlaceholder(sportId, l) && known.indexOf(sportId+"::"+l)<0; });
+    var lines = x.names.length && masked.every(Boolean) ? '<span class="side tbd">Affiche masquée</span>' : x.names.length ? x.names.map(function(name, i){
+      if(masked[i]) return '<span class="side tbd">Nom masqué</span>';
       return '<span class="side'+(name===winner ? ' won' : '')+(prefs.teams.indexOf(sportId+"::"+name)>=0 ? ' mine' : '')+'"><span>'+esc(name)+(name===winner ? '<span class="sr"> (qualifié)</span>' : '')+'</span>'+(goals[i].length ? '<span>'+goals[i].join(" ")+'</span>' : '')+'</span>';
     }).join("") : '<span class="side tbd">À déterminer</span>';
     function short(m){ return shortDate(dayOf(m)).replace(/^\S+ /, ""); }
@@ -2151,7 +2237,7 @@
     orderedComps(sport).filter(function(c){ return prefs.enabledComps[compKey(sport.id, c.id)]; }).forEach(function(c){
       bracketsOf(sport.id, c).forEach(function(b){
         var open = b.id in state.openTables ? state.openTables[b.id] : !prefs.hideScores && b.first<=soon && b.last>=today;
-        b.rounds.forEach(function(r){ r.ties.forEach(function(x){ played = played.concat(x.events); }); });
+        b.rounds.forEach(function(r){ r.ties.forEach(function(x){ x.events.forEach(function(e){ played = played.concat(e, feedersOf(e, state.events).filter(Boolean)); }); }); });
         html += '<div class="standing"><button data-table="'+b.id+'" aria-expanded="'+open+'"><span>'+b.label+'<small>'+b.year+', '+(b.last<today ? "terminé" : b.first<=today ? "en cours" : "dès le "+dayNumber(new Date(b.first+"T00:00:00"))+" "+MONTHS[Number(b.first.slice(5,7))-1])+'</small></span>'+icon(RIGHT, "s")+'</button>'+(open ? bracketHtml(sport.id, b) : '')+'</div>';
       });
     });
@@ -2312,7 +2398,7 @@
 
   // Message pour les amis. Jamais le score, pour ne rien gâcher.
   function shareText(e){
-    var comp = compLabel(e).replace(/ \(.*/, ""), title = oneLine(e), channels = channelsOf(e);
+    var comp = compLabel(e).replace(/ \(.*/, ""), title = lineOf(e), channels = channelsOf(e);
     var text = title+(title.indexOf(comp)<0 ? " ("+comp+")" : "")+", "+dateText(e, longDate);
     text += hasTime(e) ? " à "+e.time.replace(/^0/, "").replace(":", "h").replace("h00", "h") : ", horaire à confirmer";
     if(e.status!=="finished" && channels.list.length)
@@ -2354,10 +2440,11 @@
       }).join("") : '')+'</div>';
   }
   function sheetHtml(e){
-    var d = duelLines(e), t = splitTitle(e), channels = channelsOf(e), recap = e.status==="finished" && recaps[e.id], note = noteOf(e);
-    var html = '<div class="sheet-head" '+paint(e.sport, e.competition, isDone(e))+'><div class="line"><span>'+compLabel(e)+(t.stage ? ", "+esc(t.stage) : "")+'</span>'+
+    var d = duelLines(e, true), t = shownTitle(e), masked = isMasked(e), channels = channelsOf(e), recap = e.status==="finished" && recaps[e.id], more = masked ? {stage:"", note:""} : detailsOf(e), stage = t.stage || more.stage;
+    var html = '<div class="sheet-head" '+paint(e.sport, e.competition, isDone(e))+'><div class="line"><span>'+compLabel(e)+(stage ? ", "+esc(stage) : "")+'</span>'+
       '<button class="round-btn" id="closeSheet" aria-label="Fermer">'+icon(CLOSE)+'</button></div>'+
-      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(isOn(e) ? 'En cours<br>' : isOver(e) ? 'Résultat à venir<br>' : '')+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
+      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(isOn(e) ? 'En cours<br>' : isOver(e) ? 'Résultat à venir<br>' : '')+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue && !masked ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
+    if(masked && !hasScore(e)) html += '<button class="main-btn soft" data-unmask="'+e.id+'">'+icon(EYE)+'Afficher l\'affiche</button><p class="note">Elle est masquée parce qu\'elle dévoile qui s\'est qualifié.</p>';
     if(hasScore(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(scoreShown(e) ? icon(EYE_OFF)+"Masquer le résultat" : icon(EYE)+"Afficher le résultat")+'</button>';
     if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+''+RECAP_LABEL+'</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le résultat dans le titre.'+(recap.journee ? " "+WHOLE_ROUND : "")+'</p>';
     if(e.status!=="finished" && !isOver(e)){
@@ -2367,11 +2454,15 @@
       if(channels.list.length && channels.unsure) html += '<p class="note">Diffuseur à confirmer.</p>';
     }
     if(e.sport==="tennis" && startsLater(e)) html += '<p class="note">Horaire indicatif : un match commence quand le précédent est fini sur son court.</p>';
-    if(startsLater(e)) html += '<div class="box"><div class="t">'+icon(BELL)+'Me rappeler avant le début</div><div id="reminder">'+(notifOn() ? pushReminders(e) : '')+'</div></div>';
-    if(e.status!=="finished") html += '<div id="form">'+formBox(e)+'</div>';
+    if(startsLater(e) && (!masked || notifOn())) html += '<div class="box"><div class="t">'+icon(BELL)+'Me rappeler avant le début</div><div id="reminder">'+(notifOn() ? pushReminders(e) : '')+'</div></div>';
+    if(e.status!=="finished" && !masked) html += '<div id="form">'+formBox(e)+'</div>';
     html += '<button class="main-btn soft" data-share="'+e.id+'">'+icon(SHARE)+'<span aria-live="polite">Partager</span></button>';
-    if(teamKeys(e).length) html += '<div class="box"><div class="t">'+(e.sport==="natation" ? "Mes nageurs" : "Mes équipes")+'</div>'+teamList(teamKeys(e))+'</div>';
-    if(note) html += '<p class="note">'+esc(note)+'.</p>';
+    if(teamKeys(e).length && !masked) html += '<div class="box"><div class="t">'+(e.sport==="natation" ? "Mes nageurs" : "Fiches et suivi")+'</div>'+teamList(teamKeys(e))+'</div>';
+    if(isRacing(e.sport) && riderKeys(e.sport, e.competition).length){
+      var mine = visibleKeys(e).filter(function(k){ return prefs.teams.indexOf(k)>=0; });
+      html += '<div class="box"><div class="t">Pilotes</div>'+(mine.length ? teamList(mine) : '')+'<button class="link-btn riders" data-riders="'+compKey(e.sport, e.competition)+'">Voir tous les pilotes</button></div>';
+    }
+    if(more.note) html += '<p class="note">'+esc(cap(more.note))+'.</p>';
     return html+'</div>';
   }
 
@@ -2383,7 +2474,7 @@
     sheetEvent = id;
     var sheet = document.getElementById("sheet");
     sheet.innerHTML = sheetHtml(e);
-    sheet.setAttribute("aria-label", oneLine(e));
+    sheet.setAttribute("aria-label", lineOf(e));
     sheet.scrollTop = 0;
     // Fermée en glissant, la fiche est restée sur le côté : elle repart d'en bas.
     var overlay = document.getElementById("overlay");
@@ -2395,7 +2486,7 @@
     document.body.classList.add("locked");
     sheet.focus({preventScroll:true});
     addSheetEntry();
-    if(startsLater(e) && !notifOn()) showReminders(e);
+    if(document.getElementById("reminder") && !notifOn()) showReminders(e);
   }
   // stay : l'historique n'est pas touché (retour déjà fait, ou un autre écran va suivre).
   function closeSheet(stay){
@@ -2790,7 +2881,7 @@
     return callPush("PUT", "/abonnement", {adresse:sub.endpoint, p256dh:sub.keys.p256dh, auth:sub.keys.auth, regles:{
       delais:n.delays, equipes:n.teams ? prefs.teams : [], competitions:n.comps,
       pilotes:n.teams ? riddenComps(ridden) : [], coupees:off, evenements:n.events,
-      importants:n.important, matin:n.morning, resumes:n.recap, silence:n.quiet
+      importants:n.important, matin:n.morning, resumes:n.recap, silence:n.quiet, masque:prefs.hideScores, vus:Object.keys(prefs.seen).slice(-300)
     }});
   }
   var syncTimer = 0;
@@ -2995,11 +3086,23 @@
     else if(v("data-reveal")){
       var id = v("data-reveal"), inSheet = !!btn.closest("#sheet");
       revealed[id] = !scoreShown(eventById(id));
+      if(revealed[id]) prefs.seen[id] = 1; else delete prefs.seen[id];
+      savePrefs();
       refresh(inSheet ? null : '[data-reveal="'+id+'"]');
       if(inSheet){
         document.getElementById("sheet").innerHTML = sheetHtml(eventById(id));
         document.querySelector("#sheet [data-reveal]").focus({preventScroll:true});
       }
+    }
+    else if(v("data-unmask")){
+      prefs.seen["t:"+v("data-unmask")] = 1;
+      savePrefs();
+      refresh();
+      var unmasked = eventById(v("data-unmask")), sheet = document.getElementById("sheet");
+      sheet.innerHTML = sheetHtml(unmasked);
+      sheet.setAttribute("aria-label", lineOf(unmasked));
+      sheet.focus({preventScroll:true});
+      if(document.getElementById("reminder") && !notifOn()) showReminders(unmasked);
     }
     else if(v("data-form")){
       formShown[v("data-form")] = btn.getAttribute("aria-label").indexOf("Afficher")===0;
@@ -3018,6 +3121,14 @@
       go(v("data-go")==="mine" ? "home" : v("data-go"));
       focusTab(btn, '[data-go="'+v("data-go")+'"]');
       if(state.view==="search") document.getElementById("query").focus();
+    }
+    else if(v("data-riders")){
+      closeSheet(true);
+      state.teamSport = v("data-riders").split("::")[0];
+      state.teamComp = teamName(v("data-riders"));
+      state.teamQuery = "";
+      state.teamsFromMine = true;
+      go("teams");
     }
     else if(v("data-fiche")){
       if(btn.closest("#sheet")) closeSheet(true);
