@@ -94,3 +94,40 @@ test("s'ouvre sans réseau", async t => {
   await page.locator("#main .hero").waitFor();
   assert.match(await texte(), /^Hors ligne\. Calendrier du /);
 });
+
+test("fiches : équipe depuis un match, pilote, joueur du club, retour", async t => {
+  const {page, erreurs, texte} = await ouvre(t, TELEPHONE, {ajout:{...LIGNE, date:"2027-01-03"}});
+  await page.locator('[data-go="search"]').first().click();
+  await page.fill("#query", "toulon demain");
+  await page.locator('#results [data-open="essai"]').click();
+  await page.locator('#sheet [data-fiche="rugby::RC Toulon"]').click();
+  assert.match(await texte(), /RC Toulon Suivre Prochains matchs .*Classements Masqué/);
+  await page.locator("[data-fiche-eye]").click();
+  assert.match(await texte(), /Classements Top 14 2026-27 .* points \d+e/);
+  await page.locator("#main [data-follow]").click();
+  assert.match(await texte(), /RC Toulon Suivi /);
+  await page.locator("#back").click();
+  assert.equal(await page.locator("#query").inputValue(), "toulon demain");
+  for(const [mots, attendu] of [["quartararo", /Prochaines courses .*Résultats/], ["dembele", /Attaquant.*Ousmane Dembélé .*Ligue 1 .*matchs?/]]){
+    await page.fill("#query", mots);
+    await page.locator("#results [data-fiche]").first().click();
+    await page.waitForTimeout(300);
+    assert.match(await texte(), attendu);
+    await page.locator("#back").click();
+  }
+  assert.deepEqual(erreurs, []);
+});
+
+test("phases finales : le vainqueur est en face de son match suivant", async t => {
+  const {page, erreurs} = await ouvre(t, TELEPHONE);
+  await page.locator('[data-sport="esport"]:visible').first().click();
+  await page.locator('[data-past="2"]').click();
+  await page.locator('[data-table^="bracket worlds"]').click();
+  assert.equal(await page.locator(".won").count(), 0); // scores masqués au départ
+  await page.locator("[data-all-scores]").click();
+  const tours = await page.locator(".round").evaluateAll(l => l.map(r => [...r.querySelectorAll(".tie")].map(m => m.querySelector(".won > span")?.firstChild.textContent)));
+  assert.deepEqual(tours.map(l => l.length), [4, 2, 1]);
+  const affiches = await page.locator(".round").nth(1).locator(".tie").evaluateAll(l => l.map(m => m.innerText));
+  tours[0].forEach((gagnant, i) => assert.ok(affiches[Math.floor(i/2)].includes(gagnant), gagnant));
+  assert.deepEqual(erreurs, []);
+});

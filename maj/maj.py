@@ -495,6 +495,7 @@ def maj_motogp(evenements, aujourdhui, ecarts):
 
 # Mot du nom anglais : (nom français, circuit). Les noms portent aussi celui d'un sponsor.
 GP_F1 = {
+    "Emilia Romagna": ("Émilie-Romagne", "Imola"),
     "Bahrain": ("Bahreïn", "Circuit international de Bahreïn, Sakhir"),
     "Saudi Arabian": ("Arabie saoudite", "Circuit urbain de Djeddah"),
     "Australian": ("Australie", "Albert Park, Melbourne"),
