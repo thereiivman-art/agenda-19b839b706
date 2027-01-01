@@ -410,6 +410,20 @@ def courses_moto2_moto3(evenements):
                                                             time=INCONNU, important=False))
 
 
+def qualifs_sprint(evenements):
+    """Ajoute la qualification du sprint, le vendredi, à chaque week-end de MotoGP (nouveauté de 2027)."""
+    connus = {e["id"] for e in evenements}
+    for e in list(evenements):
+        identifiant = e["id"].replace("-course", "-qs")
+        if (e["competition"] == "motogp" and e["status"] == "upcoming" and "Course," in e["title"] and grand_prix(e)
+                and e["date"] >= "2027" and identifiant not in connus):
+            jour = date.fromisoformat(e["date"]) - timedelta(days=2)
+            titre = e["title"].replace("Course,", "Qualification du sprint,")
+            if "à confirmer" not in titre:
+                titre += " (horaire à confirmer)"
+            evenements.insert(evenements.index(e), dict(e, id=identifiant, title=titre, date=jour.isoformat(), time=INCONNU, important=False))
+
+
 def grand_prix(evenement):
     """Nom anglais du Grand Prix d'un évènement « ..., GP : Pays » ou None."""
     m = re.search(r"GP : ([^(]+)", evenement["title"])
@@ -432,6 +446,8 @@ def horaires_motogp(evenements, calendrier):
         dernier = date.fromisoformat(gp["date_end"][:10])
         if "Course," in e["title"]:
             code, jour = "RAC", dernier
+        elif "Qualification du sprint" in e["title"]:
+            code, jour = "SPQ", dernier - timedelta(days=2)
         elif "sprint" in e["title"]:
             code, jour = "SPR", dernier - timedelta(days=1)
         else:
@@ -475,7 +491,8 @@ def resultats_motogp(evenements, aujourdhui):
         if not gp:
             continue
         categorie = next(c["id"] for c in lire(f"{base}categories?eventUuid={gp['id']}") if c["legacy_id"] == CATEGORIES_MOTO[e["competition"]][1])
-        voulu = ("RAC", None) if "Course," in e["title"] else ("SPR", None) if "sprint" in e["title"] else ("Q", 2)
+        # "SPQ" : sigle du calendrier ; à vérifier dans les résultats après le premier Grand Prix de 2027.
+        voulu = ("RAC", None) if "Course," in e["title"] else ("SPQ", None) if "Qualification du sprint" in e["title"] else ("SPR", None) if "sprint" in e["title"] else ("Q", 2)
         for s in lire(f"{base}sessions?eventUuid={gp['id']}&categoryUuid={categorie}"):
             if (s["type"], s.get("number")) == voulu and s["status"] == "FINISHED":
                 lignes = lire(f"{base}session/{s['id']}/classification?test=false").get("classification") or []
@@ -486,6 +503,7 @@ def resultats_motogp(evenements, aujourdhui):
 def maj_motogp(evenements, aujourdhui, ecarts):
     annees = {e["date"][:4] for e in evenements if e["competition"] == "motogp" and e["status"] == "upcoming"}
     courses_moto2_moto3(evenements)
+    qualifs_sprint(evenements)
     for annee in sorted(annees):
         horaires_motogp(evenements, lire(f"{MOTOGP}events?seasonYear={annee}"))
     resultats_motogp(evenements, aujourdhui)

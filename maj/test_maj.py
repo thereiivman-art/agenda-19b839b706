@@ -160,6 +160,15 @@ class MotoGP(unittest.TestCase):
             ("evt-moto3-27-tha-course", "moto3", "--:--", "Moto3 — Course, GP : Thaïlande (horaire à confirmer)", False),
             ("evt-motogp27-tha-course", "motogp", "09:00", "MotoGP — Course, GP : Thaïlande (circuit à homologuer)", True)])
 
+    def test_qualification_du_sprint(self):
+        es = [ev("evt-motogp27-tha-course", "motogp", "MotoGP — Course, GP : Thaïlande (horaire à confirmer)", "2027-03-07", sport="moto", important=True)]
+        for _ in range(2):  # une seule fois
+            maj.qualifs_sprint(es)
+        lu = lambda: [(e["id"], e["date"], e["time"], e["title"], e["important"]) for e in es[:-1]]
+        self.assertEqual(lu(), [("evt-motogp27-tha-qs", "2027-03-05", "--:--", "MotoGP — Qualification du sprint, GP : Thaïlande (horaire à confirmer)", False)])
+        maj.horaires_motogp(es, self.gp([("SPQ", "2027-03-05T16:00:00+0700"), ("SPR", "2027-03-06T16:00:00+0700")]))
+        self.assertEqual(lu(), [("evt-motogp27-tha-qs", "2027-03-05", "10:00", "MotoGP — Qualification du sprint, GP : Thaïlande", False)])
+
     def test_sans_seance_seule_la_date_suit(self):
         es = self.evenements()
         maj.horaires_motogp(es, self.gp([]))
