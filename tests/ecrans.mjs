@@ -68,6 +68,22 @@ for(const [nom, ecran] of [["téléphone", TELEPHONE], ["PC", PC]]){
   });
 }
 
+test("PC : l'accueil montre tous les matchs du jour et la page reste dans l'écran", async t => {
+  const {page, erreurs} = await ouvre(t, PC, {ajout:Array.from({length:10}, (_, i) => ({...LIGNE, id:"essai"+i, title:`Équipe ${i} – Adversaire ${i} (J99)`}))});
+  for(let i=0; i<10; i++) assert.equal(await page.locator(`.col-main .row[data-open="essai${i}"]`).count(), 1);
+  for(const [largeur, hauteur] of [[1000, 700], [1366, 768], [2560, 1440]]){
+    await page.setViewportSize({width:largeur, height:hauteur});
+    await page.locator('#tabbar [data-go="results"]').click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `résultats, ${largeur}`);
+    await page.locator('#tabbar [data-go="calendar"]').click();
+    for(const vue of ["day", "week", "month", "3", "12"]){
+      await page.locator(`[data-cal-view="${vue}"]`).click();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `calendrier ${vue}, ${largeur}`);
+    }
+  }
+  assert.deepEqual(erreurs, []);
+});
+
 test("recherche : une équipe, une date", async t => {
   const {page, erreurs} = await ouvre(t, TELEPHONE, {ajout:{...LIGNE, date:"2027-01-03"}});
   await page.locator('[data-go="search"]').first().click();
