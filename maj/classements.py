@@ -17,6 +17,7 @@ Usage : python3 maj/classements.py [--essai]   (--essai : affiche sans rien écr
 import json
 import os
 import re
+import unicodedata
 import sys
 import urllib.parse
 from collections import Counter, defaultdict
@@ -244,8 +245,29 @@ def moto(aujourdhui):
     return tables
 
 
-def pilotes(liste, tables):
-    """Pilotes à suivre par catégorie : les titulaires, sinon ceux du dernier classement.
+# Plateaux annoncés par les équipes, tant que l'API ne donne pas les titulaires de la saison : {année: {catégorie: {nom: pays}}}.
+# Une catégorie n'est plus lue dès que l'API en donne 15. Sources (1er janvier 2027) : ffmoto.org, motogp.com et
+# Wikipédia, « 2027 Moto3 World Championship » et « 2027 Moto2 World Championship ». Noms écrits comme dans l'API.
+ANNONCES = {2027: {
+    "moto2": {
+        "Alberto Ferrandez": "ES", "Alvaro Carpe": "ES", "Luca Lunetta": "IT", "Guido Pini": "IT", "Tony Arbolino": "IT", "Adrian Huertas": "ES",
+        "Filip Salac": "CZ", "Joe Roberts": "US", "Celestino Vietti": "IT", "Maximo Quiles": "ES", "Alonso Lopez": "ES", "David Muñoz": "ES",
+        "Alex Escrig": "ES", "Daniel Muñoz": "ES", "David Almansa": "ES", "Deniz Öncü": "TR", "Milan Pawelec": "PL", "Ivan Ortola": "ES",
+        "Angel Piqueras": "ES", "Collin Veijer": "NL", "Jose Antonio Rueda": "ES", "Barry Baltus": "BE", "Aron Canet": "ES"},
+    "moto3": {
+        "Eddie O'shea": "GB", "Joel Kelso": "AU", "Leonardo Zanni": "IT", "David Gonzalez": "ES", "David Da Costa": "FR", "Guillem Planques": "FR",
+        "Ruche Moodley": "ZA", "Casey O'gorman": "IE", "Hakim Danish": "MY", "Valentin Perrone": "AR", "Marco Morelli": "AR", "Carlos Cano": "ES",
+        "Enzo Bellon": "FR", "Cormac Buchanan": "NZ", "Giulio Pugliese": "IT", "Leo Rammerstorfer": "AT", "Beñat Fernandez": "ES",
+        "Jesus Rios": "ES", "Fernando Bujosa": "ES", "Rico Salmela": "FI", "Brian Uriarte": "ES", "Adrian Fernandez": "ES", "Kristian Daniel Jr.": "US"},
+}}
+
+
+def sans_accent(nom):
+    return unicodedata.normalize("NFD", nom).encode("ascii", "ignore").decode().lower()
+
+
+def pilotes(liste, tables, annonces=None):
+    """Pilotes à suivre par catégorie : les titulaires, sinon les annonces des équipes, sinon ceux du dernier classement.
 
     Donne aussi leur pays, {nom: code à deux lettres}, comme les fichiers de drapeaux/.
     """
@@ -258,6 +280,16 @@ def pilotes(liste, tables):
             nom = " ".join(f"{p['name']} {p['surname']}".split())
             trouves[comp].append(nom)
             pays[nom] = p["country"]["iso"]
+    for comp, grille in (annonces or {}).items():
+        if len(trouves[comp]) < 15:
+            deja = {sans_accent(nom) for noms in trouves.values() for nom in noms}
+            # Un pilote déjà classé garde l'écriture du classement : c'est elle que l'appli suit.
+            connus = {sans_accent(l["nom"]): l["nom"] for t in tables.values() for g in t["groupes"] for l in g["lignes"]}
+            for nom, code in grille.items():
+                if sans_accent(nom) not in deja:
+                    nom = connus.get(sans_accent(nom), nom)
+                    trouves[comp].append(nom)
+                    pays[nom] = code
     pris = {nom for noms in trouves.values() for nom in noms}
     for comp, noms in trouves.items():
         if not noms and tables.get(comp):  # grille pas encore publiée
@@ -518,7 +550,7 @@ def main():
                 print("modifié :", comp, table["saison"], "| premier :", table["groupes"][0]["lignes"][0]["nom"])
             tables[comp] = table
     grille, pays = ancien.get("pilotes", {}), ancien.get("pays", {})
-    for nom, source in (("Pilotes", lambda: pilotes(maj.lire(f"{maj.MOTOGP}riders?seasonYear={aujourdhui.year}"), tables)),
+    for nom, source in (("Pilotes", lambda: pilotes(maj.lire(f"{maj.MOTOGP}riders?seasonYear={aujourdhui.year}"), tables, ANNONCES.get(aujourdhui.year))),
                         ("Pilotes de F1", lambda: pilotes_f1(maj.lire(URL_F1))),
                         ("Joueurs de tennis", joueurs_tennis)):
         try:

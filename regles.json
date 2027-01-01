@@ -1,0 +1,380 @@
+{
+ "ecrit": "2027-01-01",
+ "sports": {
+  "moto": {
+   "nouveau": [
+    "Moteurs de 850 cm³ au lieu de 1000, et carburant 100 % durable.",
+    "Dispositifs qui abaissent la moto au départ et en course interdits, ailerons réduits.",
+    "Nouveau week-end MotoGP : le sprint a sa propre qualification le vendredi, et tous les pilotes passent par la Q1 le samedi."
+   ],
+   "parties": [
+    [
+     "Le week-end MotoGP",
+     [
+      "Vendredi : deux séances d'essais, puis la qualification du sprint (15 minutes).",
+      "Samedi : Q1 ouverte à tous (15 minutes), puis Q2 pour les 12 premiers, qui donne la grille du Grand Prix. Le sprint fait environ la moitié de la course.",
+      "Dimanche : le Grand Prix, environ 45 minutes."
+     ]
+    ],
+    [
+     "Les points",
+     [
+      "Grand Prix, 15 premiers : 25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1.",
+      "Sprint, 9 premiers : 12, 9, 7, 6, 5, 4, 3, 2, 1."
+     ]
+    ],
+    [
+     "Pendant la course",
+     [
+      "Long lap : un passage par une boucle plus longue, qui coûte 2 à 4 secondes. C'est la pénalité courante, par exemple pour des sorties de piste répétées.",
+      "Départ volé : deux long laps.",
+      "Drapeau jaune : danger, interdit de dépasser. Drapeau rouge : course arrêtée.",
+      "Drapeau blanc : il pleut, on peut rentrer prendre la moto réglée pour la pluie."
+     ]
+    ],
+    [
+     "Les autres championnats",
+     [
+      "Moto2 et Moto3 : une seule course, le dimanche, avec les mêmes points que le Grand Prix.",
+      "WorldSBK : trois courses, dont une courte le dimanche matin (Superpole Race).",
+      "MXGP : deux manches le dimanche ; les points s'additionnent pour désigner le vainqueur du Grand Prix."
+     ]
+    ]
+   ]
+  },
+  "rugby": {
+   "nouveau": [
+    "Carton rouge de 20 minutes inscrit dans les règles du haut niveau depuis le 1er juillet 2026 ; il s'appliquera à la Coupe du monde 2027.",
+    "Ballon mort en en-but sans essai, par exemple après un contre : renvoi sur la ligne d'en-but plutôt qu'aux 22 mètres dans plusieurs cas.",
+    "Coupe du monde 2027 à 24 équipes, avec des 8es de finale pour la première fois."
+   ],
+   "parties": [
+    [
+     "Marquer",
+     [
+      "Essai : 5 points. Transformation : 2 points, à tenter en 60 secondes.",
+      "Pénalité : 3 points. Drop : 3 points.",
+      "Deux mi-temps de 40 minutes, à 15 contre 15."
+     ]
+    ],
+    [
+     "Les cartons",
+     [
+      "Jaune : 10 minutes dehors. Il peut devenir rouge après examen vidéo.",
+      "Rouge : le joueur ne revient plus, mais son équipe peut le remplacer après 20 minutes.",
+      "Geste délibéré ou très dangereux : rouge définitif, sans remplaçant."
+     ]
+    ],
+    [
+     "Les fautes courantes",
+     [
+      "En-avant : ballon perdu vers l'avant, mêlée pour l'adversaire.",
+      "Hors-jeu et ballon gardé au sol : pénalité.",
+      "50:22 : un coup de pied depuis son camp qui sort après rebond dans les 22 mètres adverses donne la touche à l'équipe qui a tapé."
+     ]
+    ],
+    [
+     "Les points au classement",
+     [
+      "Victoire : 4. Nul : 2.",
+      "Top 14 : 1 point de bonus avec 3 essais de plus que l'adversaire, ou pour une défaite de 5 points ou moins.",
+      "6 Nations : 1 point de bonus à partir de 4 essais, ou pour une défaite de 7 points ou moins. Le Grand Chelem rapporte 3 points de plus.",
+      "Phase finale du Top 14 : les deux premiers vont en demi-finale, le 3e reçoit le 6e et le 4e reçoit le 5e en barrage."
+     ]
+    ],
+    [
+     "Rugby à 7",
+     [
+      "Deux mi-temps de 7 minutes. Un carton jaune coûte 2 minutes."
+     ]
+    ]
+   ]
+  },
+  "football": {
+   "nouveau": [
+    "Depuis la saison 2026-27 : touche ou six mètres qui traîne, l'arbitre compte 5 secondes. Ensuite, la touche passe à l'adversaire, et le six mètres devient un corner contre l'équipe.",
+    "Joueur remplacé : 10 secondes pour sortir, sinon son remplaçant attend au moins une minute.",
+    "Joueur soigné sur le terrain : il reste dehors au moins une minute.",
+    "La vidéo peut corriger un second carton jaune donné à tort."
+   ],
+   "parties": [
+    [
+     "Le match",
+     [
+      "Deux mi-temps de 45 minutes, plus le temps additionnel.",
+      "Cinq remplacements, en trois arrêts de jeu au plus, plus la mi-temps.",
+      "Le gardien a 8 secondes pour relâcher le ballon, sinon corner."
+     ]
+    ],
+    [
+     "Hors-jeu et cartons",
+     [
+      "Hors-jeu : au départ de la passe, être plus près du but que le ballon et l'avant-dernier défenseur, dans le camp adverse. Pas de hors-jeu sur une touche, un corner ou un six mètres.",
+      "Deux jaunes font un rouge. Un exclu n'est pas remplacé."
+     ]
+    ],
+    [
+     "La vidéo",
+     [
+      "Elle intervient sur les buts, les penaltys, les cartons rouges et les erreurs d'identité."
+     ]
+    ],
+    [
+     "Les compétitions",
+     [
+      "Championnat : 3 points la victoire, 1 le nul.",
+      "Élimination directe : prolongation de deux fois 15 minutes, puis tirs au but. Plus de but à l'extérieur en Coupe d'Europe.",
+      "Ligue des Champions : 36 clubs et 8 matchs chacun. Les 8 premiers vont en 8es, les 9e à 24e passent par un barrage.",
+      "Ligue 1 : les deux derniers descendent, le 16e joue un barrage."
+     ]
+    ]
+   ]
+  },
+  "f1": {
+   "nouveau": [
+    "Grands Prix un peu plus courts : 290 km au lieu de 305, pour 2027 seulement.",
+    "Le moteur thermique pèse plus lourd face à l'électrique : 58 % de la puissance, contre 53 % en 2026."
+   ],
+   "parties": [
+    [
+     "La qualification",
+     [
+      "Q1, 18 minutes : les 6 derniers sont éliminés.",
+      "Q2, 15 minutes : encore 6 éliminés.",
+      "Q3, 12 minutes : les 10 derniers en piste se disputent la pole."
+     ]
+    ],
+    [
+     "Les points",
+     [
+      "Grand Prix, 10 premiers : 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Plus de point pour le meilleur tour.",
+      "Sprint, 8 premiers : 8, 7, 6, 5, 4, 3, 2, 1."
+     ]
+    ],
+    [
+     "Le week-end avec sprint",
+     [
+      "Vendredi : une séance d'essais, puis la qualification du sprint.",
+      "Samedi : le sprint, environ 100 km, puis la qualification du Grand Prix.",
+      "Dimanche : le Grand Prix."
+     ]
+    ],
+    [
+     "Pendant la course",
+     [
+      "Sur piste sèche, deux types de gommes obligatoires, donc au moins un arrêt en général.",
+      "Le mode dépassement donne plus d'énergie électrique à qui suit de près la voiture de devant. Il remplace l'aileron mobile (DRS).",
+      "Drapeau jaune : ralentir, interdit de dépasser. Voiture de sécurité : tout le monde se regroupe. Drapeau rouge : course arrêtée."
+     ]
+    ]
+   ]
+  },
+  "esport": {
+   "nouveau": [
+    "LEC 2027 : le même format pour les trois segments. Dix équipes se rencontrent une fois en deux manches gagnantes, puis six jouent les phases finales en trois manches gagnantes."
+   ],
+   "parties": [
+    [
+     "Gagner une partie",
+     [
+      "Cinq joueurs contre cinq : haut, jungle, milieu, tireur, soutien.",
+      "Il faut détruire le Nexus, au cœur de la base adverse. Tours, dragons et Baron Nashor aident à y arriver."
+     ]
+    ],
+    [
+     "Le choix des champions",
+     [
+      "Chaque équipe bannit cinq champions et en choisit cinq.",
+      "Fearless Draft : un champion joué ne peut plus être repris dans la suite du match."
+     ]
+    ],
+    [
+     "Les formats",
+     [
+      "BO3 : premier à deux manches. BO5 : premier à trois.",
+      "Ronde suisse, aux Worlds : on affronte une équipe au même bilan. Trois victoires qualifient, trois défaites éliminent.",
+      "Quarts, demies et finale des Worlds : BO5."
+     ]
+    ]
+   ]
+  },
+  "mma": {
+   "parties": [
+    [
+     "Le combat",
+     [
+      "Trois rounds de 5 minutes ; cinq pour un titre et le combat principal à l'UFC.",
+      "Victoire par KO, arrêt de l'arbitre (TKO), soumission ou décision des juges."
+     ]
+    ],
+    [
+     "Les juges",
+     [
+      "Trois juges. À l'UFC, chaque round est noté : 10 pour le meilleur, 9 ou moins pour l'autre. Ils regardent d'abord l'effet des coups et des prises.",
+      "Unanime : les trois d'accord. Partagée : deux contre un. Majoritaire : deux pour un combattant, le troisième voit un nul.",
+      "ONE Championship juge le combat dans son ensemble, pas round par round."
+     ]
+    ],
+    [
+     "Interdit",
+     [
+      "Coups de tête, doigts dans les yeux, coups à l'entrejambe ou derrière la tête.",
+      "À l'UFC, pied et genou à la tête d'un adversaire au sol. ONE autorise les genoux."
+     ]
+    ],
+    [
+     "La pesée",
+     [
+      "La veille. Une livre de tolérance (454 g), sauf pour un titre.",
+      "Trop lourd, un combattant perd une part de sa prime et ne peut pas gagner la ceinture."
+     ]
+    ]
+   ]
+  },
+  "boxe": {
+   "parties": [
+    [
+     "Le combat",
+     [
+      "Jusqu'à douze rounds de 3 minutes pour un titre mondial, souvent dix de 2 minutes chez les femmes.",
+      "Seuls les poings comptent, au-dessus de la ceinture."
+     ]
+    ],
+    [
+     "À terre",
+     [
+      "L'arbitre compte jusqu'à 10 : c'est le KO. Le boxeur a toujours au moins 8 secondes.",
+      "TKO : l'arbitre, le médecin ou le coin arrête le combat."
+     ]
+    ],
+    [
+     "Les juges",
+     [
+      "Trois juges donnent 10 points au vainqueur du round, en général 9 à l'autre, 8 s'il est allé au tapis.",
+      "Unanime, partagée ou majoritaire : combien de juges ont vu le même vainqueur."
+     ]
+    ],
+    [
+     "Les ceintures",
+     [
+      "Quatre grandes fédérations : WBC, WBA, IBF, WBO.",
+      "Champion incontesté : celui qui tient les quatre à la fois."
+     ]
+    ]
+   ]
+  },
+  "handball": {
+   "parties": [
+    [
+     "Le match",
+     [
+      "Sept contre sept, deux mi-temps de 30 minutes. Remplacements libres.",
+      "Trois pas et trois secondes au plus avec le ballon en main.",
+      "Seul le gardien peut toucher le sol dans la zone des 6 mètres."
+     ]
+    ],
+    [
+     "Les sanctions",
+     [
+      "Exclusion de 2 minutes : l'équipe joue à un de moins. La troisième devient un carton rouge.",
+      "Carton rouge : le joueur ne revient plus, son équipe est réduite pendant 2 minutes.",
+      "Jet de 7 mètres : une occasion nette empêchée par une faute."
+     ]
+    ],
+    [
+     "Le jeu passif",
+     [
+      "Quand l'arbitre lève le bras, l'équipe a quatre passes au plus pour tirer."
+     ]
+    ],
+    [
+     "Le Mondial",
+     [
+      "32 équipes en huit poules de quatre. Les trois premiers passent au tour principal, avec leurs points pris entre qualifiés.",
+      "Quatre poules de six, puis les deux premiers vont en quart de finale.",
+      "À égalité en phase finale : prolongation, puis jets de 7 mètres."
+     ]
+    ]
+   ]
+  },
+  "tennis": {
+   "parties": [
+    [
+     "Gagner un match",
+     [
+      "Grand Chelem : trois sets gagnants chez les messieurs, deux chez les dames.",
+      "Un set va à 6 jeux, avec deux d'écart. À 6-6, un jeu décisif en 7 points.",
+      "Au dernier set, à 6-6 : un jeu décisif en 10 points, dans les quatre tournois."
+     ]
+    ],
+    [
+     "Pendant le jeu",
+     [
+      "25 secondes au plus entre deux points.",
+      "Deux essais pour servir. Le service qui touche le filet et tombe bon se rejoue.",
+      "Sur terre battue, le juge va voir la trace. Ailleurs, les lignes sont surtout annoncées par des caméras."
+     ]
+    ],
+    [
+     "Le tableau",
+     [
+      "128 joueurs et sept tours. Les 32 têtes de série ne peuvent pas se rencontrer avant le 3e tour."
+     ]
+    ]
+   ]
+  },
+  "volley": {
+   "parties": [
+    [
+     "Gagner un match",
+     [
+      "Trois sets gagnants. Un set se joue en 25 points, avec deux d'écart ; le cinquième en 15.",
+      "Chaque échange donne un point, quel que soit le serveur."
+     ]
+    ],
+    [
+     "Pendant le jeu",
+     [
+      "Six contre six, trois touches au plus pour renvoyer le ballon. Le contre ne compte pas.",
+      "Les joueurs tournent d'un poste chaque fois que l'équipe reprend le service.",
+      "Le libéro, en maillot différent, défend à l'arrière et n'attaque pas au-dessus du filet."
+     ]
+    ],
+    [
+     "Les points au classement",
+     [
+      "3-0 ou 3-1 : 3 points au vainqueur.",
+      "3-2 : 2 points au vainqueur et 1 au perdant."
+     ]
+    ]
+   ]
+  },
+  "natation": {
+   "parties": [
+    [
+     "Les courses",
+     [
+      "Grand bassin de 50 mètres aux Mondiaux et aux Jeux.",
+      "Séries le matin, puis demi-finales et finales, souvent sur deux jours. À partir de 400 mètres, les séries mènent droit à la finale.",
+      "Huit nageurs par finale, les meilleurs temps au milieu du bassin."
+     ]
+    ],
+    [
+     "Les fautes",
+     [
+      "Un seul faux départ élimine.",
+      "15 mètres au plus sous l'eau après le départ et chaque virage, sauf en brasse, limitée à une coulée.",
+      "Brasse et papillon : toucher le mur des deux mains."
+     ]
+    ],
+    [
+     "Le 4 nages",
+     [
+      "Seul : papillon, dos, brasse, nage libre.",
+      "En relais : dos, brasse, papillon, nage libre."
+     ]
+    ]
+   ]
+  }
+ }
+}

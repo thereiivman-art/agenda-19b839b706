@@ -320,3 +320,27 @@ test("face-à-face derrière l'œil, et calendrier limité à mes chaînes", asy
   assert.match(await page.locator("#form").textContent(), /Face-à-face.*RC Toulon 12 – 34 Stade Toulousain/);
   assert.deepEqual(erreurs, []);
 });
+
+test("pilotes suivis sous le podium, et règles de chaque sport", async t => {
+  const {page, contexte, erreurs, texte} = await ouvre(t, TELEPHONE);
+  await contexte.addInitScript(p => localStorage.setItem("agenda-sportif-prefs-v1", JSON.stringify(p)), {...PREFS, hideScores:false, teams:["moto::Fabio Quartararo", "moto::Pedro Acosta"]});
+  await page.reload();
+  await page.locator('#tabbar [data-go="results"]').click();
+  await page.fill("#resultQuery", "finale de valence");
+  const course = page.locator('#found [data-open="evt-49"]');
+  await course.locator(".step").nth(3).waitFor();
+  assert.match(await course.locator(".step").nth(3).textContent(), /^(\d+|NC)F\. Quartararo$/);
+  assert.match(await course.locator(".step:has(.heart)").first().textContent(), /^3P\. Acosta/);
+  await page.locator('#tabbar [data-go="settings"]').click();
+  await page.locator('#main [data-go="rules"]').click();
+  await page.locator(".rule").first().waitFor();
+  const regles = JSON.parse(readFileSync(new URL("regles.json", RACINE), "utf8")).sports;
+  for(const sport of Object.keys(regles)){
+    await page.locator(`[data-rules-sport="${sport}"]`).click();
+    assert.equal(await page.locator(".rule").count(), regles[sport].parties.length+(regles[sport].nouveau ? 1 : 0), sport);
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.locator("#back").click();
+  assert.match(await texte(), /Mes chaînes/);
+  assert.deepEqual(erreurs, []);
+});
