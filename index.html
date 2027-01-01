@@ -2069,8 +2069,10 @@
   }
 
   // Effectifs de rugby, LoL, hand et volley : effectifs.json (maj/effectifs.py), chargé de la même façon.
-  var squads = null, squadsState = "", squadsDay = "";
+  // Il donne aussi le coach au foot, au tennis et en natation.
+  var squads = null, coaches = {}, squadsState = "", squadsDay = "";
   function hasSquad(key){ return /^(rugby|esport|handball|volley)::/.test(key); }
+  function coachLine(names){ return names ? '<p class="note coach">Coach'+(/ et /.test(names) ? "s" : "")+' : <b>'+esc(names)+'</b></p>' : ""; }
   function loadSquads(){
     var today = iso(TODAY);
     if(squadsState==="loading" || (squadsState==="live" && squadsDay===today)) return;
@@ -2078,7 +2080,7 @@
     fetch("effectifs.json", {cache:"no-cache"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status);
       return r.json();
-    }).then(function(data){ squads = data.equipes; squadsState = "live"; squadsDay = today; }, function(err){
+    }).then(function(data){ squads = data.equipes; coaches = data.coachs || {}; squadsState = "live"; squadsDay = today; }, function(err){
       console.error("effectifs.json", err);
       squadsState = "failed";
     }).then(function(){ if(state.view==="team") refresh(); });
@@ -2099,7 +2101,7 @@
         }).join("")+'</div>';
       }).join("");
       return '<h2 class="section">'+(x.genre && list.length>1 ? "Effectif "+(x.genre==="Femmes" ? "féminin" : "masculin") : "Effectif")+(x.saison ? ' <small>'+esc(x.saison)+'</small>' : '')+'</h2>'+
-        (x.coach ? '<p class="note coach">Coach : <b>'+esc(x.coach)+'</b></p>' : '')+
+        coachLine(x.coach)+
         (open ? body : '<button class="wide-btn" data-unfold="'+esc(id)+'">Voir les '+x.joueurs.length+' '+(x.genre==="Femmes" ? "joueuses" : "joueurs")+'</button>')+
         (open && x.page ? '<p class="note">Source : <a href="https://en.wikipedia.org/wiki/'+encodeURIComponent(x.page.replace(/ /g, "_"))+'" target="_blank" rel="noopener">Wikipédia</a>.</p>' : '');
     }).join("");
@@ -2156,6 +2158,7 @@
     state.player = player || "";
     state.sportLimit = wide.matches ? 5 : 3;
     if(isFighter(key)) loadBouts(); else if(hasSquad(key)) loadSquads(); else loadExtra();
+    if(/^(football|tennis|natation)::/.test(key)) loadSquads();
     go("team");
   }
 
@@ -2287,6 +2290,7 @@
     var coming = '<h2 class="section">'+(player ? 'Prochains matchs de son club' : isSolo(sportId) ? 'Prochaines courses' : isFighter(key) ? 'Prochains combats' : 'Prochains matchs')+'</h2>'+
       (next.length ? '<div class="rows">'+next.slice(0, limit).map(function(e){ return dateRow(e); }).join("")+'</div>'+(next.length>limit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '')
         : suspense(key, own) ? '' : '<p class="notice">Pas de prochain rendez-vous connu.</p>')+suspense(key, own);
+    if(!player && !hasSquad(key)) head += coachLine(coaches[key]);
     if(player) return head+cols(playerStats(player, shown, eye)+coming, "");
     if(isFighter(key)) return fighterSheet(key, head, coming, done, shown, eye);
 
@@ -2313,7 +2317,7 @@
     if(f.taille) tiles.push([metres(f.taille), "taille"]);
     if(weight[0]) tiles.push(weight[1] ? [weight[1].replace(/ au plus|plus de /, ""), weight[0].toLowerCase()+(/plus de/.test(weight[1]) ? ", et plus" : ", limite")] : [weight[0], "poids"]);
     if(f.allonge) tiles.push([metres(f.allonge), "allonge"]);
-    var more = [f.surnom ? "Surnom : "+f.surnom : "", f.garde ? cap(f.garde) : ""].filter(Boolean).join(". ");
+    var more = [f.surnom ? "Surnom : "+f.surnom : "", f.garde ? cap(f.garde) : "", f.coach ? (/ et /.test(f.coach) ? "Coachs : " : "Coach : ")+f.coach : ""].filter(Boolean).join(". ");
     return (tiles.length ? '<div class="stats facts">'+tiles.map(function(t){ return '<div><b>'+esc(t[0])+'</b>'+esc(t[1])+'</div>'; }).join("")+'</div>' : '')+(more ? '<p class="note">'+esc(more)+'.</p>' : '');
   }
   function fightRow(sportId, c){

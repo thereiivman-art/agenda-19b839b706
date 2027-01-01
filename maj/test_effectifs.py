@@ -102,5 +102,25 @@ class Compositions(unittest.TestCase):
         self.assertEqual(lire.call_count, 1)
 
 
+class Coachs(unittest.TestCase):
+    def test_en_poste(self):
+        jour = date(2027, 1, 1)
+        for texte, attendu in {"Juan Carlos Ferrero (2019–2025)\nSamuel López (2024–present)": "Samuel López", "Bob Bowman, Nicolas Castel": "Bob Bowman et Nicolas Castel",
+                               "Carlos Martínez Comet (Dec 2025-)": "Carlos Martínez Comet", "Jean Dupont (2019–21, 2023)": "", "": ""}.items():
+            self.assertEqual(effectifs.en_poste(texte, jour), attendu)
+
+    def test_homonyme(self):
+        boite = '<table class="infobox"><tr><th>{}</th><td>x</td></tr><tr><th>Coach(es)</th><td>Jean Dupont</td></tr></table>'
+        self.assertEqual(effectifs.coach_sportif(boite.format("Prize money"), "tennis"), "Jean Dupont")
+        self.assertIsNone(effectifs.coach_sportif(boite.format("Political party"), "tennis"))
+
+    def test_lec_seulement_si_l_effectif_est_a_jour(self):
+        ligne = "<tr><td>{}</td><td>Spring 2013</td><td>A</td><td>B</td><td>C</td><td>D</td><td>{}</td><td>Coach {}</td></tr>"
+        html = ('<table><tr><th rowspan="2">Team</th><th rowspan="2">Debut</th><th colspan="5">Roster</th><th rowspan="2">Head coach</th></tr>'
+                "<tr><th>Top</th><th>Jungle</th><th>Mid</th><th>Bot</th><th>Support</th></tr>" + ligne.format("Un", "E", 1) + ligne.format("Deux", "Z", 2) + "</table>")
+        equipes = {f"esport::{n}": [{"joueurs": [{"pseudo": p} for p in "abcde"]}] for n in ("Un", "Deux")}
+        self.assertEqual(effectifs.coachs_lec(page(html), equipes), {"Un": "Coach 1"})
+
+
 if __name__ == "__main__":
     unittest.main()

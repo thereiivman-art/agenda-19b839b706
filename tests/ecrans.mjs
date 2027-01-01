@@ -250,3 +250,14 @@ test("compositions d'un match de rugby", async t => {
   assert.match((await compo.innerText()).replace(/\s+/g, " "), /^Compositions Stade Toulousain 1 Local 1 \(c\) 2 Local 2 .* 15 Local 15 Remplaçants 16 Local 16 .*RC Toulon 1 Visiteur 1/);
   assert.deepEqual(erreurs, []);
 });
+
+for(const [cle, recherche, attendu] of [["football::Paris Saint-Germain", "paris saint", /Coach : \S+/], ["tennis::Carlos Alcaraz", "alcaraz", /Coachs? : \S+/], ["natation::Léon Marchand", "marchand", /Coachs? : .*Bowman/], ["mma::Gane", "gane", /Coach : Fernand Lopez/]])
+  test(`coach : ${cle}`, async t => {
+    const {page, erreurs, texte} = await ouvre(t, TELEPHONE);
+    await page.locator('[data-go="search"]').first().click();
+    await page.fill("#query", recherche);
+    await page.locator(`#results [data-fiche="${cle}"]`).first().click();
+    await page.locator("#main").getByText(/Coachs? :/).first().waitFor();
+    assert.match(await texte(), attendu);
+    assert.deepEqual(erreurs, []);
+  });

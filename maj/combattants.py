@@ -328,6 +328,26 @@ def regroupe(titres):
     return [[annee, reunit(list(dict.fromkeys(t)))] for (annee, _), t in lignes.items()]
 
 
+DECEDES = {"Abdulmanap Nurmagomedov", "Norifumi Yamamoto"}  # entraîneurs que Wikipédia cite encore
+
+
+def en_poste(texte, aujourdhui=None):
+    """Noms d'une case « Coach » ou « Trainer » encore en place, deux au plus : « A (2019–2025), B (2024–present) » → « B »."""
+    annee, gardes, dates = (aujourdhui or date.today()).year, [], False
+    for bloc in re.split(r"\n|(?:[,;/]| & | and )(?![^(]*\))", texte):
+        nom, _, periode = re.sub(r"\[[^\]]*\]", "", bloc).partition("(")
+        nom = re.sub(r"^(Head coach|Coach|Trainer)s?\s*[:–-]\s*", "", nom).strip(" :–-")
+        fin = re.findall(r"(?:19|20)\d\d", periode)
+        ouverte = not fin or re.search(r"present|current|since|from|[–-]\s*\)?\s*$", periode, re.I) or int(fin[-1]) > annee
+        if ouverte and re.fullmatch(r"[^\d)]{4,40}", nom) and " " in nom and nom.lower() not in ("to be announced", "to be determined") and nom not in gardes and nom not in DECEDES:
+            if re.search(r"\bcoach\b", nom, re.I):
+                continue  # « BJJ coach - … » : un adjoint
+            gardes.append(nom)
+            dates = dates or bool(fin)
+    # Avec des dates, la liste va du plus ancien au plus récent ; sans date, l'entraîneur principal vient en premier.
+    return " et ".join(gardes[-2:] if dates else gardes[:2])
+
+
 def fiche(liste, **champs):
     """Ce que garde combattants.json ; les champs vides sont omis."""
     titres = regroupe([[c[0][:4], t] for c in liste for t in c[6]])
@@ -358,7 +378,8 @@ def lit_page(source, sport):
     surnom = re.split(r"\n|,|;", next((infos[c] for c in ("nickname", "nicknames", "other names") if c in infos), ""))[0].split(" (")[0].strip(' "“”')
     return fiche(liste, surnom=surnom if len(surnom) < 40 else "", ne=naissance[1] if naissance else "", taille=mesure(infos.get("height", "")),
                  allonge=mesure(infos.get("reach", "")), poids=poids(infos.get("weight", "") or infos.get("division", ""), sport, liste),
-                 garde=next((fr for en, fr in GARDES.items() if en in infos.get("stance", "").lower()), ""))
+                 garde=next((fr for en, fr in GARDES.items() if en in infos.get("stance", "").lower()), ""),
+                 coach=en_poste(infos.get("trainer", "")))
 
 
 def telecharge(titre):
