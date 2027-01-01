@@ -136,6 +136,14 @@ class Pilotes(unittest.TestCase):
                                 {"Luca Lunetta": "IT", "Marc Marquez": "ES", "Maximo Quiles": "ES"}))
 
 
+class Annonces(unittest.TestCase):
+    def test_plateau_annonce_en_attendant_les_titulaires(self):
+        tables = {"moto3": {"groupes": [{"lignes": [{"nom": "David Muñoz", "pays": "ES"}, {"nom": "Ancien Pilote"}]}]}}
+        grille, pays = c.pilotes([], tables, {"moto3": {"David Munoz": "ES", "Guillem Planques": "FR"}})
+        self.assertEqual(grille, {"moto3": ["David Muñoz", "Guillem Planques"]})
+        self.assertEqual(pays["Guillem Planques"], "FR")
+
+
 class Ligue1(unittest.TestCase):
     def test_paliers_d_apres_les_notes(self):
         notes = ["Champions League", "Champions League", None, None, "Relegation"]
