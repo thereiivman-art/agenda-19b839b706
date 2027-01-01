@@ -134,7 +134,7 @@ def recherches(evenement):
     titre = simplifie(evenement["title"])
     if comp == "motogp":
         gp = next((en for fr, en in GP_YOUTUBE.items() if dans(fr, titre)), None)
-        if not gp or not ("course" in titre or "sprint" in titre):
+        if not gp or "qualification" in titre or not ("course" in titre or "sprint" in titre):
             return []
         lieu = [f"{annee} {gp} gp"]
         if "sprint" in titre:

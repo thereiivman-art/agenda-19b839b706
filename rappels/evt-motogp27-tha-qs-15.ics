@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Matchenda//FR
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:evt-motogp27-tha-qs@matchenda
+DTSTAMP:20270305T090000Z
+DTSTART:20270305T090000Z
+DTEND:20270305T110000Z
+SUMMARY:MotoGP — Qualification du sprint\, GP : Thaïlande
+LOCATION:Chang International Circuit\, Buriram\, Thaïlande
+URL:https://thereiivman-art.github.io/matchenda/#evt-motogp27-tha-qs
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:MotoGP — Qualification du sprint\, GP : Thaïlande
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
