@@ -273,3 +273,50 @@ test("le gagnant est en gras, seulement quand le résultat est affiché", async 
   assert.equal(await page.locator("#sheet .won, #sheet .lost").count(), 0);
   assert.deepEqual(erreurs, []);
 });
+
+test("podium et combats : une ligne chacun, les commentaires dans la fiche", async t => {
+  const joue = {venue:"Salle", date:"2027-01-02", time:"08:00", status:"finished", important:true};
+  const {page, erreurs} = await ouvre(t, TELEPHONE, {ajout:[
+    {...joue, id:"p1", sport:"moto", competition:"motogp", title:"MotoGP — Course, GP de France", result:"1. J. Zarco (sous la pluie) — 2. M. Márquez — 3. P. Acosta — Ducati championne"},
+    {...joue, id:"p2", sport:"mma", competition:"ufc", title:"UFC 999 — Moicano vs. Nolan", result:"Nolan bat Moicano (KO, round 3, 1:28) et garde son titre ; co-main : Smith bat Brown (déc. unanime, 30-27, 29-28)"}]});
+  await page.locator('#tabbar [data-go="results"]').click();
+  const lignes = ou => page.locator(`${ou} .step`).evaluateAll(l => l.map(x => x.textContent));
+  for(const id of ["p1", "p2"]) await page.locator(`[data-reveal="${id}"]`).click();
+  assert.deepEqual(await lignes('[data-open="p1"]'), ["1J. Zarco", "2M. Márquez", "3P. Acosta"]);
+  assert.deepEqual(await lignes('[data-open="p2"]'), ["KO, round 3, 1:28", "Smith bat Brown, déc. unanime"]);
+  await page.locator('[data-open="p1"]').click();
+  assert.deepEqual(await lignes("#sheet"), ["1J. ZarcoSous la pluie", "2M. Márquez", "3P. AcostaDucati championne"]);
+  assert.deepEqual(erreurs, []);
+});
+
+test("résumés : une vidéo ouverte est marquée et quitte « À voir »", async t => {
+  const {page, contexte, erreurs} = await ouvre(t, TELEPHONE);
+  await contexte.route(/youtube|dailymotion/, r => r.fulfill({body:"vidéo"}));
+  await page.locator('#tabbar [data-go="results"]').click();
+  await page.locator('[data-result-only="resultTodo"]').click();
+  const lien = page.locator("#found a[data-recap]").first(), id = await lien.getAttribute("data-recap");
+  await Promise.all([contexte.waitForEvent("page"), lien.click()]);
+  await page.locator(`#found [data-recap="${id}"]`).waitFor({state:"detached"});
+  await page.locator('[data-result-only="resultTodo"]').click();
+  await page.locator(`#found [data-open="${id}"]`).click();
+  await page.getByText("Revoir le résumé sans spoil").waitFor();
+  await page.locator("#sheet [data-watched]").click();
+  assert.match(await page.locator("#sheet a[data-recap]").innerText(), /^Voir le résumé/);
+  assert.deepEqual(erreurs, []);
+});
+
+test("face-à-face derrière l'œil, et calendrier limité à mes chaînes", async t => {
+  const {page, erreurs} = await ouvre(t, TELEPHONE, {ajout:[
+    {...LIGNE, id:"aller", title:"RC Toulon – Stade Toulousain (J1)", date:"2026-09-02", status:"finished", result:"12 – 34"},
+    LIGNE, {...LIGNE, id:"ailleurs", title:"Lyon OU – Section Paloise (J99)", watch:["dazn"]}]});
+  await page.locator('#tabbar [data-go="calendar"]').click();
+  await page.locator('[data-cal-view="day"]').click();
+  assert.equal(await page.locator('[data-open="ailleurs"]').count(), 1);
+  await page.locator("#calMine").click();
+  assert.equal(await page.locator('[data-open="ailleurs"]').count(), 0);
+  await page.locator('[data-open="essai"]').click();
+  assert.doesNotMatch(await page.locator("#form").textContent(), /12|34|Face/);
+  await page.locator("[data-form]").click();
+  assert.match(await page.locator("#form").textContent(), /Face-à-face.*RC Toulon 12 – 34 Stade Toulousain/);
+  assert.deepEqual(erreurs, []);
+});
