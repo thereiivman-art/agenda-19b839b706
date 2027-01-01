@@ -41,7 +41,7 @@
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,500;1,800&family=Barlow:wght@500;600;700&display=swap">
 <style>
   :root{
     color-scheme:light;
@@ -221,6 +221,14 @@
   .followed a.reveal{ display:none; } /* le résumé est dans la fiche */
   .followed + .wide-btn{ margin-top:24px; }
   .duel{ display:flex; justify-content:space-between; gap:10px; }
+  /* Résultat affiché : le gagnant en gras, l'autre plus fin ; un nul n'a que des noms fins. */
+  .duel.lost{ font-weight:500; color:var(--ink-soft); }
+  .duel.won, .winner{ font-weight:700; }
+  .winner{ color:var(--ink); }
+  .free-result:has(.winner){ font-weight:500; }
+  .sheet-head .duel.lost{ color:inherit; }
+  .sheet-head .duel.won{ font-weight:800; }
+  .sheet-head .winner{ color:inherit; }
   .free-result{ display:block; margin-top:4px; font-weight:600; color:var(--ink-soft); }
 
   /* ---------- Listes ---------- */
@@ -1525,16 +1533,25 @@
     var label = (shown ? "Masquer" : "Afficher")+" le résultat";
     return '<button class="reveal" data-reveal="'+e.id+'" aria-label="'+label+' : '+esc(lineOf(e))+'" title="'+label+'">'+icon(shown ? EYE_OFF : EYE)+'</button>';
   }
-  // Les adversaires l'un sous l'autre, avec le score en face s'il est affiché.
-  // result : ce qui n'est pas un score chiffré ; detail : la précision qui suit le score.
-  function duelLines(e, linked){
+  /* Les adversaires l'un sous l'autre, avec le score en face s'il est affiché, et le gagnant en gras.
+     result : ce qui n'est pas un score chiffré, en HTML ; detail : la précision qui suit le score.
+     hearts : les lignes qui portent un cœur. */
+  function duelLines(e, linked, hearts){
     var t = shownTitle(e), shown = scoreShown(e), score = shown && t.duel && e.result.match(/^(\d+) – (\d+)(?: \((.*)\))?$/);
+    var signs = t.lines.map(function(line){ return shown && t.duel ? outcome(e, duelKey(e, line)) : ""; });
     var html = t.lines.map(function(line, i){
       // Dans la fiche du match, le nom ouvre la fiche de l'équipe ou du sportif.
-      var key = linked && t.duel && teamKeys(e).find(function(k){ return hasSheet(k) && (k===lineKey(e, line) || (e.sport==="mma" && k===lineKey(e, line.replace(/ \d$/, "")))); });
-      return '<span class="duel"><span>'+(key ? ficheButton(key, esc(line)+icon(RIGHT)) : linked && t.duel && poolButton(e, line, "to-fiche", esc(line)+icon(RIGHT)) || esc(line))+'</span>'+(score ? '<span>'+score[i+1]+'</span>' : '')+'</span>';
+      var key = linked && t.duel && teamKeys(e).find(function(k){ return hasSheet(k) && (k===lineKey(e, line) || k===duelKey(e, line)); });
+      return '<span class="duel'+(signs[i] ? signs[i]==="V" ? ' won' : ' lost' : '')+'"><span>'+(key ? ficheButton(key, esc(line)+icon(RIGHT)) : linked && t.duel && poolButton(e, line, "to-fiche", esc(line)+icon(RIGHT)) || esc(line))+
+        (hearts && hearts[i] ? '<span class="heart" role="img" aria-label="Suivi">'+icon(HEART,"full")+'</span>' : '')+(signs[i]==="V" ? '<span class="sr"> (vainqueur)</span>' : '')+'</span>'+(score ? '<span>'+score[i+1]+'</span>' : '')+'</span>';
     }).join("");
-    return {html:html, result:shown && !score ? e.result : "", detail:(score && score[3]) || ""};
+    return {html:html, result:shown && !score ? resultHtml(e, t.duel) : "", detail:(score && score[3]) || ""};
+  }
+  function duelKey(e, line){ return lineKey(e, e.sport==="mma" ? line.replace(/ \d$/, "") : line); } // "Imavov 2" : deuxième combat
+  // Une course n'a pas d'adversaires à l'affiche : le gagnant est en gras dans le résultat, « 1. M. Márquez — 2. … ».
+  function resultHtml(e, duel){
+    var m = !duel && e.result.match(/^(1\. )(.+?)(?= — | \(| ; |$)/) || !duel && e.result.match(/^()(.+?)(?= (?:remporte|gagne|vainqueur) )/);
+    return m ? m[1]+'<b class="winner">'+esc(m[2])+'</b>'+esc(e.result.slice(m[0].length)) : esc(e.result);
   }
   function longClass(e){ return shownTitle(e).lines.some(function(l){ return l.length>19; }) ? ' class="long"' : ''; }
 
@@ -1568,7 +1585,7 @@
     var d = duelLines(e);
     return '<div class="row"><button class="hit" data-open="'+e.id+'"><span class="tile" '+paint(e.sport, e.competition, true)+'>'+tile+'</span>'+
       '<span class="what"><span class="comp"><span>'+compLabel(e)+'</span>'+(isFollowed(e) ? '<span class="heart" role="img" aria-label="Suivi">'+icon(HEART,"full s")+'</span>' : '')+'</span>'+
-      '<span class="name">'+d.html+'</span>'+(d.result ? '<span class="when">'+esc(d.result)+'</span>' : '')+(when ? '<span class="when">'+when+'</span>' : '')+'</span></button>'+
+      '<span class="name">'+d.html+'</span>'+(d.result ? '<span class="when">'+d.result+'</span>' : '')+(when ? '<span class="when">'+when+'</span>' : '')+'</span></button>'+
       recapLink(e)+revealButton(e)+'</div>';
   }
   function timeTile(e){
@@ -1630,7 +1647,7 @@
     var d = duelLines(e), n = -daysUntil(e);
     var day = n===0 ? "aujourd'hui" : n===1 ? "hier" : DOW_LONG[dayOf(e).getDay()];
     return '<div class="recap"><div class="top" '+paint(e.sport, e.competition, true)+'>'+compLabel(e)+', '+day+'</div>'+
-      '<div class="match"><button class="names" data-open="'+e.id+'">'+d.html+(isOver(e) ? '<span class="free-result">Résultat à venir</span>' : d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div></div>';
+      '<div class="match"><button class="names" data-open="'+e.id+'">'+d.html+(isOver(e) ? '<span class="free-result">Résultat à venir</span>' : d.result ? '<span class="free-result">'+d.result+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div></div>';
   }
 
   // Onglets du haut, sur téléphone, et le contenu (.page) qu'on glisse de côté pour en changer.
@@ -1919,17 +1936,16 @@
   }
   function playedEvents(){ return state.events.filter(function(e){ return isEnabled(e) && isDone(e) && (e.result || recaps[e.id]); }); }
   function lineRow(e){
-    var d = duelLines(e), extra = d.result || cap(d.detail), t = shownTitle(e), names = d.html;
+    var mine = null;
     if(isFollowed(e)){
       // Le cœur va à l'équipe suivie, ou à la première ligne pour une course.
-      var mine = t.lines.map(function(l){ return t.duel && prefs.teams.indexOf(e.sport+"::"+(SAME_TEAM[l] || l))>=0; });
+      var t = shownTitle(e);
+      mine = t.lines.map(function(l){ return t.duel && prefs.teams.indexOf(e.sport+"::"+(SAME_TEAM[l] || l))>=0; });
       if(mine.indexOf(true)<0) mine[0] = true;
-      names = names.split('<span class="duel">').slice(1).map(function(line, i){
-        return '<span class="duel">'+(mine[i] ? line.replace("</span>", '<span class="heart" role="img" aria-label="Suivi">'+icon(HEART,"full")+'</span></span>') : line);
-      }).join("");
     }
-    return '<div class="line-row"><button class="hit" data-open="'+e.id+'">'+names+
-      (extra ? '<span class="free-result">'+esc(extra)+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div>';
+    var d = duelLines(e, false, mine), extra = d.result || esc(cap(d.detail));
+    return '<div class="line-row"><button class="hit" data-open="'+e.id+'">'+d.html+
+      (extra ? '<span class="free-result">'+extra+'</span>' : '')+'</button>'+recapLink(e)+revealButton(e)+'</div>';
   }
   /* Sans filtre, une compétition chargée ne montre que trois matchs par jour (équipes suivies,
      matchs à ne pas manquer, puis ceux qui ont un résumé) : un gros week-end tient en quelques écrans. */
@@ -2184,9 +2200,16 @@
     var keys = teamKeys(e), at = keys.indexOf(key), m = (e.result || "").match(/^(\d+) – (\d+)/);
     if(!isDone(e) || !e.result || keys.length!==2 || at<0) return "";
     if(m && m[1]!==m[2]) return Number(m[1+at])>Number(m[2-at]) ? "V" : "D";
-    if(m) return /t\.a\.b/.test(e.result) ? "" : "N";
-    var text = fold(e.result)+" ", names = keys.map(function(k){ return fold(teamName(k)); });
-    var wins = names.map(function(n){ return text.indexOf(n+" ")===0 || text.indexOf(n.split(" ").slice(0, 2).join(" ")+" ")===0; });
+    if(m){
+      var shots = e.result.match(/(\d+) ?[-–] ?(\d+) t\.a\.b/); // « 1 – 1 (4-3 t.a.b.) »
+      if(shots && shots[1]!==shots[2]) return Number(shots[1+at])>Number(shots[2-at]) ? "V" : "D";
+      return /t\.a\.b/.test(e.result) ? "" : "N";
+    }
+    // Le résultat dit « Joshua » ou « Natalia Silva » quand l'affiche dit « Anthony Joshua » ou « Silva ».
+    var text = fold(e.result)+" ", names = keys.map(function(k){ return fold(teamName(k)); }), subject = text.split(/ (?:bat|gagne) /)[0];
+    var wins = names.map(function(n){
+      return text.indexOf(n+" ")===0 || text.indexOf(n.split(" ").slice(0, 2).join(" ")+" ")===0 || subject!==text && (n.endsWith(subject) || subject.endsWith(n));
+    });
     return wins[0]===wins[1] ? "" : wins[at] ? "V" : "D";
   }
   var OUTCOMES = {V:"Victoire", N:"Nul", D:"Défaite"};
@@ -2657,7 +2680,7 @@
   function weekCard(e){
     var d = duelLines(e);
     return '<div class="week-card"><button data-open="'+e.id+'"><span class="top" '+paint(e.sport, e.competition, isDone(e) || isOver(e))+'><b>'+(e.status==="live" ? "Direct" : hasTime(e) ? e.time : "À confirmer")+'</b>'+(isOn(e) ? " en cours" : isOver(e) ? " résultat à venir" : "")+'</span>'+
-      '<span class="body"><span class="comp">'+compLabel(e).replace(/ \(.*/, "")+'</span>'+d.html+(d.result ? '<span class="free-result">'+esc(d.result)+'</span>' : '')+'</span></button>'+revealButton(e)+'</div>';
+      '<span class="body"><span class="comp">'+compLabel(e).replace(/ \(.*/, "")+'</span>'+d.html+(d.result ? '<span class="free-result">'+d.result+'</span>' : '')+'</span></button>'+revealButton(e)+'</div>';
   }
 
   // Grand écran : les compétitions du jour, avec le nombre d'évènements s'il y en a plusieurs.
@@ -2738,7 +2761,7 @@
     var d = duelLines(e, true), t = shownTitle(e), masked = isMasked(e), channels = channelsOf(e), recap = e.status==="finished" && recaps[e.id], more = masked ? {stage:"", note:""} : detailsOf(e), stage = t.stage || more.stage;
     var html = '<div class="sheet-head" '+paint(e.sport, e.competition, isDone(e))+'><div class="line"><span>'+compLabel(e)+(stage ? ", "+esc(stage) : "")+'</span>'+
       '<button class="round-btn" id="closeSheet" aria-label="Fermer">'+icon(CLOSE)+'</button></div>'+
-      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(isOn(e) ? 'En cours<br>' : isOver(e) ? 'Résultat à venir<br>' : '')+(d.result || d.detail ? esc(d.result || cap(d.detail))+'<br>' : '')+whenText(e, longDate)+(e.venue && !masked ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
+      '<h2'+longClass(e)+'>'+d.html+'</h2><p>'+(isOn(e) ? 'En cours<br>' : isOver(e) ? 'Résultat à venir<br>' : '')+(d.result || d.detail ? (d.result || esc(cap(d.detail)))+'<br>' : '')+whenText(e, longDate)+(e.venue && !masked ? '<br>'+esc(e.venue) : '')+'</p></div><div class="sheet-body">';
     if(masked && !hasScore(e)) html += '<button class="main-btn soft" data-unmask="'+e.id+'">'+icon(EYE)+'Afficher l\'affiche</button><p class="note">Elle est masquée parce qu\'elle dévoile qui s\'est qualifié.</p>';
     if(hasScore(e)) html += '<button class="main-btn soft" data-reveal="'+e.id+'">'+(scoreShown(e) ? icon(EYE_OFF)+"Masquer le résultat" : icon(EYE)+"Afficher le résultat")+'</button>';
     if(recap) html += '<a class="main-btn" href="'+recap.url+'" target="_blank" rel="noopener">'+icon(PLAY,"full")+''+RECAP_LABEL+'</a><p class="note">Vidéo de « '+esc(recap.source)+' », sans le résultat dans le titre.'+(recap.journee ? " "+WHOLE_ROUND : "")+'</p>';

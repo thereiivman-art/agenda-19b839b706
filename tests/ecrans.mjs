@@ -250,3 +250,26 @@ test("compositions d'un match de rugby", async t => {
   assert.match((await compo.innerText()).replace(/\s+/g, " "), /^Compositions Stade Toulousain 1 Local 1 \(c\) 2 Local 2 .* 15 Local 15 Remplaçants 16 Local 16 .*RC Toulon 1 Visiteur 1/);
   assert.deepEqual(erreurs, []);
 });
+
+test("le gagnant est en gras, seulement quand le résultat est affiché", async t => {
+  const joue = {venue:"Salle", date:"2027-01-02", time:"08:00", status:"finished", important:true};
+  const {page, erreurs} = await ouvre(t, TELEPHONE, {ajout:[
+    {...joue, id:"g1", sport:"rugby", competition:"top14", title:"Stade Toulousain – RC Toulon (J99)", result:"10 – 20"},
+    {...joue, id:"g2", sport:"rugby", competition:"top14", title:"Lyon OU – Section Paloise (J99)", result:"15 – 15"},
+    {...joue, id:"g3", sport:"football", competition:"ldc", title:"Arsenal – Napoli", result:"1 – 1 (4-3 t.a.b.)"},
+    {...joue, id:"g4", sport:"boxe", competition:"wba", title:"Tyson Fury – Anthony Joshua (titre WBA)", result:"Joshua bat Fury (KO, round 2)"},
+    {...joue, id:"g5", sport:"moto", competition:"motogp", title:"MotoGP — Course, GP de France", result:"1. J. Zarco — 2. M. Márquez"}]});
+  await page.locator('#tabbar [data-go="results"]').click();
+  const gras = id => page.locator(`.line-row:has([data-open="${id}"])`).locator(".won > span:first-child, .winner").evaluateAll(l => l.map(x => x.firstChild.textContent));
+  assert.equal(await page.locator(".won, .lost, .winner").count(), 0);
+  for(const [id, attendu] of [["g1", ["RC Toulon"]], ["g2", []], ["g3", ["Arsenal"]], ["g4", ["Anthony Joshua"]], ["g5", ["J. Zarco"]]]){
+    await page.locator(`[data-reveal="${id}"]`).click();
+    assert.deepEqual(await gras(id), attendu, id);
+  }
+  assert.equal(await page.locator('[data-open="g1"] .lost .heart').count(), 1); // le cœur reste à l'équipe suivie
+  await page.locator('[data-open="g1"]').click();
+  assert.match(await page.locator("#sheet h2 .won").textContent(), /RC Toulon.*vainqueur/);
+  await page.locator("#sheet [data-reveal]").click();
+  assert.equal(await page.locator("#sheet .won, #sheet .lost").count(), 0);
+  assert.deepEqual(erreurs, []);
+});
