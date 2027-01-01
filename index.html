@@ -379,7 +379,7 @@
   .find .eye-btn{ margin:0 -10px 8px 0; }
   .filters button{ display:inline-flex; align-items:center; gap:7px; }
   .filters button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); }
-  .chips-box + #found > .section:first-child{ margin-top:6px; }
+  .chips-box + #found > .result-day:first-child > .section{ margin-top:6px; }
   .groups{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap:8px; align-items:start; }
   .group.many{ grid-column:1/-1; }
   .group{ border-radius:14px; background:var(--surface); overflow:hidden; }
@@ -613,30 +613,40 @@
     .side-sports{ flex-direction:column; gap:2px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
     .side-sports i{ width:16px; height:16px; margin:0 3px; border-radius:5px; }
 
-    #app{ overflow-x:clip; min-height:100vh; max-width:1760px; margin:0 0 0 232px; padding-bottom:40px; }
-    .topbar{ padding-left:32px; padding-right:32px; padding-top:calc(20px + env(safe-area-inset-top, 0px)); min-height:calc(24px + env(safe-area-inset-top, 0px)); }
+    #app{ overflow-x:clip; min-height:100vh; max-width:2400px; margin:0 0 0 232px; padding-bottom:40px; }
+    .topbar{ padding-left:24px; padding-right:24px; padding-top:calc(20px + env(safe-area-inset-top, 0px)); min-height:calc(24px + env(safe-area-inset-top, 0px)); }
     .welcome #app{ max-width:760px; margin:0 auto; padding-bottom:110px; }
     .topbar h1{ font-size:42px; line-height:48px; }
     .topbar .round-btn:hover, .topbar .link-btn:hover, .eye-btn:hover{ background:var(--surface); border-radius:12px; }
-    main{ padding:12px 32px 0; }
-    .cols{ display:grid; grid-template-columns:minmax(0, 1fr) clamp(320px, 30%, 420px); gap:32px; align-items:start; }
+    main{ padding:12px 24px 0; }
+    .cols{ display:grid; grid-template-columns:minmax(0, 1fr) clamp(320px, 30%, 420px); gap:24px; align-items:start; }
     .col-main > .section:first-child, .col-side > .section:first-child{ margin-top:0; }
     .chips-box{ margin:0; }
     .chips{ padding:4px 0 16px; flex-wrap:wrap; }
     .pool-tabs{ margin:0; }
     .whole, .pools .standing{ max-width:760px; }
-    .update{ left:264px; right:32px; bottom:24px; }
+    .update{ left:256px; right:24px; bottom:24px; }
 
-    .hero{ min-height:290px; padding:26px 28px; }
-    .hero h2{ font-size:62px; line-height:57px; }
-    .hero h2.long{ font-size:50px; line-height:47px; }
+    .hero{ min-height:0; padding:18px 24px; }
+    .hero h2{ font-size:54px; line-height:50px; margin:6px 0 4px; }
+    .hero h2.long{ font-size:46px; line-height:43px; }
     .hero .comp, .hero .when, .hero .count{ font-size:17px; }
     .hero .count{ margin-top:-60px; line-height:20px; }
-    .hero .count b{ font-size:104px; line-height:88px; }
+    .hero .count b{ font-size:88px; line-height:76px; }
     .recaps{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); margin:0; padding:0; overflow:visible; }
     .recap{ width:auto; }
     .recaps.older .recap:nth-child(n+10){ display:none; }
 
+    /* Résultats : les jours à la suite sur la même ligne, chacun large comme ses compétitions (--n), sur --c colonnes */
+    #found{ --c:2; container-type:inline-size; display:flex; flex-wrap:wrap; align-items:flex-start; gap:0 10px; }
+    .chips-box + #found > .result-day > .section{ margin-top:6px; }
+    .result-day{ margin-bottom:20px; }
+    #found > .notice, #found > .wide-btn{ width:100%; }
+    .result-day{ --k:min(var(--n), var(--c)); --w:calc((100cqw - 10px * (var(--c) - 1)) / var(--c)); flex:none; width:calc(var(--w) * var(--k) + 10px * (var(--k) - 1)); }
+    .result-day .groups{ grid-template-columns:repeat(auto-fill, minmax(calc(var(--w) - 1px), 1fr)); gap:10px; }
+    .result-day .lines{ grid-template-columns:repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+    .week{ grid-template-columns:var(--days); }
+    .week-cards{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap:8px; align-items:start; }
     .teams + .cols{ margin-top:24px; }
     .search{ max-width:760px; }
     .search input{ height:56px; font-size:18px; }
@@ -653,7 +663,7 @@
     .months.m12{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
     .months{ gap:26px 24px; }
     .mini .cell, .m6 .mini .cell, .m12 .mini .cell{ height:32px; font-size:14px; }
-    .cols > .col-main > .dow + .grid .cell{ height:auto; min-height:clamp(92px, calc((100vh - 190px) / 6), 150px); padding:6px 4px; align-items:stretch; justify-content:flex-start; gap:5px; background:var(--surface); color:var(--ink); font-size:16px; }
+    .cols > .col-main > .dow + .grid .cell{ height:auto; min-height:var(--cell); padding:6px 4px; align-items:stretch; justify-content:flex-start; gap:5px; background:var(--surface); color:var(--ink); font-size:16px; }
     .cols:has(.grid){ grid-template-columns:minmax(0, 1fr) 330px; gap:24px; }
     .cols > .col-main > .dow + .grid .cell.none{ background:none; color:var(--muted); }
     .cell .tags{ display:flex; flex-direction:column; gap:3px; }
@@ -663,6 +673,10 @@
     .overlay{ align-items:center; }
     .sheet{ border-radius:22px; }
   }
+  @media (min-width:1250px){ #found{ --c:3; } }
+  @media (min-width:1600px){ #found{ --c:4; } }
+  @media (min-width:1900px){ #found{ --c:5; } }
+  @media (min-width:2300px){ #found{ --c:6; } }
   /* Petit ordinateur ou tablette couchée : la liste du jour passe sous le calendrier */
   @media (min-width:1000px) and (max-width:1449px){
     .cols:has(.grid){ grid-template-columns:minmax(0, 1fr); }
@@ -1699,34 +1713,41 @@
     catchUp = recapList("À rattraper ", "older", past.filter(function(e){ return daysUntil(e)!==-1; }));
     if(yesterday || catchUp) catchUp += '<button class="wide-btn" data-go="results">Voir tous les résultats</button>';
 
-    [[0,"Aujourd'hui",6],[1,"Demain",3]].forEach(function(d){
-      var date = addDays(TODAY, d[0]), events = eventsForDate(iso(date));
-      if(!events.length) return;
+    // Un jour de l'accueil, max évènements au plus.
+    function daySection(n, max){
+      var date = addDays(TODAY, n), events = eventsForDate(iso(date));
+      if(!events.length) return "";
       // Jour chargé : les plus importants seulement, la suite est dans le calendrier.
       var weight = function(e){ return (isOn(e) ? 8 : 0)+(e.status==="finished" || isOver(e) ? 0 : 4)+(isFollowed(e) ? 3 : 0)+(isBig(e) ? 2 : 0)+(isFav(e) ? 1 : 0); };
-      var kept = sortByPreference(events.slice()).sort(function(a,b){ return weight(b)-weight(a); }).slice(0, d[2]);
-      days += '<h2 class="section">'+d[1]+' <small>'+longDate(date)+'</small></h2><div class="rows">'+
-        events.filter(function(e){ return kept.indexOf(e)>=0; }).map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>';
-      if(events.length>kept.length) days += '<button class="wide-btn" data-see-day="'+iso(date)+'">Voir les '+events.length+' évènements</button>';
-    });
+      var kept = sortByPreference(events.slice()).sort(function(a,b){ return weight(b)-weight(a); }).slice(0, max);
+      listed += kept.length;
+      return '<h2 class="section">'+(n>1 ? cap(longDate(date)) : (n ? "Demain" : "Aujourd'hui")+' <small>'+longDate(date)+'</small>')+'</h2><div class="rows">'+
+        events.filter(function(e){ return kept.indexOf(e)>=0; }).map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>'+
+        (events.length>kept.length ? '<button class="wide-btn" data-see-day="'+iso(date)+'">Voir les '+events.length+' évènements</button>' : '');
+    }
+    var listed = 0, last = 1, later = "";
+    days = daySection(0, wide.matches ? 24 : 6)+daySection(1, wide.matches ? 12 : 3);
+    // Grand écran : les jours suivants aussi, une semaine au plus, jusqu'à remplir la page.
+    while(wide.matches && listed<30 && last<7) later += daySection(++last, 12);
 
-    var posters = comingPosters(top);
+    var posters = comingPosters(top, last);
     if(posters.length) upNext = '<h2 class="section">À l\'affiche <button class="link-btn" data-go="mine">Mes équipes</button></h2><div class="rows">'+
       posters.map(function(e){ return row(e, daysTile(e), whenText(e, shortDate)); }).join("")+'</div>';
-    return withTabs(null, installCard()+(wide.matches ? cols(hero+days+yesterday+catchUp, upNext) : hero+days+yesterday+upNext+catchUp));
+    return withTabs(null, installCard()+(wide.matches ? cols(hero+days+yesterday+catchUp+later, upNext) : hero+days+yesterday+upNext+catchUp));
   }
 
-  /* À l'affiche : les trois prochaines semaines, après demain (aujourd'hui et demain ont leur liste).
+  /* À l'affiche : les trois prochaines semaines (cinq sur grand écran), après le dernier jour
+     qui a sa liste sur l'accueil (last, en jours).
      Vos équipes et pilotes, puis les matchs à ne pas manquer, vos compétitions favorites d'abord.
      Plus loin, le prochain match de chaque équipe est dans Mes équipes. */
-  function comingPosters(top){
-    var after = iso(addDays(TODAY, 1)), soon = iso(addDays(TODAY, 21)), kept = [];
+  function comingPosters(top, last){
+    var after = iso(addDays(TODAY, last)), soon = iso(addDays(TODAY, wide.matches ? 35 : 21)), most = wide.matches ? 14 : 8, kept = [];
     var coming = chronological(state.events.filter(function(e){ return isEnabled(e) && isNext(e) && e.day>after && e!==top; }));
     function keep(events, max){ events.forEach(function(e){ if(kept.length<max && kept.indexOf(e)<0) kept.push(e); }); }
     var near = coming.filter(function(e){ return e.day<=soon; }), big = near.filter(isBig);
-    keep(near.filter(isFollowed), 5);
-    keep(big.filter(isFav), 8);
-    keep(big, 8);
+    keep(near.filter(isFollowed), wide.matches ? 8 : 5);
+    keep(big.filter(isFav), most);
+    keep(big, most);
     keep(coming, 3); // période creuse
     return chronological(kept);
   }
@@ -1738,27 +1759,31 @@
     return isOpening(first) ? first : undefined;
   }
 
-  // Mes équipes : pour chaque équipe ou pilote suivi, le prochain rendez-vous et le dernier.
+  // Mes équipes : pour chaque équipe ou pilote suivi, le prochain rendez-vous et le dernier
+  // (les quatre prochains et les deux derniers sur grand écran).
   function renderMine(){
     var choose = '<button class="wide-btn" data-go="teams">Choisir mes équipes et sportifs</button>';
     if(!prefs.teams.length) return '<p class="notice">Suivez vos équipes, vos pilotes et vos joueurs : leur prochain match et le dernier seront réunis ici.</p>'+choose;
     var events = chronological(state.events.filter(isEnabled));
+    var ahead = wide.matches ? 4 : 1, behind = wide.matches ? 2 : 1;
+    function sameEvents(a, b){ return a.length===b.length && a.every(function(e, i){ return e===b[i]; }); }
     var blocks = prefs.teams.map(function(k){
       var own = events.filter(function(e){ return visibleKeys(e).indexOf(k)>=0; });
-      return {key:k, wait:suspense(k, own), next:own.find(isNext) || nextOpening(k.split("::")[0], events), last:own.filter(isDone).pop()};
+      var coming = own.filter(isNext).slice(0, ahead), next = coming[0] || nextOpening(k.split("::")[0], events);
+      return {key:k, wait:suspense(k, own), next:next, coming:coming.length || !next ? coming : [next], done:own.filter(isDone).slice(-behind).reverse()};
     });
     // Celle qui joue le plus tôt d'abord.
     blocks.sort(function(a,b){ return (a.next ? events.indexOf(a.next) : Infinity)-(b.next ? events.indexOf(b.next) : Infinity) || byName(a.key, b.key); });
     // Pilotes de la même course, joueurs qui attendent le même tournoi : un seul bloc à leurs noms.
     var groups = [];
     blocks.forEach(function(b){
-      var same = groups.find(function(g){ return (isSolo(b.key.split("::")[0]) || isOpening(b.next)) && (b.next || b.last) && g.next===b.next && g.last===b.last; });
-      if(same) same.names.push(teamName(b.key)); else groups.push({key:b.key, names:[teamName(b.key)], next:b.next, last:b.last, wait:b.wait});
+      var same = groups.find(function(g){ return (isSolo(b.key.split("::")[0]) || isOpening(b.next)) && (b.next || b.done.length) && sameEvents(g.coming, b.coming) && sameEvents(g.done, b.done); });
+      if(same) same.names.push(teamName(b.key)); else groups.push({key:b.key, names:[teamName(b.key)], coming:b.coming, done:b.done, wait:b.wait});
     });
     return '<div class="followed">'+groups.map(function(b){
       return '<section><h2 class="section">'+icon(HEART,"full s")+'<span>'+b.names.map(function(n){ return ficheButton(b.key.split("::")[0]+"::"+n, esc(n)); }).join(", ")+' <small>'+sportOf(b.key.split("::")[0]).label+'</small></span></h2><div class="rows">'+
-        (b.next ? (b.next.status==="live" ? row(b.next, timeTile(b.next)) : row(b.next, daysTile(b.next), whenText(b.next, shortDate))) : b.wait ? '' : '<p class="notice">Pas de prochain rendez-vous connu.</p>')+b.wait+
-        (b.last ? row(b.last, isSolo(b.last.sport) ? "dernière course" : "dernier match", cap(dateText(b.last, shortDate))) : '')+'</div></section>';
+        (b.coming.length ? b.coming.map(function(e){ return e.status==="live" ? row(e, timeTile(e)) : row(e, daysTile(e), whenText(e, shortDate)); }).join("") : b.wait ? '' : '<p class="notice">Pas de prochain rendez-vous connu.</p>')+b.wait+
+        b.done.map(function(e, i){ return row(e, (i ? "avant-" : "")+(isSolo(e.sport) ? "dernière course" : "dernier match"), cap(dateText(e, shortDate))); }).join("")+'</div></section>';
     }).join("")+'</div>'+choose;
   }
 
@@ -1938,8 +1963,10 @@
       sortByPreference(byDay[days[i]].slice()).forEach(function(e){ var k = compKey(e.sport, e.competition); if(!groups[k]){ groups[k] = []; keys.push(k); } });
       byDay[days[i]].forEach(function(e){ groups[compKey(e.sport, e.competition)].push(e); });
       shown += byDay[days[i]].length;
-      html += '<h2 class="section">'+(ago===0 ? "Aujourd'hui" : ago===1 ? "Hier" : cap(longDate(d)))+(ago<2 ? ' <small>'+longDate(d)+'</small>' : d.getFullYear()!==TODAY.getFullYear() ? ' <small>'+d.getFullYear()+'</small>' : '')+'</h2>'+
-        '<div class="groups">'+keys.map(function(k){ return resultGroup(days[i], k, groups[k], filtered); }).join("")+'</div>';
+      // Grand écran : largeur du jour, en colonnes. Une par compétition, plus s'il y a une longue liste à étaler.
+      var span = Math.max.apply(null, [keys.length].concat(keys.map(function(k){ return filtered || state.openGroups[days[i]+" "+k] ? Math.ceil(groups[k].length/4) : 1; })));
+      html += '<section class="result-day" style="--n:'+span+'"><h2 class="section">'+(ago===0 ? "Aujourd'hui" : ago===1 ? "Hier" : cap(longDate(d)))+(ago<2 ? ' <small>'+longDate(d)+'</small>' : d.getFullYear()!==TODAY.getFullYear() ? ' <small>'+d.getFullYear()+'</small>' : '')+'</h2>'+
+        '<div class="groups">'+keys.map(function(k){ return resultGroup(days[i], k, groups[k], filtered); }).join("")+'</div></section>';
     }
     return html+(i<days.length ? '<button class="wide-btn" id="more">Voir les jours précédents</button>' : '');
   }
@@ -2539,7 +2566,7 @@
     var byDay = {};
     chronological(state.events.filter(isEnabled)).forEach(function(e){ (byDay[e.day] = byDay[e.day] || []).push(e); });
 
-    if(state.calView==="day") return html+dayList(state.day, byDay);
+    if(state.calView==="day") return html+dayList(state.day, byDay)+(wide.matches ? nextDays(state.day, byDay) : '');
     if(state.calView==="week") return html+renderWeek(byDay);
     if(state.calView==="month"){
       var month = monthGrid(state.month, byDay, "");
@@ -2553,7 +2580,7 @@
         : '<section class="mini"><button '+link+'><b>'+name+'</b></button>'+monthGrid(first, byDay, "button")+'</section>';
     }
     months = '<div class="months m'+monthsShown()+'">'+months+'</div>';
-    if(wide.matches) return html+cols(months, dayList(state.day, byDay));
+    if(wide.matches) return html+cols(months+highlights(byDay), dayList(state.day, byDay));
     return html+months+'<div class="legend">'+enabledSports().map(function(s){ return '<span><i style="background:'+s.color+'"></i>'+s.label+'</span>'; }).join("")+'</div>';
   }
 
@@ -2562,17 +2589,38 @@
     var y = first.getFullYear(), m = first.getMonth();
     var lead = (first.getDay()+6)%7, length = new Date(y, m+1, 0).getDate(); // lundi = 0
     var html = mini ? '<span class="grid">' : '<div class="dow"><span>lun.</span><span>mar.</span><span>mer.</span><span>jeu.</span><span>ven.</span><span>sam.</span><span>dim.</span></div><div class="grid">';
+    // Hauteur des cases du grand calendrier : le mois remplit l'écran, et les cases plus hautes montrent plus de compétitions.
+    var weeks = Math.ceil((lead+length)/7), height = Math.max(92, Math.min(230, Math.floor((window.innerHeight-200)/weeks)-4)), lines = Math.max(4, Math.floor((height-32)/24));
+    if(!mini && wide.matches) html = html.replace('class="grid"', 'class="grid" style="--cell:'+height+'px"');
     for(var i=0;i<lead;i++) html += '<span></span>';
     for(var n=1;n<=length;n++){
       var d = new Date(y, m, n), key = iso(d), events = sortByPreference((byDay[key] || []).slice()), sports = [], tag = mini || "button", tags = !mini && wide.matches;
       events.forEach(function(e){ if(sports.indexOf(e.sport)<0) sports.push(e.sport); });
       html += '<'+tag+' class="cell'+(events.length ? "" : " none")+(key===iso(TODAY) ? " today" : "")+'"'+(sports.length && !tags ? ' '+paint(sports[0], events[0].competition, events.every(isDone)) : '')+
         (tag==="button" ? ' data-day="'+key+'" aria-pressed="'+(key===state.day)+'" aria-label="'+longDate(d)+', '+(events.length ? plural(events.length, "évènement") : "rien de suivi")+'"' : '')+'>'+n+
-        (mini ? '' : tags ? dayTags(events) : '<span class="dots">'+sports.slice(1,5).map(function(){ return '<i></i>'; }).join("")+'</span>')+'</'+tag+'>';
+        (mini ? '' : tags ? dayTags(events, lines) : '<span class="dots">'+sports.slice(1,5).map(function(){ return '<i></i>'; }).join("")+'</span>')+'</'+tag+'>';
     }
     return html+(mini ? '</span>' : '</div>');
   }
 
+  // Grand écran, sous la journée choisie : les jours suivants, jusqu'à une trentaine d'évènements.
+  function nextDays(day, byDay){
+    var n = (byDay[day] || []).length, html = "";
+    if(!n && day>=iso(TODAY)) return html; // dayList montre déjà le prochain rendez-vous
+    Object.keys(byDay).sort().forEach(function(k){
+      if(k<=day || n>=30) return;
+      n += byDay[k].length;
+      html += dayList(k, byDay);
+    });
+    return html;
+  }
+  // Grand écran, sous les vues de plusieurs mois : équipes suivies et matchs à ne pas manquer de la période.
+  function highlights(byDay){
+    var from = iso(state.month), to = iso(addMonths(state.month, monthsShown())), events = [];
+    Object.keys(byDay).sort().forEach(function(k){ if(k>=from && k<to) events = events.concat(byDay[k].filter(function(e){ return isNext(e) && (isFollowed(e) || isBig(e)); })); });
+    return events.length ? '<h2 class="section">À ne pas manquer</h2><div class="rows">'+events.slice(0, state.sportLimit).map(function(e){ return dateRow(e); }).join("")+'</div>'+
+      (events.length>state.sportLimit ? '<button class="wide-btn" id="more">Voir la suite</button>' : '') : '';
+  }
   function dayList(key, byDay){
     var list = byDay[key] || [];
     return '<h2 class="section">'+cap(longDate(new Date(key+"T00:00:00")))+' <small>'+(list.length ? "" : "rien de suivi")+'</small> '+allScoresButton(list)+'</h2>'+
@@ -2596,10 +2644,14 @@
       return list.length ? '<h2 class="section">'+title+(key===iso(TODAY) ? " <small>aujourd'hui</small>" : "")+allScoresButton(list)+'</h2><div class="rows">'+list.map(function(e){ return row(e, timeTile(e)); }).join("")+'</div>'
         : '<p class="empty-day">'+title+' <span>rien de suivi</span></p>';
     }).join("")+(all.length ? '' : nextUp(days[6], byDay));
-    return '<div class="week-tools">'+allScoresButton(all)+'</div><div class="week">'+days.map(function(key){
+    return '<div class="week-tools">'+allScoresButton(all)+'</div><div class="week" style="--days:'+days.map(function(key){
+      // Un jour vide se fait petit, un jour chargé prend la place pour deux ou trois colonnes de matchs.
+      var n = (byDay[key] || []).length;
+      return n ? 'minmax(104px, '+(n>8 ? 3 : n>4 ? 2 : 1)+'fr)' : all.length ? '76px' : '1fr';
+    }).join(" ")+'">'+days.map(function(key){
       var d = new Date(key+"T00:00:00");
       return '<section><button class="week-day'+(key===iso(TODAY) ? " today" : "")+'" data-see-day="'+key+'">'+DOW_SHORT[d.getDay()]+'<b>'+d.getDate()+'</b></button>'+
-        (byDay[key] || []).map(weekCard).join("")+'</section>';
+        '<div class="week-cards">'+(byDay[key] || []).map(weekCard).join("")+'</div></section>';
     }).join("")+'</div>'+(all.length ? '' : nextUp(days[6], byDay));
   }
   function weekCard(e){
@@ -2609,13 +2661,13 @@
   }
 
   // Grand écran : les compétitions du jour, avec le nombre d'évènements s'il y en a plusieurs.
-  function dayTags(events){
+  function dayTags(events, lines){
     var comps = [];
     events.forEach(function(e){
       var c = comps.find(function(x){ return x.sport===e.sport && x.label===compLabel(e); });
       if(c){ c.n++; c.done = c.done && isDone(e); } else comps.push({sport:e.sport, id:e.competition, label:compLabel(e), n:1, done:isDone(e)});
     });
-    var shown = comps.length>4 ? 3 : 4;
+    var shown = comps.length>lines ? lines-1 : lines;
     return '<span class="tags">'+comps.slice(0, shown).map(function(c){
       return '<span '+paint(c.sport, c.id, c.done)+' title="'+c.label+'"><span>'+c.label.replace(/ (\(.*|H\/F)/, "").replace("des Champions", "des Ch.")+'</span>'+(c.n>1 ? '<b>'+c.n+'</b>' : '')+'</span>';
     }).join("")+(comps.length>shown ? '<small>et '+plural(comps.length-shown, "autre")+'</small>' : '')+'</span>';
