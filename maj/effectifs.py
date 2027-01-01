@@ -3,6 +3,7 @@
 
 - rugby : page Wikipédia de chaque club et de chaque sélection ;
 - LoL : page de chaque équipe ; à défaut PandaScore, sans le coach ;
+- foot, tennis et natation : le coach seulement, page de l'équipe ou du sportif ;
 - hand et volley : pages « … squads » des derniers tournois, une seule page pour toutes les sélections ;
   la page de chaque sélection donne le coach du moment, et l'effectif s'il manque.
 
@@ -20,11 +21,12 @@ from datetime import date, datetime, timedelta
 
 import classements
 import maj
-from combattants import PAYS_NOMS, Page, noms_affiche, propre, telecharge
+from combattants import PAYS_NOMS, Page, en_poste, noms_affiche, propre, telecharge
 
 FICHIER = maj.RACINE / "effectifs.json"
+FICHES = maj.RACINE / "fiches.json"
 COMPOS = maj.RACINE / "compos.json"
-PAGES = 12    # pages lues au plus à chaque passage
+PAGES = 16    # pages lues au plus à chaque passage
 RELIRE = 7    # jours entre deux lectures
 ANCIEN = 700  # jours : au-delà, l'effectif d'un tournoi n'est plus montré
 
@@ -35,6 +37,14 @@ CLUBS = {
     "Bulls": "Bulls (rugby union)", "Cheetahs": "Cheetahs (rugby union)", "Connacht": "Connacht Rugby", "Dragons": "Dragons RFC",
     "Harlequins": "Harlequin F.C.", "Leinster": "Leinster Rugby", "Lions": "Lions (United Rugby Championship)", "Munster": "Munster Rugby",
     "Ospreys": "Ospreys (rugby union)", "Saracens": "Saracens F.C.", "Sharks": "Sharks (rugby union)", "Ulster": "Ulster Rugby", "Zebre": "Zebre Parma",
+}
+FOOT = {
+    "AS Monaco": "AS Monaco FC", "Arsenal": "Arsenal F.C.", "Aston Villa": "Aston Villa F.C.", "Bodø/Glimt": "FK Bodø/Glimt", "Bayern Munich": "FC Bayern Munich",
+    "Club Bruges": "Club Brugge KV", "FC Barcelone": "FC Barcelona", "Fenerbahçe": "Fenerbahçe S.K. (football)", "Galatasaray": "Galatasaray S.K. (football)",
+    "AEK Athènes": "AEK Athens F.C.", "LASK Linz": "LASK", "Liverpool": "Liverpool F.C.", "Manchester City": "Manchester City F.C.",
+    "Manchester United": "Manchester United F.C.", "Napoli": "SSC Napoli", "RC Strasbourg": "RC Strasbourg Alsace", "Real Madrid": "Real Madrid CF",
+    "Sabah FK": "Sabah FC (Azerbaijan)", "Shakhtar Donetsk": "FC Shakhtar Donetsk", "Slavia Prague": "SK Slavia Prague", "Slovan Bratislava": "ŠK Slovan Bratislava",
+    "Stade Rennais": "Stade Rennais FC", "Villarreal": "Villarreal CF",
 }
 LOL = {"T1": "T1 (esports)"}
 SANS_PAGE = {"LOS", "LYON", "Shifters"}  # PandaScore seulement
@@ -107,7 +117,20 @@ def entraineur(page, titres=("head coach", "coach", "coach(es)", "director of ru
     boite = next((t for t in page.tableaux if "infobox" in t["classe"]), {"lignes": []})
     infos = {l[0][1].lower(): l[1][1] for l in boite["lignes"] if len(l) == 2}
     nom = re.split(r"\n| \(", next((infos[t] for t in titres if infos.get(t)), ""))[0].strip()
-    return "" if nom.lower() in ("vacant", "vacat", "tbd", "tba") else nom
+    return "" if nom.lower() in ("vacant", "vacat", "tbd", "tba") else nom.replace(" & ", " et ")
+
+
+# Ce qui prouve que la page est bien celle du sportif, et pas d'un homonyme.
+PREUVES = {"tennis": ("prize money", "plays"), "natation": ("strokes", "college team", "sport")}
+
+
+def coach_sportif(source, sport):
+    """Coach d'un joueur de tennis ou d'un nageur, None si la page parle de quelqu'un d'autre."""
+    boite = next((t for t in PageEquipe(source).tableaux if "infobox" in t["classe"]), {"lignes": []})
+    infos = {l[0][1].lower().replace("(es)", "").rstrip("s:") + ("s" if l[0][1].lower() in ("plays", "strokes") else ""): l[1][1] for l in boite["lignes"] if len(l) == 2}
+    if not any(p in infos for p in PREUVES[sport]):
+        return None
+    return en_poste(infos.get("coach", ""))
 
 
 # ---------- Rugby ----------
@@ -195,6 +218,21 @@ def lol(page):
     return None
 
 
+def coachs_lec(page, equipes):
+    """{équipe: coach} de la page du championnat européen, seulement si son effectif est celui d'aujourd'hui : elle date parfois d'un an."""
+    resultat = {}
+    for t in page.tableaux:
+        tete = [c[1] for c in t["lignes"][1]] if len(t["lignes"]) > 1 else []
+        if "Head coach" not in tete or "Support" not in tete:
+            continue
+        for ligne in t["lignes"][2:]:
+            noms = [c[1] for c in ligne]  # « Head coach » est à cheval sur les deux lignes d'en-tête : sa case vient en dernier
+            actuels = {j["pseudo"].lower() for x in equipes.get(f"esport::{noms[0]}", []) for j in x["joueurs"] if j.get("pseudo")}
+            if len(noms) == len(tete) and actuels and {n.lower() for n in noms[2:7]} == actuels:
+                resultat[noms[0]] = noms[7]
+    return resultat
+
+
 def pandascore(equipes, cle):
     """Équipes de LoL sans page Wikipédia : joueurs actifs et postes."""
     resultat = {}
@@ -265,7 +303,7 @@ def equipes_de(evenements):
     """{sport: [équipes]} des matchs du calendrier, et les genres des tournois de hand et de volley."""
     noms, genres = {}, {}
     for e in evenements:
-        if e["sport"] not in POSTES:
+        if e["sport"] not in POSTES and e["sport"] not in ("football", "natation"):
             continue
         for nom in e.get("athletes") or noms_affiche(e):
             nom = MEMES.get(nom.split(" : ")[-1], nom.split(" : ")[-1])
@@ -340,6 +378,28 @@ def main():
                         note(cle, titre, {"genre": genre, "joueurs": range_joueurs(joueurs, sport)})
                     return bool(coachs[f"{cle}::{genre}"])
                 a_lire.append((titre, 30, lit))
+    for nom in noms.get("football", []):
+        selection = nom in en_anglais and nom not in maj.EQUIPES["football"]
+
+        def lit(source, cle=f"football::{nom}"):
+            coachs[cle] = entraineur(PageEquipe(source), ("head coach", "head coaches", "manager", "coach", "first-team coach"))
+            return bool(coachs[cle])
+        a_lire.append((("Republic of Ireland" if nom == "Irlande" else en_anglais[nom]) + " national football team" if selection else FOOT.get(nom, nom), RELIRE, lit))
+    joueurs = json.loads(FICHES.read_text(encoding="utf-8")).get("tennis", {}) if FICHES.exists() else {}
+    for sport, sportifs in (("tennis", joueurs), ("natation", noms.get("natation", []))):
+        for nom in sportifs:
+            def lit(source, cle=f"{sport}::{nom}", sport=sport, nom=nom):
+                trouve = coach_sportif(source, sport)
+                if trouve is None and sport == "tennis":
+                    trouve = coach_sportif(telecharge(f"{nom} (tennis)"), sport)
+                coachs[cle] = trouve or ""
+                return trouve is not None
+            a_lire.append((nom, 30, lit))
+
+    def lit_lec(source):
+        coachs.update({f"esport::{nom}": coach for nom, coach in coachs_lec(PageEquipe(source), equipes).items()})
+        return True
+    a_lire.append(("League of Legends EMEA Championship", RELIRE, lit_lec))
     dus = [x for x in a_lire if x[0] not in lu or (aujourdhui - date.fromisoformat(lu[x[0]])).days >= x[1]]
     dus.sort(key=lambda x: lu.get(x[0], ""))
     rates = 0
@@ -382,6 +442,10 @@ def main():
         for x in l:
             if x.get("quand", "") < limite and coachs.get(f"{cle_}::{x.get('genre')}"):
                 x["coach"] = coachs[f"{cle_}::{x['genre']}"]
+        if cle_.startswith("esport::") and not l[0].get("coach") and coachs.get(cle_):
+            l[0]["coach"] = coachs[cle_]
+    suivis = {f"{s}::{n}" for s, l in (*noms.items(), ("tennis", joueurs)) for n in l}
+    coachs = {c: n for c, n in coachs.items() if n and "::".join(c.split("::")[:2]) in suivis}
     voulues = {f"{s}::{n}" for s, l in noms.items() for n in l}
     equipes = {c: l for c, l in sorted(equipes.items()) if c in voulues}
     try:

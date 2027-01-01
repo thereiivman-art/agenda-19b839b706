@@ -251,6 +251,17 @@ test("compositions d'un match de rugby", async t => {
   assert.deepEqual(erreurs, []);
 });
 
+for(const [cle, recherche, attendu] of [["football::Paris Saint-Germain", "paris saint", /Coach : \S+/], ["tennis::Carlos Alcaraz", "alcaraz", /Coachs? : \S+/], ["natation::Léon Marchand", "marchand", /Coachs? : .*Bowman/], ["mma::Gane", "gane", /Coach : Fernand Lopez/]])
+  test(`coach : ${cle}`, async t => {
+    const {page, erreurs, texte} = await ouvre(t, TELEPHONE);
+    await page.locator('[data-go="search"]').first().click();
+    await page.fill("#query", recherche);
+    await page.locator(`#results [data-fiche="${cle}"]`).first().click();
+    await page.locator("#main").getByText(/Coachs? :/).first().waitFor();
+    assert.match(await texte(), attendu);
+    assert.deepEqual(erreurs, []);
+  });
+
 test("le gagnant est en gras, seulement quand le résultat est affiché", async t => {
   const joue = {venue:"Salle", date:"2027-01-02", time:"08:00", status:"finished", important:true};
   const {page, erreurs} = await ouvre(t, TELEPHONE, {ajout:[
